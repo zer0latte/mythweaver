@@ -78,6 +78,7 @@ var is_enemy_turn_processing: bool = false
 var player_movement_used: bool = false
 var player_attack_used: bool = false
 var combat_message: String = "Combat Ready"
+var result_layer: CanvasLayer = null
 var selected_destination: Vector2i = Vector2i(-1, -1)
 var proposed_path: Array[Vector2i] = []
 var movement_distance: int = 0
@@ -164,11 +165,10 @@ func end_player_turn() -> void:
 	# DEFEAT CHECK
 
 	if GameManager.get_player_stat("hp") <= 0:
-		current_turn_phase = "DEFEAT"
 		combat_message = "YOU HAVE FALLEN..."
 		print("PLAYER DEFEATED")
 		update_combat_ui()
-		queue_redraw()
+		end_combat("DEFEAT")
 		return
 
 	# NEW PLAYER TURN
@@ -295,6 +295,117 @@ func enemy_take_turn() -> String:
 
 	return summary
 
+func end_combat(result: String) -> void:
+
+	# JANGAN DIPANGGIL DUA KALI
+
+	if current_turn_phase == "VICTORY" or current_turn_phase == "DEFEAT":
+		return
+
+	current_turn_phase = result
+	is_selected = false
+	clear_destination()
+	update_combat_ui()
+	queue_redraw()
+
+	print("COMBAT ENDED: ", result)
+
+	# JEDA SEBENTAR AGAR PESAN TERAKHIR TERBACA
+
+	await get_tree().create_timer(0.8).timeout
+
+	show_result_screen(result)
+
+
+func show_result_screen(result: String) -> void:
+
+	if result_layer != null:
+		return
+
+	# LAPISAN BARU DI ATAS SEMUA UI LAIN
+
+	result_layer = CanvasLayer.new()
+	result_layer.layer = 100
+	add_child(result_layer)
+
+	# LATAR GELAP (JUGA MENAHAN KLIK KE BELAKANG)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.75)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	result_layer.add_child(dim)
+
+	# WADAH DI TENGAH LAYAR
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	result_layer.add_child(center)
+
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	center.add_child(box)
+
+	# JUDUL
+
+	var title: Label = Label.new()
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 56)
+	box.add_child(title)
+
+	# KETERANGAN
+
+	var subtitle: Label = Label.new()
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 20)
+	box.add_child(subtitle)
+
+	if result == "VICTORY":
+		title.text = "VICTORY!"
+		title.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
+		subtitle.text = "The Goblin Scout has been defeated."
+	else:
+		title.text = "DEFEAT"
+		title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
+		subtitle.text = "Your legend ends here... for now."
+
+	# TOMBOL RESTART
+
+	var restart_button: Button = Button.new()
+	restart_button.text = "RESTART"
+	restart_button.custom_minimum_size = Vector2(280, 56)
+	restart_button.add_theme_font_size_override("font_size", 22)
+	restart_button.pressed.connect(_on_restart_pressed)
+	box.add_child(restart_button)
+
+	# TOMBOL MAIN MENU
+
+	var menu_button: Button = Button.new()
+	menu_button.text = "MAIN MENU"
+	menu_button.custom_minimum_size = Vector2(280, 56)
+	menu_button.add_theme_font_size_override("font_size", 22)
+	menu_button.pressed.connect(_on_result_menu_pressed)
+	box.add_child(menu_button)
+
+
+func _on_restart_pressed() -> void:
+
+	# KEMBALIKAN HP (KELAS & RAS TETAP), LALU MUAT ULANG DUNGEON
+
+	GameManager.update_character_data()
+	get_tree().reload_current_scene()
+
+
+func _on_result_menu_pressed() -> void:
+
+	GameManager.reset_game()
+
+	var result = get_tree().change_scene_to_file(
+		"res://scenes/ui/main_menu.tscn")
+
+	if result != OK:
+		push_error("FAILED TO LOAD MAIN MENU")
+
 func attack_enemy() -> void:
 
 	if current_turn_phase != "PLAYER":
@@ -375,6 +486,7 @@ func attack_enemy() -> void:
 		if int(enemy_data["hp"]) <= 0:
 			combat_message = "GOBLIN SCOUT DEFEATED!"
 			print("GOBLIN SCOUT DEFEATED!")
+			end_combat("VICTORY")
 
 	else:
 		combat_message = "MISS! Roll %d + ATK %d = %d vs AC %d" % [
