@@ -79,6 +79,9 @@ var player_movement_used: bool = false
 var player_attack_used: bool = false
 var combat_message: String = "Combat Ready"
 var result_layer: CanvasLayer = null
+var movement_remaining: int = 0
+var attack_pending: bool = false
+const MESSAGE_RECT = Rect2(880, 600, 300, 100)
 var selected_destination: Vector2i = Vector2i(-1, -1)
 var proposed_path: Array[Vector2i] = []
 var movement_distance: int = 0
@@ -103,7 +106,7 @@ var movement_distance: int = 0
 # ==================================================
 
 func _ready() -> void:
-
+	movement_remaining = get_player_movement_max()
 	movement_button.pressed.connect(on_movement_button_pressed)
 	main_action_button.pressed.connect(on_main_action_button_pressed)
 	bonus_action_button.pressed.connect(on_bonus_action_button_pressed)
@@ -123,11 +126,13 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func get_player_movement_limit() -> int:
-
+func get_player_movement_max() -> int:
 	return maxi(
 		GameManager.get_player_stat("movement"),
 		1)
+
+func get_player_movement_limit() -> int:
+	return movement_remaining
 
 func end_player_turn() -> void:
 
@@ -141,6 +146,7 @@ func end_player_turn() -> void:
 		clear_destination()
 
 	current_turn_phase = "ENEMY"
+	attack_pending = false
 	enemy_status_visible = false
 	is_enemy_turn_processing = true
 
@@ -177,6 +183,7 @@ func end_player_turn() -> void:
 	current_turn_phase = "PLAYER"
 	player_movement_used = false
 	player_attack_used = false
+	movement_remaining = get_player_movement_max()
 
 	if enemy_summary != "":
 		combat_message = enemy_summary
@@ -405,6 +412,157 @@ func _on_result_menu_pressed() -> void:
 
 	if result != OK:
 		push_error("FAILED TO LOAD MAIN MENU")
+
+func draw_hud_extras() -> void:
+
+	# STATUS SINGKAT: SISA GERAK DAN SERANGAN
+
+	draw_string(
+		ThemeDB.fallback_font,
+		Vector2(900, 270),
+		"Moves left: %d/%d   Attack: %s" % [
+			movement_remaining,
+			get_player_movement_max(),
+			"Used" if player_attack_used else "Ready"],
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		14,
+		Color(0.75, 0.80, 0.90))
+
+	# POPUP KONFIRMASI SERANGAN
+
+	if attack_pending:
+
+		var popup_rect: Rect2 = Rect2(860, 280, 320, 132)
+
+		draw_rect(popup_rect, Color(0.10, 0.10, 0.14))
+		draw_rect(popup_rect, Color(0.85, 0.35, 0.25), false, 2.0)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(880, 308),
+			"ATTACK %s?" % str(enemy_data["name"]).to_upper(),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			18,
+			Color.WHITE)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(880, 334),
+			"d20 + %d vs AC %d" % [
+				GameManager.get_player_stat("attack"),
+				int(enemy_data.get("ac", 10))],
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			14,
+			Color(0.85, 0.85, 0.90))
+
+		# TOMBOL ATTACK
+
+		draw_rect(CONFIRM_RECT, Color(0.55, 0.20, 0.15))
+		draw_rect(CONFIRM_RECT, Color(0.95, 0.45, 0.30), false, 2.0)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			CONFIRM_RECT.position + Vector2(30, 37),
+			"ATTACK",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			16,
+			Color.WHITE)
+
+		# TOMBOL CANCEL
+
+		draw_rect(CANCEL_RECT, Color(0.25, 0.25, 0.30))
+		draw_rect(CANCEL_RECT, Color(0.60, 0.60, 0.70), false, 2.0)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			CANCEL_RECT.position + Vector2(40, 37),
+			"CANCEL",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			16,
+			Color.WHITE)
+
+		# LINGKARAN MERAH DI TARGET
+
+		draw_arc(
+			grid_to_pixel(enemy_grid_position),
+			29,
+			0,
+			TAU,
+			48,
+			Color.RED,
+			3.0)
+
+	# KOTAK PESAN (DI KANAN BAWAH, TIDAK MENUMPUK DENGAN TOMBOL)
+
+	draw_rect(MESSAGE_RECT, Color(0.08, 0.09, 0.12, 0.95))
+	draw_rect(MESSAGE_RECT, Color(0.45, 0.45, 0.55), false, 2.0)
+
+	draw_multiline_string(
+		ThemeDB.fallback_font,
+		MESSAGE_RECT.position + Vector2(12, 28),
+		combat_message,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		MESSAGE_RECT.size.x - 24,
+		16,
+		4,
+		Color.WHITE)
+
+func request_attack() -> void:
+
+	# DIPANGGIL SAAT PEMAIN YANG TERPILIH MENEKAN MUSUH
+
+	if current_turn_phase != "PLAYER":
+		return
+
+	if is_moving:
+		return
+
+	if int(enemy_data["hp"]) <= 0:
+		combat_message = "Goblin Scout is defeated!"
+		queue_redraw()
+		return
+
+	if player_attack_used:
+		combat_message = "Attack action already used!"
+		queue_redraw()
+		return
+
+	if get_enemy_distance_to_player() > GameManager.get_player_stat("attack_range"):
+		combat_message = "Target is out of range!"
+		queue_redraw()
+		return
+
+	# MENUNGGU KONFIRMASI
+
+	attack_pending = true
+	clear_destination()
+	combat_message = "Attack %s? Confirm or Cancel." % str(enemy_data["name"])
+	queue_redraw()
+
+
+func confirm_attack() -> void:
+
+	if not attack_pending:
+		return
+
+	attack_pending = false
+	attack_enemy()
+	queue_redraw()
+
+
+func cancel_attack() -> void:
+
+	if not attack_pending:
+		return
+
+	attack_pending = false
+	combat_message = "Attack cancelled."
+	queue_redraw()
 
 func attack_enemy() -> void:
 
@@ -1011,16 +1169,9 @@ func _draw() -> void:
 			16,
 			Color.WHITE)
 
-	# COMBAT FEEDBACK
+	# COMBAT FEEDBACK + HUD TAMBAHAN
 
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(900, 390),
-		combat_message,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		300,
-		14,
-		Color.WHITE)
+	draw_hud_extras()
 
 	if enemy_status_visible:
 
@@ -1072,7 +1223,7 @@ func _draw() -> void:
 
 	draw_string(
 		ThemeDB.fallback_font,
-		Vector2(900, 565),
+		Vector2(900, 95),
 		"TURN %d - %s" % [
 			current_turn_number,
 			current_turn_phase],
@@ -1128,14 +1279,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		if event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
 
-			confirm_movement()
+			if attack_pending:
+				confirm_attack()
+			else:
+				confirm_movement()
+
 			return
 
 		# CANCEL
 
 		if event.keycode == KEY_ESCAPE:
 
-			cancel_selection()
+			if attack_pending:
+				cancel_attack()
+			else:
+				cancel_selection()
+
+			return
+
+		# ARAH DIABAIKAN SAAT MENUNGGU KONFIRMASI SERANGAN
+
+		if attack_pending:
 			return
 
 		# DIRECTION INPUT
@@ -1194,7 +1358,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			handle_tap(to_local(event.position))
 
-
 # ==================================================
 # KEYBOARD DESTINATION PREVIEW
 # ==================================================
@@ -1229,6 +1392,22 @@ func handle_tap(tap_pos: Vector2) -> void:
 	if END_TURN_RECT.has_point(tap_pos):
 
 		end_player_turn()
+		return
+
+	# ATTACK CONFIRMATION
+
+	if attack_pending:
+
+		if CONFIRM_RECT.has_point(tap_pos):
+			confirm_attack()
+			return
+
+		if CANCEL_RECT.has_point(tap_pos):
+			cancel_attack()
+			return
+
+		# TAP LAIN DIABAIKAN SELAMA MENUNGGU KONFIRMASI
+
 		return
 
 	# CONFIRM BUTTON
@@ -1294,7 +1473,7 @@ func handle_tap(tap_pos: Vector2) -> void:
 		if is_selected:
 			update_combat_ui()
 			enemy_status_visible = true
-			attack_enemy()
+			request_attack()
 
 		else:
 
@@ -1412,9 +1591,7 @@ func find_path(
 			break
 
 		for direction in directions:
-
 			var next_position = current + direction
-
 			# CHECK GRID AND OBSTACLE
 
 			if not is_tile_walkable(next_position):
@@ -1442,7 +1619,6 @@ func find_path(
 					continue
 
 			came_from[next_position] = current
-
 			queue.append(next_position)
 
 	# CHECK IF DESTINATION IS REACHABLE
@@ -1457,13 +1633,10 @@ func find_path(
 	var current_position = target
 
 	while current_position != start:
-
 		path.push_front(current_position)
-
 		current_position = came_from[current_position]
 
 	return path
-
 
 # ==================================================
 # MOVEMENT CONFIRMATION
@@ -1480,14 +1653,14 @@ func confirm_movement() -> void:
 	if proposed_path.is_empty():
 		return
 
-	# MOVEMENT LIMIT VALIDATION
-
-	if movement_distance > get_player_movement_limit():
-		print("EXCEED MOVEMENT LIMIT")
+	if player_movement_used:
+		print("NO MOVEMENT LEFT")
 		return
 
-	if player_movement_used:
-		print("MOVEMENT ACTION ALREADY USED")
+	# MOVEMENT LIMIT VALIDATION (DIBANDINGKAN DENGAN SISA GERAK)
+
+	if movement_distance > movement_remaining:
+		print("EXCEED REMAINING MOVEMENT")
 		return
 
 	# SAVE CONFIRMED PATH
@@ -1495,24 +1668,31 @@ func confirm_movement() -> void:
 	var confirmed_path: Array[Vector2i] = []
 
 	for tile in proposed_path:
-
 		confirmed_path.append(tile)
+
+	var spent: int = movement_distance
+
+	# KURANGI SISA GERAK
+
+	movement_remaining -= spent
+	player_movement_used = movement_remaining <= 0
 
 	print(
 		"MOVEMENT CONFIRMED: ",
-		movement_distance,
-		" TILES")
+		spent,
+		" TILES | LEFT: ",
+		movement_remaining)
 
-	# RESET PREVIEW
+	combat_message = "Moved %d tiles. %d left." % [
+		spent,
+		movement_remaining]
 
-	is_selected = false
-	player_movement_used = true
+	# TETAP TERPILIH SELAMA MASIH ADA SISA GERAK
+
+	is_selected = movement_remaining > 0
 	clear_destination()
-
 	# EXECUTE MOVEMENT
-
 	execute_movement(confirmed_path)
-
 
 # ==================================================
 # SMOOTH TOKEN ANIMATION
@@ -1521,7 +1701,6 @@ func confirm_movement() -> void:
 func set_player_pixel_position(value: Vector2) -> void:
 
 	player_pixel_position = value
-
 	queue_redraw()
 
 
@@ -1530,9 +1709,7 @@ func execute_movement(path: Array[Vector2i]) -> void:
 	is_moving = true
 
 	for next_tile in path:
-
 		var target_position = grid_to_pixel(next_tile)
-
 		var tween = create_tween()
 
 		tween.tween_method(
@@ -1542,13 +1719,10 @@ func execute_movement(path: Array[Vector2i]) -> void:
 			MOVE_DURATION)
 
 		await tween.finished
-
 		player_grid_position = next_tile
-
 		queue_redraw()
 
 	is_moving = false
-
 	print("MOVEMENT COMPLETED")
 
 	print(
@@ -1556,8 +1730,10 @@ func execute_movement(path: Array[Vector2i]) -> void:
 		player_grid_position)
 
 func update_combat_ui() -> void:
-	player_stats_panel.visible = is_selected
-	action_menu_panel.visible = is_selected
+
+	# PANEL CONTROL LAMA DISEMBUNYIKAN (SUDAH ADA PANEL YANG DIGAMBAR DI KANAN)
+	player_stats_panel.visible = false
+	action_menu_panel.visible = false
 
 	if not is_selected:
 		end_turn_confirmation_pending = false
@@ -1568,13 +1744,11 @@ func update_combat_ui() -> void:
 
 	player_name_label.text = "%s %s" % [
 		str(player_data.get("race", "Unknown")),
-		str(player_data.get("class", "Adventurer"))
-	]
+		str(player_data.get("class", "Adventurer"))]
 
 	player_hp_label.text = "HP: %s / %s" % [
 		str(player_data.get("hp", 0)),
-		str(player_data.get("max_hp", 0))
-	]
+		str(player_data.get("max_hp", 0))]
 
 	player_ac_label.text = "AC: %s" % str(GameManager.get_player_stat("ac"))
 
@@ -1583,8 +1757,7 @@ func update_combat_ui() -> void:
 	player_status_label.text = "Turn: %s | Movement: %s | Attack: %s" % [
 		str(current_turn_number),
 		"Used" if player_movement_used else "Available",
-		"Used" if player_attack_used else "Available"
-	]
+		"Used" if player_attack_used else "Available"]
 
 
 func on_movement_button_pressed() -> void:
