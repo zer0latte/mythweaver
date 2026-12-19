@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://btrtrp6pwp40i"]
+
+[ext_resource type="Script" uid="uid://cdbwtc7dad6yx" path="res://scripts/main/main.gd" id="1_hyk8p"]
+
+[node name="Main" type="Node2D" unique_id=187910961]
+script = ExtResource("1_hyk8p")
+
+[node name="CombatUI" type="CanvasLayer" parent="." unique_id=679472122]
+
+[node name="UIContainer" type="Control" parent="CombatUI" unique_id=66383830]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="PlayerStatsPanel" type="PanelContainer" parent="CombatUI/UIContainer" unique_id=617436940]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="PlayerStatsContent" type="VBoxContainer" parent="CombatUI/UIContainer/PlayerStatsPanel" unique_id=443662847]
+layout_mode = 2
+
+[node name="PlayerNameLabel" type="Label" parent="CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent" unique_id=42851095]
+layout_mode = 2
+
+[node name="PlayerHPLabel" type="Label" parent="CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent" unique_id=1389823360]
+layout_mode = 2
+
+[node name="PlayerACLabel" type="Label" parent="CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent" unique_id=2050677946]
+layout_mode = 2
+
+[node name="PlayerATKLabel" type="Label" parent="CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent" unique_id=1116944476]
+layout_mode = 2
+
+[node name="PlayerStatusLabel" type="Label" parent="CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent" unique_id=1798223230]
+layout_mode = 2
+
+[node name="ActionMenuPanel" type="PanelContainer" parent="CombatUI/UIContainer" unique_id=684325996]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="ActionMenuContent" type="VBoxContainer" parent="CombatUI/UIContainer/ActionMenuPanel" unique_id=241739832]
+layout_mode = 2
+
+[node name="ActionMenuTitle" type="Label" parent="CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent" unique_id=874441354]
+layout_mode = 2
+
+[node name="MovementButton" type="Button" parent="CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent" unique_id=1696819445]
+layout_mode = 2
+
+[node name="MainActionButton" type="Button" parent="CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent" unique_id=1040916835]
+layout_mode = 2
+
+[node name="BonusActionButton" type="Button" parent="CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent" unique_id=1207944647]
+layout_mode = 2
+
+[node name="EndTurnButton" type="Button" parent="CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent" unique_id=1182764484]
+layout_mode = 2

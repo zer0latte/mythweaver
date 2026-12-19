@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://p7wd7lhbuvhg"]
+
+[ext_resource type="Script" uid="uid://qmb1hpyf5xn4" path="res://scripts/main/prologue.gd" id="1_hev4u"]
+
+[node name="Prologue" type="Control" unique_id=1654666294]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_hev4u")
