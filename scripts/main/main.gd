@@ -1,21 +1,51 @@
 extends Node2D
 
 # ==================================================
-# MYTHWEAVER
-# PROTOTYPE 0.3.1 - DIAGONAL MOVEMENT
+# MYTHWEAVER - ADEGAN PERTARUNGAN (main.gd)
 # MOBILE FIRST / GODOT 4.8
+#
+# ISI FILE (urut dari atas ke bawah):
+#   1. KONSTANTA
+#   2. STATE (VARIABEL)
+#   3. INISIALISASI
+#   4. ALUR GILIRAN (PEMAIN -> MUSUH -> PEMAIN)
+#   5. GILIRAN MUSUH
+#   6. AKHIR PERTARUNGAN (MENANG / KALAH)
+#   7. SERANGAN PEMAIN
+#   8. UTILITAS GRID & PENCARIAN JALUR
+#   9. SELEKSI
+#  10. GERAKAN PEMAIN
+#  11. INPUT
+#  12. GAMBAR (_draw)
 # ==================================================
 
-# GRID SETTINGS
+
+# ==================================================
+# 1. KONSTANTA
+# ==================================================
+
+# FASE GILIRAN (PAKAI KONSTANTA INI, JANGAN KETIK ULANG STRING-NYA)
+
+const PHASE_PLAYER: String = "PLAYER"
+const PHASE_ENEMY: String = "ENEMY"
+const PHASE_VICTORY: String = "VICTORY"
+const PHASE_DEFEAT: String = "DEFEAT"
+
+# PENGATURAN GILIRAN
+
+const AUTO_SELECT_ON_TURN_START: bool = true # false = pemain tap token sendiri
+const ENEMY_TURN_DELAY: float = 1.0
+const ENEMY_STEP_DELAY: float = 0.2
+const MOVE_DURATION: float = 0.15
+
+# GRID
 
 const TILE_SIZE = 64
 const GRID_WIDTH = 12
 const GRID_HEIGHT = 8
 const GRID_ORIGIN = Vector2(80, 80)
 
-# MOVEMENT SETTINGS
-
-# TEMPORARY DUNGEON OBSTACLES
+# RINTANGAN SEMENTARA
 
 const BLOCKED_TILES = [
 	Vector2i(5, 2),
@@ -24,35 +54,26 @@ const BLOCKED_TILES = [
 	Vector2i(8, 5),
 	Vector2i(8, 6)]
 
-func is_tile_walkable(tile: Vector2i) -> bool:
-
-	if not is_inside_grid(tile):
-		return false
-
-	if BLOCKED_TILES.has(tile):
-		return false
-
-	if tile == enemy_grid_position:
-		return false
-
-	return true
-
-const MOVE_DURATION = 0.15
-
-# UI SETTINGS
+# POSISI UI (SEMENTARA - AKAN DIGANTI HUD CONTROL DI A3)
 
 const CONFIRM_RECT = Rect2(870, 350, 140, 60)
 const CANCEL_RECT = Rect2(1020, 350, 140, 60)
 const END_TURN_RECT = Rect2(880, 535, 300, 50)
+const MESSAGE_RECT = Rect2(880, 600, 300, 100)
 
-# CHARACTER SETTINGS
+
+# ==================================================
+# 2. STATE (VARIABEL)
+# ==================================================
+
+# POSISI KARAKTER
 
 var player_grid_position: Vector2i = Vector2i(2, 2)
 var player_pixel_position: Vector2 = Vector2.ZERO
 
-# FIRST ENCOUNTER ENEMY (TEMPORARY PLACEHOLDER)
-
 var enemy_grid_position: Vector2i = Vector2i(9, 3)
+
+# MUSUH PERTAMA (SEMENTARA, AKAN DIPINDAH KE DATA DI FASE C)
 
 var enemy_data: Dictionary = {
 	"name": "Goblin Scout",
@@ -64,91 +85,85 @@ var enemy_data: Dictionary = {
 	"attack_range": 1,
 	"movement": 3}
 
-# MOVEMENT STATE
+# ALUR GILIRAN
 
-var end_turn_confirmation_pending: bool = false
-
-var is_selected: bool = false
-var is_moving: bool = false
-var enemy_status_visible: bool = false
-var selected_status_token: String = "none"
-var current_turn_phase: String = "PLAYER"
+var current_turn_phase: String = PHASE_PLAYER
 var current_turn_number: int = 1
-var is_enemy_turn_processing: bool = false
+var movement_remaining: int = 0
 var player_movement_used: bool = false
 var player_attack_used: bool = false
-var combat_message: String = "Combat Ready"
-var result_layer: CanvasLayer = null
-var movement_remaining: int = 0
+
+# SELEKSI & KONFIRMASI
+
+var is_selected: bool = false
+var selected_status_token: String = "none"
+var enemy_status_visible: bool = false
 var attack_pending: bool = false
-const MESSAGE_RECT = Rect2(880, 600, 300, 100)
+var is_moving: bool = false
+
+# PREVIEW GERAKAN
+
 var selected_destination: Vector2i = Vector2i(-1, -1)
 var proposed_path: Array[Vector2i] = []
 var movement_distance: int = 0
-@onready var player_stats_panel: PanelContainer = $CombatUI/UIContainer/PlayerStatsPanel
-@onready var action_menu_panel: PanelContainer = $CombatUI/UIContainer/ActionMenuPanel
 
-@onready var player_name_label: Label = $CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent/PlayerNameLabel
-@onready var player_hp_label: Label = $CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent/PlayerHPLabel
-@onready var player_ac_label: Label = $CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent/PlayerACLabel
-@onready var player_atk_label: Label = $CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent/PlayerATKLabel
-@onready var player_status_label: Label = $CombatUI/UIContainer/PlayerStatsPanel/PlayerStatsContent/PlayerStatusLabel
+# PESAN & LAYAR HASIL
 
-@onready var action_menu_title: Label = $CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent/ActionMenuTitle
-@onready var movement_button: Button = $CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent/MovementButton
-@onready var main_action_button: Button = $CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent/MainActionButton
-@onready var bonus_action_button: Button = $CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent/BonusActionButton
-@onready var end_turn_button: Button = $CombatUI/UIContainer/ActionMenuPanel/ActionMenuContent/EndTurnButton
-
+var combat_message: String = "Combat Ready"
+var result_layer: CanvasLayer = null
 
 # ==================================================
-# INITIALIZATION
+# 3. INISIALISASI
 # ==================================================
 
 func _ready() -> void:
-	movement_remaining = get_player_movement_max()
-	movement_button.pressed.connect(on_movement_button_pressed)
-	main_action_button.pressed.connect(on_main_action_button_pressed)
-	bonus_action_button.pressed.connect(on_bonus_action_button_pressed)
-	end_turn_button.pressed.connect(on_end_turn_button_pressed)
-
-	player_stats_panel.visible = false
-	action_menu_panel.visible = false
 
 	player_pixel_position = grid_to_pixel(
 		player_grid_position)
 
+	# NODE HUD LAMA (CombatUI) SUDAH TIDAK DIPAKAI - SEMBUNYIKAN
+	# (BOLEH DIHAPUS DARI SCENE; KODE INI AMAN JIKA NODE-NYA TIDAK ADA)
+
+	var old_ui: CanvasLayer = get_node_or_null("CombatUI")
+
+	if old_ui != null:
+		old_ui.visible = false
+
 	print("================================")
-	print("MYTHWEAVER 0.3.1")
-	print("DIAGONAL MOVEMENT ENABLED")
+	print("MYTHWEAVER - COMBAT SCENE")
 	print("================================")
 
-	queue_redraw()
+	begin_player_turn("Your turn begins!")
 
+
+
+# ==================================================
+# 4. ALUR GILIRAN (PEMAIN -> MUSUH -> PEMAIN)
+# ==================================================
 
 func get_player_movement_max() -> int:
 	return maxi(
 		GameManager.get_player_stat("movement"),
 		1)
 
+
 func get_player_movement_limit() -> int:
 	return movement_remaining
 
+
 func end_player_turn() -> void:
 
-	if current_turn_phase != "PLAYER":
+	if current_turn_phase != PHASE_PLAYER:
 		return
 
 	if is_moving:
 		return
 
-	if not proposed_path.is_empty():
-		clear_destination()
+	# BERSIHKAN SEMUA SELEKSI (TOKEN, PANEL STATUS, PREVIEW) SAAT GILIRAN BERAKHIR
 
-	current_turn_phase = "ENEMY"
-	attack_pending = false
-	enemy_status_visible = false
-	is_enemy_turn_processing = true
+	clear_all_selection()
+
+	current_turn_phase = PHASE_ENEMY
 
 	print("================================")
 	print("ENEMY TURN")
@@ -157,7 +172,7 @@ func end_player_turn() -> void:
 
 	queue_redraw()
 
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(ENEMY_TURN_DELAY).timeout
 
 	# ENEMY ACTS ONLY IF STILL ALIVE
 
@@ -166,40 +181,56 @@ func end_player_turn() -> void:
 	if int(enemy_data["hp"]) > 0:
 		enemy_summary = await enemy_take_turn()
 
-	is_enemy_turn_processing = false
-
 	# DEFEAT CHECK
 
 	if GameManager.get_player_stat("hp") <= 0:
 		combat_message = "YOU HAVE FALLEN..."
 		print("PLAYER DEFEATED")
-		update_combat_ui()
-		end_combat("DEFEAT")
+		end_combat(PHASE_DEFEAT)
 		return
 
 	# NEW PLAYER TURN
 
 	current_turn_number += 1
-	current_turn_phase = "PLAYER"
+
+	var turn_message: String = "Your turn begins!"
+
+	if enemy_summary != "":
+		turn_message = enemy_summary
+
+	begin_player_turn(turn_message)
+
+
+func begin_player_turn(message: String) -> void:
+
+	current_turn_phase = PHASE_PLAYER
 	player_movement_used = false
 	player_attack_used = false
 	movement_remaining = get_player_movement_max()
+	attack_pending = false
 
-	if enemy_summary != "":
-		combat_message = enemy_summary
-	else:
-		combat_message = "Your turn begins!"
+	clear_destination()
+
+	# PEMAIN OTOMATIS TERPILIH DI AWAL GILIRANNYA
+
+	if AUTO_SELECT_ON_TURN_START:
+		is_selected = true
+		selected_status_token = "player"
+
+	combat_message = message
 
 	print("================================")
 	print("PLAYER TURN")
 	print("TURN: ", current_turn_number)
 	print("================================")
 
-	update_combat_ui()
 	queue_redraw()
 
-const ENEMY_STEP_DELAY: float = 0.2
 
+
+# ==================================================
+# 5. GILIRAN MUSUH
+# ==================================================
 
 func get_enemy_distance_to_player() -> int:
 
@@ -302,17 +333,21 @@ func enemy_take_turn() -> String:
 
 	return summary
 
+
+
+# ==================================================
+# 6. AKHIR PERTARUNGAN (MENANG / KALAH)
+# ==================================================
+
 func end_combat(result: String) -> void:
 
 	# JANGAN DIPANGGIL DUA KALI
 
-	if current_turn_phase == "VICTORY" or current_turn_phase == "DEFEAT":
+	if current_turn_phase == PHASE_VICTORY or current_turn_phase == PHASE_DEFEAT:
 		return
 
 	current_turn_phase = result
-	is_selected = false
-	clear_destination()
-	update_combat_ui()
+	clear_all_selection()
 	queue_redraw()
 
 	print("COMBAT ENDED: ", result)
@@ -367,10 +402,10 @@ func show_result_screen(result: String) -> void:
 	subtitle.add_theme_font_size_override("font_size", 20)
 	box.add_child(subtitle)
 
-	if result == "VICTORY":
+	if result == PHASE_VICTORY:
 		title.text = "VICTORY!"
 		title.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
-		subtitle.text = "The Goblin Scout has been defeated."
+		subtitle.text = "The %s has been defeated." % str(enemy_data["name"])
 	else:
 		title.text = "DEFEAT"
 		title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
@@ -413,117 +448,24 @@ func _on_result_menu_pressed() -> void:
 	if result != OK:
 		push_error("FAILED TO LOAD MAIN MENU")
 
-func draw_hud_extras() -> void:
 
-	# STATUS SINGKAT: SISA GERAK DAN SERANGAN
 
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(900, 270),
-		"Moves left: %d/%d   Attack: %s" % [
-			movement_remaining,
-			get_player_movement_max(),
-			"Used" if player_attack_used else "Ready"],
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		14,
-		Color(0.75, 0.80, 0.90))
-
-	# POPUP KONFIRMASI SERANGAN
-
-	if attack_pending:
-
-		var popup_rect: Rect2 = Rect2(860, 280, 320, 132)
-
-		draw_rect(popup_rect, Color(0.10, 0.10, 0.14))
-		draw_rect(popup_rect, Color(0.85, 0.35, 0.25), false, 2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(880, 308),
-			"ATTACK %s?" % str(enemy_data["name"]).to_upper(),
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			18,
-			Color.WHITE)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(880, 334),
-			"d20 + %d vs AC %d" % [
-				GameManager.get_player_stat("attack"),
-				int(enemy_data.get("ac", 10))],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			14,
-			Color(0.85, 0.85, 0.90))
-
-		# TOMBOL ATTACK
-
-		draw_rect(CONFIRM_RECT, Color(0.55, 0.20, 0.15))
-		draw_rect(CONFIRM_RECT, Color(0.95, 0.45, 0.30), false, 2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			CONFIRM_RECT.position + Vector2(30, 37),
-			"ATTACK",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-		# TOMBOL CANCEL
-
-		draw_rect(CANCEL_RECT, Color(0.25, 0.25, 0.30))
-		draw_rect(CANCEL_RECT, Color(0.60, 0.60, 0.70), false, 2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			CANCEL_RECT.position + Vector2(40, 37),
-			"CANCEL",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-		# LINGKARAN MERAH DI TARGET
-
-		draw_arc(
-			grid_to_pixel(enemy_grid_position),
-			29,
-			0,
-			TAU,
-			48,
-			Color.RED,
-			3.0)
-
-	# KOTAK PESAN (DI KANAN BAWAH, TIDAK MENUMPUK DENGAN TOMBOL)
-
-	draw_rect(MESSAGE_RECT, Color(0.08, 0.09, 0.12, 0.95))
-	draw_rect(MESSAGE_RECT, Color(0.45, 0.45, 0.55), false, 2.0)
-
-	draw_multiline_string(
-		ThemeDB.fallback_font,
-		MESSAGE_RECT.position + Vector2(12, 28),
-		combat_message,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		MESSAGE_RECT.size.x - 24,
-		16,
-		4,
-		Color.WHITE)
+# ==================================================
+# 7. SERANGAN PEMAIN
+# ==================================================
 
 func request_attack() -> void:
 
 	# DIPANGGIL SAAT PEMAIN YANG TERPILIH MENEKAN MUSUH
 
-	if current_turn_phase != "PLAYER":
+	if current_turn_phase != PHASE_PLAYER:
 		return
 
 	if is_moving:
 		return
 
 	if int(enemy_data["hp"]) <= 0:
-		combat_message = "Goblin Scout is defeated!"
+		combat_message = "%s is defeated!" % str(enemy_data["name"])
 		queue_redraw()
 		return
 
@@ -564,9 +506,10 @@ func cancel_attack() -> void:
 	combat_message = "Attack cancelled."
 	queue_redraw()
 
+
 func attack_enemy() -> void:
 
-	if current_turn_phase != "PLAYER":
+	if current_turn_phase != PHASE_PLAYER:
 		return
 
 	if is_moving:
@@ -578,7 +521,7 @@ func attack_enemy() -> void:
 		return
 
 	if int(enemy_data["hp"]) <= 0:
-		combat_message = "Goblin Scout is defeated!"
+		combat_message = "%s is defeated!" % str(enemy_data["name"])
 		queue_redraw()
 		return
 
@@ -596,17 +539,7 @@ func attack_enemy() -> void:
 	var target_defense: int = int(
 		enemy_data.get("defense", 0))
 
-	var distance_x: int = abs(
-		player_grid_position.x - enemy_grid_position.x)
-
-	var distance_y: int = abs(
-		player_grid_position.y - enemy_grid_position.y)
-
-	var attack_distance: int = maxi(
-		distance_x,
-		distance_y)
-
-	if attack_distance > player_range:
+	if get_enemy_distance_to_player() > player_range:
 		combat_message = "Target is out of range!"
 		print("ATTACK FAILED: OUT OF RANGE")
 		queue_redraw()
@@ -642,9 +575,9 @@ func attack_enemy() -> void:
 		print("ENEMY HP: ", enemy_data["hp"])
 
 		if int(enemy_data["hp"]) <= 0:
-			combat_message = "GOBLIN SCOUT DEFEATED!"
-			print("GOBLIN SCOUT DEFEATED!")
-			end_combat("VICTORY")
+			combat_message = "%s DEFEATED!" % str(enemy_data["name"]).to_upper()
+			print(str(enemy_data["name"]).to_upper(), " DEFEATED!")
+			end_combat(PHASE_VICTORY)
 
 	else:
 		combat_message = "MISS! Roll %d + ATK %d = %d vs AC %d" % [
@@ -658,8 +591,10 @@ func attack_enemy() -> void:
 	print("================================")
 	queue_redraw()
 
+
+
 # ==================================================
-# GRID UTILITIES
+# 8. UTILITAS GRID & PENCARIAN JALUR (BFS)
 # ==================================================
 
 func grid_to_pixel(tile: Vector2i) -> Vector2:
@@ -667,6 +602,15 @@ func grid_to_pixel(tile: Vector2i) -> Vector2:
 	return GRID_ORIGIN + Vector2(
 		tile.x * TILE_SIZE + TILE_SIZE / 2.0,
 		tile.y * TILE_SIZE + TILE_SIZE / 2.0)
+
+
+func tile_to_rect(tile: Vector2i) -> Rect2:
+
+	return Rect2(
+		GRID_ORIGIN + Vector2(
+			tile.x * TILE_SIZE,
+			tile.y * TILE_SIZE),
+		Vector2(TILE_SIZE, TILE_SIZE))
 
 
 func is_inside_grid(tile: Vector2i) -> bool:
@@ -677,6 +621,111 @@ func is_inside_grid(tile: Vector2i) -> bool:
 		and tile.y >= 0
 		and tile.y < GRID_HEIGHT)
 
+
+func is_tile_walkable(tile: Vector2i) -> bool:
+
+	if not is_inside_grid(tile):
+		return false
+
+	if BLOCKED_TILES.has(tile):
+		return false
+
+	if tile == enemy_grid_position:
+		return false
+
+	return true
+
+
+func find_path(
+	start: Vector2i,
+	target: Vector2i) -> Array[Vector2i]:
+
+	# VALIDATE DESTINATION
+
+	if not is_tile_walkable(target):
+		return []
+
+	var queue: Array[Vector2i] = [start]
+
+	var came_from: Dictionary = {}
+
+	came_from[start] = start
+
+	# 8 DIRECTIONS
+
+	var directions = [
+		Vector2i(0, -1),
+		Vector2i(0, 1),
+		Vector2i(-1, 0),
+		Vector2i(1, 0),
+
+		Vector2i(-1, -1),
+		Vector2i(1, -1),
+		Vector2i(-1, 1),
+		Vector2i(1, 1)]
+
+	# BREADTH FIRST SEARCH
+
+	while not queue.is_empty():
+
+		var current = queue.pop_front()
+
+		if current == target:
+			break
+
+		for direction in directions:
+			var next_position = current + direction
+			# CHECK GRID AND OBSTACLE
+
+			if not is_tile_walkable(next_position):
+				continue
+
+			if came_from.has(next_position):
+				continue
+
+			# DIAGONAL CORNER RESTRICTION
+
+			if direction.x != 0 and direction.y != 0:
+
+				var horizontal_tile = Vector2i(
+					current.x + direction.x,
+					current.y)
+
+				var vertical_tile = Vector2i(
+					current.x,
+					current.y + direction.y)
+
+				if not is_tile_walkable(horizontal_tile):
+					continue
+
+				if not is_tile_walkable(vertical_tile):
+					continue
+
+			came_from[next_position] = current
+			queue.append(next_position)
+
+	# CHECK IF DESTINATION IS REACHABLE
+
+	if not came_from.has(target):
+		return []
+
+	# RECONSTRUCT PATH
+
+	var path: Array[Vector2i] = []
+
+	var current_position = target
+
+	while current_position != start:
+		path.push_front(current_position)
+		current_position = came_from[current_position]
+
+	return path
+
+
+
+# ==================================================
+# 9. SELEKSI
+# ==================================================
 
 func clear_destination() -> void:
 
@@ -701,11 +750,408 @@ func cancel_selection() -> void:
 	print("MOVEMENT CANCELLED")
 
 
+func clear_all_selection() -> void:
+
+	is_selected = false
+	selected_status_token = "none"
+	enemy_status_visible = false
+	attack_pending = false
+
+	clear_destination()
+
+
+
 # ==================================================
-# DRAW SYSTEM
+# 10. GERAKAN PEMAIN
+# ==================================================
+
+func update_destination(target: Vector2i) -> void:
+
+	if not is_selected:
+		return
+
+	if player_movement_used:
+		print("MOVEMENT ACTION ALREADY USED")
+		return
+
+	if target == player_grid_position:
+
+		clear_destination()
+		return
+
+	var path = find_path(
+		player_grid_position,
+		target)
+
+	if path.is_empty():
+		return
+
+	selected_destination = target
+
+	proposed_path = path
+
+	movement_distance = proposed_path.size()
+
+	# PLAYER POSITION REMAINS UNCHANGED
+
+	print(
+		"PREVIEW: ",
+		movement_distance,
+		" MOVEMENT POINTS")
+
+	queue_redraw()
+
+
+func update_keyboard_destination(direction: Vector2i) -> void:
+
+	if not is_selected:
+		return
+
+	var current_target = player_grid_position
+
+	if is_inside_grid(selected_destination):
+
+		current_target = selected_destination
+
+	var new_target = current_target + direction
+
+	if not is_inside_grid(new_target):
+		return
+
+	update_destination(new_target)
+
+
+func confirm_movement() -> void:
+
+	if is_moving:
+		return
+
+	if not is_selected:
+		return
+
+	if proposed_path.is_empty():
+		return
+
+	if player_movement_used:
+		print("NO MOVEMENT LEFT")
+		return
+
+	# MOVEMENT LIMIT VALIDATION (DIBANDINGKAN DENGAN SISA GERAK)
+
+	if movement_distance > movement_remaining:
+		print("EXCEED REMAINING MOVEMENT")
+		return
+
+	# SAVE CONFIRMED PATH
+
+	var confirmed_path: Array[Vector2i] = []
+
+	for tile in proposed_path:
+		confirmed_path.append(tile)
+
+	var spent: int = movement_distance
+
+	# KURANGI SISA GERAK
+
+	movement_remaining -= spent
+	player_movement_used = movement_remaining <= 0
+
+	print(
+		"MOVEMENT CONFIRMED: ",
+		spent,
+		" TILES | LEFT: ",
+		movement_remaining)
+
+	combat_message = "Moved %d tiles. %d left." % [
+		spent,
+		movement_remaining]
+
+	# TETAP TERPILIH SELAMA MASIH ADA SISA GERAK
+
+	is_selected = movement_remaining > 0
+	clear_destination()
+	# EXECUTE MOVEMENT
+	execute_movement(confirmed_path)
+
+
+func set_player_pixel_position(value: Vector2) -> void:
+
+	player_pixel_position = value
+	queue_redraw()
+
+
+func execute_movement(path: Array[Vector2i]) -> void:
+
+	is_moving = true
+
+	for next_tile in path:
+		var target_position = grid_to_pixel(next_tile)
+		var tween = create_tween()
+
+		tween.tween_method(
+			set_player_pixel_position,
+			player_pixel_position,
+			target_position,
+			MOVE_DURATION)
+
+		await tween.finished
+		player_grid_position = next_tile
+		queue_redraw()
+
+	is_moving = false
+	print("MOVEMENT COMPLETED")
+
+	print(
+		"NEW POSITION: ",
+		player_grid_position)
+
+
+
+# ==================================================
+# 11. INPUT
+# ==================================================
+
+func _unhandled_input(event: InputEvent) -> void:
+
+	if is_moving:
+		return
+
+	if current_turn_phase != PHASE_PLAYER:
+		return
+
+	# KEYBOARD INPUT
+
+	if event is InputEventKey:
+
+		if not event.pressed or event.echo:
+			return
+
+		# CONFIRM
+
+		if event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
+
+			if attack_pending:
+				confirm_attack()
+			else:
+				confirm_movement()
+
+			return
+
+		# CANCEL
+
+		if event.keycode == KEY_ESCAPE:
+
+			if attack_pending:
+				cancel_attack()
+			else:
+				cancel_selection()
+
+			return
+
+		# ARAH DIABAIKAN SAAT MENUNGGU KONFIRMASI SERANGAN
+
+		if attack_pending:
+			return
+
+		# DIRECTION INPUT
+
+		var direction = Vector2i.ZERO
+
+		match event.keycode:
+
+			# CARDINAL
+
+			KEY_W, KEY_UP:
+				direction = Vector2i(0, -1)
+
+			KEY_S, KEY_DOWN:
+				direction = Vector2i(0, 1)
+
+			KEY_A, KEY_LEFT:
+				direction = Vector2i(-1, 0)
+
+			KEY_D, KEY_RIGHT:
+				direction = Vector2i(1, 0)
+
+			# DIAGONAL
+
+			KEY_Q:
+				direction = Vector2i(-1, -1)
+
+			KEY_E:
+				direction = Vector2i(1, -1)
+
+			KEY_Z:
+				direction = Vector2i(-1, 1)
+
+			KEY_C:
+				direction = Vector2i(1, 1)
+
+		if direction != Vector2i.ZERO and is_selected:
+
+			update_keyboard_destination(direction)
+
+	# MOUSE INPUT
+
+	elif event is InputEventMouseButton:
+
+		if (
+			event.button_index == MOUSE_BUTTON_LEFT
+			and event.pressed):
+
+			handle_tap(to_local(event.position))
+
+	# CATATAN: SENTUHAN LAYAR SUDAH OTOMATIS DIUBAH GODOT MENJADI KLIK MOUSE
+	# (PENGATURAN "EMULATE MOUSE FROM TOUCH"). MEMPROSES InputEventScreenTouch
+	# JUGA AKAN MEMANGGIL handle_tap() DUA KALI PER SENTUHAN DI HP.
+
+
+func handle_tap(tap_pos: Vector2) -> void:
+
+	# END TURN BUTTON
+
+	if END_TURN_RECT.has_point(tap_pos):
+
+		end_player_turn()
+		return
+
+	# ATTACK CONFIRMATION
+
+	if attack_pending:
+
+		if CONFIRM_RECT.has_point(tap_pos):
+			confirm_attack()
+			return
+
+		if CANCEL_RECT.has_point(tap_pos):
+			cancel_attack()
+			return
+
+		# TAP LAIN DIABAIKAN SELAMA MENUNGGU KONFIRMASI
+
+		return
+
+	# CONFIRM BUTTON
+
+	if not proposed_path.is_empty():
+
+		if CONFIRM_RECT.has_point(tap_pos):
+
+			confirm_movement()
+			return
+
+		# CANCEL BUTTON
+
+		if CANCEL_RECT.has_point(tap_pos):
+
+			clear_destination()
+			print("DESTINATION CLEARED")
+			return
+
+		# SELECT PLAYER TOKEN
+
+	var distance_to_player = tap_pos.distance_to(
+		player_pixel_position)
+
+	if distance_to_player <= 30:
+
+		if selected_status_token == "player":
+
+			selected_status_token = "none"
+			cancel_selection()
+
+			print("PLAYER DESELECTED")
+
+		else:
+
+			if is_selected:
+				cancel_selection()
+
+			selected_status_token = "player"
+			is_selected = true
+
+			clear_destination()
+
+			print(
+				GameManager.selected_class.to_upper()
+				+ " SELECTED")
+
+		queue_redraw()
+		return
+
+	# SELECT ENEMY TOKEN
+
+	var enemy_pixel_position: Vector2 = grid_to_pixel(
+		enemy_grid_position)
+
+	var distance_to_enemy = tap_pos.distance_to(
+		enemy_pixel_position)
+
+	if distance_to_enemy <= 30:
+
+		if is_selected:
+			enemy_status_visible = true
+			request_attack()
+
+		else:
+
+			if enemy_status_visible:
+				enemy_status_visible = false
+				print("ENEMY STATUS HIDDEN")
+
+			else:
+				enemy_status_visible = true
+				print(
+					str(enemy_data["name"]).to_upper()
+					+ " STATUS SHOWN")
+
+		queue_redraw()
+		return
+
+	# DESTINATION SELECTION
+
+	if not is_selected:
+		return
+
+	var target = Vector2i(
+		floori(
+			(tap_pos.x - GRID_ORIGIN.x) / TILE_SIZE),
+		floori(
+			(tap_pos.y - GRID_ORIGIN.y) / TILE_SIZE))
+
+	if not is_inside_grid(target):
+		return
+
+	update_destination(target)
+
+
+
+# ==================================================
+# 12. GAMBAR (_draw)
 # ==================================================
 
 func _draw() -> void:
+
+	draw_title()
+	draw_grid()
+	draw_move_preview()
+	draw_player_token()
+	draw_enemy_token()
+	draw_selection_rings()
+	draw_player_panel()
+
+	# PANEL GERAK DISEMBUNYIKAN SAAT MENUNGGU KONFIRMASI SERANGAN
+
+	if not attack_pending:
+		draw_movement_panel()
+
+	draw_hud_extras()
+	draw_enemy_panel()
+	draw_turn_indicator()
+	draw_end_turn_button()
+
+
+func draw_title() -> void:
 
 	# TITLE
 
@@ -727,33 +1173,29 @@ func _draw() -> void:
 		14,
 		Color.GOLD)
 
-	# GRID
+
+func draw_grid() -> void:
 
 	for x in range(GRID_WIDTH):
 
 		for y in range(GRID_HEIGHT):
 
-			var tile_position = GRID_ORIGIN + Vector2(
-				x * TILE_SIZE,
-				y * TILE_SIZE)
+			var tile: Vector2i = Vector2i(x, y)
+			var tile_rect: Rect2 = tile_to_rect(tile)
 
-			var tile_rect = Rect2(
-				tile_position,
-				Vector2(TILE_SIZE, TILE_SIZE))
+			# DUNGEON STONE FLOOR
 
-		# DUNGEON STONE FLOOR
-			var tile_color = Color(0.20, 0.22, 0.27)
+			var tile_color: Color = Color(0.20, 0.22, 0.27)
 
 			if (x + y) % 2 == 0:
 				tile_color = Color(0.25, 0.27, 0.32)
 
-		# MOSSY TERRAIN VARIATION
+			# MOSSY TERRAIN VARIATION
+
 			if (x * 3 + y * 7) % 11 == 0:
 				tile_color = Color(0.20, 0.29, 0.25)
 
-			draw_rect(
-				tile_rect,
-				tile_color)
+			draw_rect(tile_rect, tile_color)
 
 			draw_rect(
 				tile_rect,
@@ -761,98 +1203,88 @@ func _draw() -> void:
 				false,
 				1.0)
 
-# DRAW BLOCKED TILES
+			# BLOCKED TILES (BATU)
 
-			if BLOCKED_TILES.has(Vector2i(x, y)):
+			if BLOCKED_TILES.has(tile):
+				draw_rock(tile_rect.position)
 
-				draw_rect(
-					tile_rect,
-					Color(0.12, 0.12, 0.15))
 
-			# Main rock shape
-				draw_colored_polygon(
-				PackedVector2Array([
-					tile_position + Vector2(8, 50),
-					tile_position + Vector2(12, 20),
-					tile_position + Vector2(27, 8),
-					tile_position + Vector2(47, 18),
-					tile_position + Vector2(55, 48),
-					tile_position + Vector2(38, 56)
-				]),
-				Color(0.40, 0.42, 0.46)
-			)
+func draw_rock(tile_position: Vector2) -> void:
 
-			# Rock highlight
-				draw_line(
-				tile_position + Vector2(15, 22),
-				tile_position + Vector2(28, 10),
-				Color(0.62, 0.64, 0.68),
-				3.0
-			)
+	# BACKGROUND TILE
 
-			# Rock shadow
-			draw_line(
-				tile_position + Vector2(38, 56),
-				tile_position + Vector2(55, 48),
-				Color(0.18, 0.18, 0.22),
-				3.0
-			)
+	draw_rect(
+		Rect2(tile_position, Vector2(TILE_SIZE, TILE_SIZE)),
+		Color(0.12, 0.12, 0.15))
+
+	# MAIN ROCK SHAPE
+
+	draw_colored_polygon(
+		PackedVector2Array([
+			tile_position + Vector2(8, 50),
+			tile_position + Vector2(12, 20),
+			tile_position + Vector2(27, 8),
+			tile_position + Vector2(47, 18),
+			tile_position + Vector2(55, 48),
+			tile_position + Vector2(38, 56)]),
+		Color(0.40, 0.42, 0.46))
+
+	# ROCK HIGHLIGHT
+
+	draw_line(
+		tile_position + Vector2(15, 22),
+		tile_position + Vector2(28, 10),
+		Color(0.62, 0.64, 0.68),
+		3.0)
+
+	# ROCK SHADOW (HANYA DI TILE BATU)
+
+	draw_line(
+		tile_position + Vector2(38, 56),
+		tile_position + Vector2(55, 48),
+		Color(0.18, 0.18, 0.22),
+		3.0)
+
+
+func draw_move_preview() -> void:
+
+	var over_limit: bool = movement_distance > get_player_movement_limit()
 
 	# PATH PREVIEW
 
 	if is_selected:
 
+		var path_color: Color = Color(0.1, 0.55, 0.9, 0.35)
+
+		if over_limit:
+			path_color = Color(0.9, 0.15, 0.1, 0.35)
+
 		for tile in proposed_path:
-
-			var path_rect = Rect2(
-				GRID_ORIGIN + Vector2(
-					tile.x * TILE_SIZE,
-					tile.y * TILE_SIZE),
-				Vector2(TILE_SIZE, TILE_SIZE))
-
-			var path_color = Color(
-				0.1, 0.55, 0.9, 0.35)
-
-			if movement_distance > get_player_movement_limit():
-
-				path_color = Color(
-					0.9, 0.15, 0.1, 0.35)
-
-			draw_rect(
-				path_rect,
-				path_color)
+			draw_rect(tile_to_rect(tile), path_color)
 
 	# DESTINATION PREVIEW
 
 	if is_inside_grid(selected_destination):
 
-		var destination_rect = Rect2(
-			GRID_ORIGIN + Vector2(
-				selected_destination.x * TILE_SIZE,
-				selected_destination.y * TILE_SIZE),
-			Vector2(TILE_SIZE, TILE_SIZE))
+		var destination_color: Color = Color.GREEN
 
-		var destination_color = Color.GREEN
-
-		if movement_distance > get_player_movement_limit():
-
+		if over_limit:
 			destination_color = Color.RED
+
+		var destination_rect: Rect2 = tile_to_rect(selected_destination)
 
 		draw_rect(
 			destination_rect,
-			Color(
-				destination_color.r,
-				destination_color.g,
-				destination_color.b,
-				0.30
-			)
-		)
+			Color(destination_color, 0.30))
 
 		draw_rect(
 			destination_rect,
 			destination_color,
 			false,
 			3.0)
+
+
+func draw_player_token() -> void:
 
 	# PLAYER TOKEN
 
@@ -908,6 +1340,9 @@ func _draw() -> void:
 			player_pixel_position + Vector2(-14, 14),
 			player_pixel_position + Vector2(-18, 8)]),
 		Color(0.65, 0.45, 0.20))
+
+
+func draw_enemy_token() -> void:
 
 	# ENEMY TOKEN — GOBLIN SCOUT PLACEHOLDER
 
@@ -969,7 +1404,8 @@ func _draw() -> void:
 		16,
 		Color(0.15, 0.08, 0.05))
 
-			# SELECTION RING
+
+func draw_selection_rings() -> void:
 
 	if selected_status_token == "player":
 
@@ -985,13 +1421,16 @@ func _draw() -> void:
 	if enemy_status_visible:
 
 		draw_arc(
-			enemy_pixel_position,
+			grid_to_pixel(enemy_grid_position),
 			29,
 			0,
 			TAU,
 			48,
 			Color.YELLOW,
 			3.0)
+
+
+func draw_player_panel() -> void:
 
 	# PLAYER STATUS PANEL
 
@@ -1055,6 +1494,9 @@ func _draw() -> void:
 			-1,
 			14,
 			Color.WHITE)
+
+
+func draw_movement_panel() -> void:
 
 	# MOVEMENT PANEL
 
@@ -1169,9 +1611,108 @@ func _draw() -> void:
 			16,
 			Color.WHITE)
 
-	# COMBAT FEEDBACK + HUD TAMBAHAN
 
-	draw_hud_extras()
+func draw_hud_extras() -> void:
+
+	# STATUS SINGKAT: SISA GERAK DAN SERANGAN
+
+	draw_string(
+		ThemeDB.fallback_font,
+		Vector2(900, 340),
+		"Moves left: %d/%d   Attack: %s" % [
+			movement_remaining,
+			get_player_movement_max(),
+			"Used" if player_attack_used else "Ready"],
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		14,
+		Color(0.75, 0.80, 0.90))
+
+	# POPUP KONFIRMASI SERANGAN
+
+	if attack_pending:
+
+		var popup_rect: Rect2 = Rect2(860, 272, 320, 138)
+
+		draw_rect(popup_rect, Color(0.10, 0.10, 0.14))
+		draw_rect(popup_rect, Color(0.85, 0.35, 0.25), false, 2.0)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(880, 298),
+			"ATTACK %s?" % str(enemy_data["name"]).to_upper(),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			18,
+			Color.WHITE)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(880, 324),
+			"d20 + %d vs AC %d" % [
+				GameManager.get_player_stat("attack"),
+				int(enemy_data.get("ac", 10))],
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			14,
+			Color(0.85, 0.85, 0.90))
+
+		# TOMBOL ATTACK
+
+		draw_rect(CONFIRM_RECT, Color(0.55, 0.20, 0.15))
+		draw_rect(CONFIRM_RECT, Color(0.95, 0.45, 0.30), false, 2.0)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			CONFIRM_RECT.position + Vector2(30, 37),
+			"ATTACK",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			16,
+			Color.WHITE)
+
+		# TOMBOL CANCEL
+
+		draw_rect(CANCEL_RECT, Color(0.25, 0.25, 0.30))
+		draw_rect(CANCEL_RECT, Color(0.60, 0.60, 0.70), false, 2.0)
+
+		draw_string(
+			ThemeDB.fallback_font,
+			CANCEL_RECT.position + Vector2(40, 37),
+			"CANCEL",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			16,
+			Color.WHITE)
+
+		# LINGKARAN MERAH DI TARGET
+
+		draw_arc(
+			grid_to_pixel(enemy_grid_position),
+			29,
+			0,
+			TAU,
+			48,
+			Color.RED,
+			3.0)
+
+	# KOTAK PESAN (DI KANAN BAWAH, TIDAK MENUMPUK DENGAN TOMBOL)
+
+	draw_rect(MESSAGE_RECT, Color(0.08, 0.09, 0.12, 0.95))
+	draw_rect(MESSAGE_RECT, Color(0.45, 0.45, 0.55), false, 2.0)
+
+	draw_multiline_string(
+		ThemeDB.fallback_font,
+		MESSAGE_RECT.position + Vector2(12, 28),
+		combat_message,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		MESSAGE_RECT.size.x - 24,
+		16,
+		4,
+		Color.WHITE)
+
+
+func draw_enemy_panel() -> void:
 
 	if enemy_status_visible:
 
@@ -1219,22 +1760,28 @@ func _draw() -> void:
 			14,
 			Color.WHITE)
 
+
+func draw_turn_indicator() -> void:
+
 	# TURN INDICATOR
 
 	draw_string(
 		ThemeDB.fallback_font,
-		Vector2(900, 95),
+		Vector2(900, 80),
 		"TURN %d - %s" % [
 			current_turn_number,
 			current_turn_phase],
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
 		18,
-		Color.YELLOW if current_turn_phase == "PLAYER" else Color.RED)
+		Color.YELLOW if current_turn_phase == PHASE_PLAYER else Color.RED)
+
+
+func draw_end_turn_button() -> void:
 
 	# END TURN BUTTON
 
-	if current_turn_phase == "PLAYER":
+	if current_turn_phase == PHASE_PLAYER:
 
 		draw_rect(
 			END_TURN_RECT,
@@ -1254,531 +1801,3 @@ func _draw() -> void:
 			-1,
 			18,
 			Color.WHITE)
-
-
-# ==================================================
-# INPUT HANDLING
-# ==================================================
-
-func _unhandled_input(event: InputEvent) -> void:
-
-	if is_moving:
-		return
-
-	if current_turn_phase != "PLAYER":
-		return
-
-	# KEYBOARD INPUT
-
-	if event is InputEventKey:
-
-		if not event.pressed or event.echo:
-			return
-
-		# CONFIRM
-
-		if event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
-
-			if attack_pending:
-				confirm_attack()
-			else:
-				confirm_movement()
-
-			return
-
-		# CANCEL
-
-		if event.keycode == KEY_ESCAPE:
-
-			if attack_pending:
-				cancel_attack()
-			else:
-				cancel_selection()
-
-			return
-
-		# ARAH DIABAIKAN SAAT MENUNGGU KONFIRMASI SERANGAN
-
-		if attack_pending:
-			return
-
-		# DIRECTION INPUT
-
-		var direction = Vector2i.ZERO
-
-		match event.keycode:
-
-			# CARDINAL
-
-			KEY_W, KEY_UP:
-				direction = Vector2i(0, -1)
-
-			KEY_S, KEY_DOWN:
-				direction = Vector2i(0, 1)
-
-			KEY_A, KEY_LEFT:
-				direction = Vector2i(-1, 0)
-
-			KEY_D, KEY_RIGHT:
-				direction = Vector2i(1, 0)
-
-			# DIAGONAL
-
-			KEY_Q:
-				direction = Vector2i(-1, -1)
-
-			KEY_E:
-				direction = Vector2i(1, -1)
-
-			KEY_Z:
-				direction = Vector2i(-1, 1)
-
-			KEY_C:
-				direction = Vector2i(1, 1)
-
-		if direction != Vector2i.ZERO and is_selected:
-
-			update_keyboard_destination(direction)
-
-	# MOUSE INPUT
-
-	elif event is InputEventMouseButton:
-
-		if (
-			event.button_index == MOUSE_BUTTON_LEFT
-			and event.pressed):
-
-			handle_tap(to_local(event.position))
-
-	# TOUCHSCREEN INPUT
-
-	elif event is InputEventScreenTouch:
-
-		if event.pressed:
-
-			handle_tap(to_local(event.position))
-
-# ==================================================
-# KEYBOARD DESTINATION PREVIEW
-# ==================================================
-
-func update_keyboard_destination(direction: Vector2i) -> void:
-
-	if not is_selected:
-		return
-
-	var current_target = player_grid_position
-
-	if is_inside_grid(selected_destination):
-
-		current_target = selected_destination
-
-	var new_target = current_target + direction
-
-	if not is_inside_grid(new_target):
-		return
-
-	update_destination(new_target)
-
-
-# ==================================================
-# TOUCH / MOUSE SELECTION
-# ==================================================
-
-func handle_tap(tap_pos: Vector2) -> void:
-
-	# END TURN BUTTON
-
-	if END_TURN_RECT.has_point(tap_pos):
-
-		end_player_turn()
-		return
-
-	# ATTACK CONFIRMATION
-
-	if attack_pending:
-
-		if CONFIRM_RECT.has_point(tap_pos):
-			confirm_attack()
-			return
-
-		if CANCEL_RECT.has_point(tap_pos):
-			cancel_attack()
-			return
-
-		# TAP LAIN DIABAIKAN SELAMA MENUNGGU KONFIRMASI
-
-		return
-
-	# CONFIRM BUTTON
-
-	if not proposed_path.is_empty():
-
-		if CONFIRM_RECT.has_point(tap_pos):
-
-			confirm_movement()
-			return
-
-		# CANCEL BUTTON
-
-		if CANCEL_RECT.has_point(tap_pos):
-
-			clear_destination()
-			print("DESTINATION CLEARED")
-			return
-
-		# SELECT PLAYER TOKEN
-
-	var distance_to_player = tap_pos.distance_to(
-		player_pixel_position)
-
-	if distance_to_player <= 30:
-
-		if selected_status_token == "player":
-
-			selected_status_token = "none"
-			cancel_selection()
-
-			print("PLAYER DESELECTED")
-
-		else:
-
-			if is_selected:
-				update_combat_ui()
-				cancel_selection()
-				update_combat_ui()
-
-			selected_status_token = "player"
-			is_selected = true
-
-			clear_destination()
-
-			print(
-				GameManager.selected_class.to_upper()
-				+ " SELECTED")
-
-		queue_redraw()
-		return
-
-	# SELECT ENEMY TOKEN
-
-	var enemy_pixel_position: Vector2 = grid_to_pixel(
-		enemy_grid_position)
-
-	var distance_to_enemy = tap_pos.distance_to(
-		enemy_pixel_position)
-
-	if distance_to_enemy <= 30:
-
-		if is_selected:
-			update_combat_ui()
-			enemy_status_visible = true
-			request_attack()
-
-		else:
-
-			if enemy_status_visible:
-				enemy_status_visible = false
-				print("ENEMY STATUS HIDDEN")
-
-			else:
-				enemy_status_visible = true
-				print(
-					str(enemy_data["name"]).to_upper()
-					+ " STATUS SHOWN")
-
-		queue_redraw()
-		return
-
-	# DESTINATION SELECTION
-
-	if not is_selected:
-		return
-
-	var target = Vector2i(
-		floori(
-			(tap_pos.x - GRID_ORIGIN.x) / TILE_SIZE),
-		floori(
-			(tap_pos.y - GRID_ORIGIN.y) / TILE_SIZE))
-
-	if not is_inside_grid(target):
-		return
-
-	update_destination(target)
-
-
-# ==================================================
-# MOVEMENT PREVIEW
-# ==================================================
-
-func update_destination(target: Vector2i) -> void:
-
-	if not is_selected:
-		return
-
-	if player_movement_used:
-		print("MOVEMENT ACTION ALREADY USED")
-		return
-
-	if target == player_grid_position:
-
-		clear_destination()
-		return
-
-	var path = find_path(
-		player_grid_position,
-		target)
-
-	if path.is_empty():
-		return
-
-	selected_destination = target
-
-	proposed_path = path
-
-	movement_distance = proposed_path.size()
-
-	# PLAYER POSITION REMAINS UNCHANGED
-
-	print(
-		"PREVIEW: ",
-		movement_distance,
-		" MOVEMENT POINTS")
-
-	queue_redraw()
-
-
-# ==================================================
-# 8-DIRECTIONAL PATHFINDING - BFS
-# ==================================================
-
-
-func find_path(
-	start: Vector2i,
-	target: Vector2i) -> Array[Vector2i]:
-
-	# VALIDATE DESTINATION
-
-	if not is_tile_walkable(target):
-		return []
-
-	var queue: Array[Vector2i] = [start]
-
-	var came_from: Dictionary = {}
-
-	came_from[start] = start
-
-	# 8 DIRECTIONS
-
-	var directions = [
-		Vector2i(0, -1),
-		Vector2i(0, 1),
-		Vector2i(-1, 0),
-		Vector2i(1, 0),
-
-		Vector2i(-1, -1),
-		Vector2i(1, -1),
-		Vector2i(-1, 1),
-		Vector2i(1, 1)]
-
-	# BREADTH FIRST SEARCH
-
-	while not queue.is_empty():
-
-		var current = queue.pop_front()
-
-		if current == target:
-			break
-
-		for direction in directions:
-			var next_position = current + direction
-			# CHECK GRID AND OBSTACLE
-
-			if not is_tile_walkable(next_position):
-				continue
-
-			if came_from.has(next_position):
-				continue
-
-			# DIAGONAL CORNER RESTRICTION
-
-			if direction.x != 0 and direction.y != 0:
-
-				var horizontal_tile = Vector2i(
-					current.x + direction.x,
-					current.y)
-
-				var vertical_tile = Vector2i(
-					current.x,
-					current.y + direction.y)
-
-				if not is_tile_walkable(horizontal_tile):
-					continue
-
-				if not is_tile_walkable(vertical_tile):
-					continue
-
-			came_from[next_position] = current
-			queue.append(next_position)
-
-	# CHECK IF DESTINATION IS REACHABLE
-
-	if not came_from.has(target):
-		return []
-
-	# RECONSTRUCT PATH
-
-	var path: Array[Vector2i] = []
-
-	var current_position = target
-
-	while current_position != start:
-		path.push_front(current_position)
-		current_position = came_from[current_position]
-
-	return path
-
-# ==================================================
-# MOVEMENT CONFIRMATION
-# ==================================================
-
-func confirm_movement() -> void:
-
-	if is_moving:
-		return
-
-	if not is_selected:
-		return
-
-	if proposed_path.is_empty():
-		return
-
-	if player_movement_used:
-		print("NO MOVEMENT LEFT")
-		return
-
-	# MOVEMENT LIMIT VALIDATION (DIBANDINGKAN DENGAN SISA GERAK)
-
-	if movement_distance > movement_remaining:
-		print("EXCEED REMAINING MOVEMENT")
-		return
-
-	# SAVE CONFIRMED PATH
-
-	var confirmed_path: Array[Vector2i] = []
-
-	for tile in proposed_path:
-		confirmed_path.append(tile)
-
-	var spent: int = movement_distance
-
-	# KURANGI SISA GERAK
-
-	movement_remaining -= spent
-	player_movement_used = movement_remaining <= 0
-
-	print(
-		"MOVEMENT CONFIRMED: ",
-		spent,
-		" TILES | LEFT: ",
-		movement_remaining)
-
-	combat_message = "Moved %d tiles. %d left." % [
-		spent,
-		movement_remaining]
-
-	# TETAP TERPILIH SELAMA MASIH ADA SISA GERAK
-
-	is_selected = movement_remaining > 0
-	clear_destination()
-	# EXECUTE MOVEMENT
-	execute_movement(confirmed_path)
-
-# ==================================================
-# SMOOTH TOKEN ANIMATION
-# ==================================================
-
-func set_player_pixel_position(value: Vector2) -> void:
-
-	player_pixel_position = value
-	queue_redraw()
-
-
-func execute_movement(path: Array[Vector2i]) -> void:
-
-	is_moving = true
-
-	for next_tile in path:
-		var target_position = grid_to_pixel(next_tile)
-		var tween = create_tween()
-
-		tween.tween_method(
-			set_player_pixel_position,
-			player_pixel_position,
-			target_position,
-			MOVE_DURATION)
-
-		await tween.finished
-		player_grid_position = next_tile
-		queue_redraw()
-
-	is_moving = false
-	print("MOVEMENT COMPLETED")
-
-	print(
-		"NEW POSITION: ",
-		player_grid_position)
-
-func update_combat_ui() -> void:
-
-	# PANEL CONTROL LAMA DISEMBUNYIKAN (SUDAH ADA PANEL YANG DIGAMBAR DI KANAN)
-	player_stats_panel.visible = false
-	action_menu_panel.visible = false
-
-	if not is_selected:
-		end_turn_confirmation_pending = false
-		end_turn_button.text = "END TURN"
-		return
-
-	var player_data: Dictionary = GameManager.get_player_data()
-
-	player_name_label.text = "%s %s" % [
-		str(player_data.get("race", "Unknown")),
-		str(player_data.get("class", "Adventurer"))]
-
-	player_hp_label.text = "HP: %s / %s" % [
-		str(player_data.get("hp", 0)),
-		str(player_data.get("max_hp", 0))]
-
-	player_ac_label.text = "AC: %s" % str(GameManager.get_player_stat("ac"))
-
-	player_atk_label.text = "ATK: %s" % str(player_data.get("attack", 0))
-
-	player_status_label.text = "Turn: %s | Movement: %s | Attack: %s" % [
-		str(current_turn_number),
-		"Used" if player_movement_used else "Available",
-		"Used" if player_attack_used else "Available"]
-
-
-func on_movement_button_pressed() -> void:
-	action_menu_title.text = "MOVEMENT SELECTED"
-
-
-func on_main_action_button_pressed() -> void:
-	action_menu_title.text = "MAIN ACTION SELECTED"
-
-
-func on_bonus_action_button_pressed() -> void:
-	action_menu_title.text = "BONUS ACTION SELECTED"
-
-
-func on_end_turn_button_pressed() -> void:
-	if not end_turn_confirmation_pending:
-		end_turn_confirmation_pending = true
-		end_turn_button.text = "CONFIRM END TURN"
-		action_menu_title.text = "Confirm ending your turn?"
-		return
-
-	end_turn_confirmation_pending = false
-	end_turn_button.text = "END TURN"
-	end_player_turn()
