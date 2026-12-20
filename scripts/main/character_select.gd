@@ -7,7 +7,11 @@ extends Control
 
 const DUNGEON_SCENE = "res://scenes/main/main.tscn"
 
-var selected_class_id: String = "Warrior"
+# KELAS YANG SUDAH DITUNING UNTUK SLICE COMBAT. KELAS LAIN BOLEH DIPILIH,
+# TETAPI MEMAKAI STAT PROTOTIPE GENERIK (FITUR KELAS BELUM AKTIF).
+const TUNED_CLASSES: Array = ["Fighter", "Warrior", "Ranger"]
+
+var selected_class_id: String = "Fighter"
 var selected_race_id: String = "Human"
 
 var class_info: Label
@@ -50,7 +54,7 @@ func build_interface() -> void:
 	layout.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Choose your class and race"
+	subtitle.text = "Choose your class and race  |  more coming soon"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 14)
 	layout.add_child(subtitle)
@@ -60,7 +64,9 @@ func build_interface() -> void:
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(columns)
 
-	# CLASS COLUMN: scrollable roster (12 metadata classes + legacy Warrior).
+	# CLASS COLUMN: scrollable roster (12 metadata classes).
+	# "Warrior" lama tetap ada di GameManager untuk kompatibilitas, tetapi
+	# tidak ditampilkan lagi karena identik dengan Fighter.
 	var left_panel := VBoxContainer.new()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -77,13 +83,13 @@ func build_interface() -> void:
 	class_list.add_theme_constant_override("separation", 5)
 	class_scroll.add_child(class_list)
 
-	var class_ids: Array = ["Warrior"]
+	var class_ids: Array = []
 	for class_id in GameManager.CLASS_METADATA.keys():
 		class_ids.append(str(class_id))
 	class_ids.sort()
-	# Keep the default legacy prototype at the top.
-	class_ids.erase("Warrior")
-	class_ids.push_front("Warrior")
+	# Fighter (default) di paling atas.
+	class_ids.erase("Fighter")
+	class_ids.push_front("Fighter")
 
 	for class_id in class_ids:
 		var class_button := create_option_button(str(class_id).to_upper())
@@ -91,6 +97,8 @@ func build_interface() -> void:
 		class_button.pressed.connect(_on_class_selected.bind(str(class_id)))
 		class_list.add_child(class_button)
 		class_buttons[str(class_id)] = class_button
+
+	class_list.add_child(create_coming_soon_label("More classes coming soon..."))
 
 	class_info = create_description_label()
 	class_info.custom_minimum_size = Vector2(0, 100)
@@ -121,6 +129,8 @@ func build_interface() -> void:
 		race_button.pressed.connect(_on_race_selected.bind(str(race_id)))
 		race_list.add_child(race_button)
 		race_buttons[str(race_id)] = race_button
+
+	race_list.add_child(create_coming_soon_label("More races coming soon..."))
 
 	race_info = create_description_label()
 	race_info.custom_minimum_size = Vector2(0, 100)
@@ -169,6 +179,16 @@ func create_option_button(text_value: String) -> Button:
 	return button
 
 
+func create_coming_soon_label(text_value: String) -> Label:
+	var label := Label.new()
+	label.text = text_value
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.custom_minimum_size = Vector2(0, 36)
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(0.60, 0.60, 0.65))
+	return label
+
+
 func create_description_label() -> Label:
 	var label := Label.new()
 	label.custom_minimum_size = Vector2(0, 110)
@@ -204,11 +224,15 @@ func update_selection() -> void:
 	)
 	var features: Array = class_metadata.get("level_1_features", [])
 	var primary_abilities: Array = class_metadata.get("primary_abilities", [])
+	var prototype_note: String = ""
+	if not TUNED_CLASSES.has(selected_class_id):
+		prototype_note = "\nPrototype stats - class features not active yet."
 	class_info.text = (
 		selected_class_id.to_upper() + "\n\n"
 		+ class_description + "\n"
-		+ "Primary: " + _join_values(primary_abilities) + "\n"
-		+ "Level 1 features: " + _join_values(features)
+		+ "Primary: " + ", ".join(primary_abilities) + "\n"
+		+ "Level 1 features: " + ", ".join(features)
+		+ prototype_note
 	)
 
 	var race_summary: String = str(race_metadata.get("summary", ""))
@@ -223,7 +247,7 @@ func update_selection() -> void:
 	race_info.text = (
 		selected_race_id.to_upper() + "\n\n"
 		+ race_summary + "\n"
-		+ "Traits: " + _join_values(traits)
+		+ ", ".join(traits)
 		+ legacy_note
 	)
 

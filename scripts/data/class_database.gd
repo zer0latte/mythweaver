@@ -225,79 +225,79 @@ const CLASS_DATABASE: Dictionary = {
         "level_1_features": [
             "Expertise",
             "Sneak Attack",
-            "Thieves' Cant"
+			"Thieves' Cant"
         ],
-        "spellcasting": false
+		"spellcasting": false
     },
-    "Sorcerer": {
-        "hit_die": 6,
-        "primary_abilities": [
-            "Charisma"
+	"Sorcerer": {
+		"hit_die": 6,
+		"primary_abilities": [
+			"Charisma"
         ],
-        "saving_throws": [
-            "Constitution",
-            "Charisma"
+		"saving_throws": [
+			"Constitution",
+			"Charisma"
         ],
-        "armor": [
-            "None"
+		"armor": [
+			"None"
         ],
-        "weapons": [
-            "Dagger",
-            "Dart",
-            "Sling",
-            "Quarterstaff",
-            "Light Crossbow"
+		"weapons": [
+			"Dagger",
+			"Dart",
+			"Sling",
+			"Quarterstaff",
+			"Light Crossbow"
         ],
-        "level_1_features": [
-            "Spellcasting",
-            "Sorcerous Origin"
+		"level_1_features": [
+			"Spellcasting",
+			"Sorcerous Origin"
         ],
-        "spellcasting": true
+		"spellcasting": true
     },
-    "Warlock": {
-        "hit_die": 8,
-        "primary_abilities": [
-            "Charisma"
+	"Warlock": {
+		"hit_die": 8,
+		"primary_abilities": [
+			"Charisma"
         ],
-        "saving_throws": [
-            "Wisdom",
-            "Charisma"
+		"saving_throws": [
+			"Wisdom",
+			"Charisma"
         ],
-        "armor": [
-            "Light"
+		"armor": [
+			"Light"
         ],
-        "weapons": [
-            "Simple"
+		"weapons": [
+			"Simple"
         ],
-        "level_1_features": [
-            "Otherworldly Patron",
-            "Pact Magic"
+		"level_1_features": [
+			"Otherworldly Patron",
+			"Pact Magic"
         ],
-        "spellcasting": true
+		"spellcasting": true
     },
-    "Wizard": {
-        "hit_die": 6,
-        "primary_abilities": [
-            "Intelligence"
+	"Wizard": {
+		"hit_die": 6,
+		"primary_abilities": [
+			"Intelligence"
         ],
-        "saving_throws": [
-            "Intelligence",
-            "Wisdom"
+		"saving_throws": [
+			"Intelligence",
+			"Wisdom"
         ],
-        "armor": [
-            "None"
+		"armor": [
+			"None"
         ],
-        "weapons": [
-            "Dagger",
-            "Dart",
-            "Sling",
-            "Quarterstaff",
-            "Light Crossbow"
+		"weapons": [
+			"Dagger",
+			"Dart",
+			"Sling",
+			"Quarterstaff",
+			"Light Crossbow"
         ],
-        "level_1_features": [
-            "Spellcasting",
-            "Arcane Recovery"
+		"level_1_features": [
+			"Spellcasting",
+			"Arcane Recovery"
         ],
-        "spellcasting": true
+		"spellcasting": true
     }
 }
