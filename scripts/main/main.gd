@@ -17,6 +17,7 @@ extends Node2D
 #  10. GERAKAN PEMAIN
 #  11. INPUT
 #  12. GAMBAR (_draw)
+#  13. HUD (JEMBATAN KE combat_hud.gd)
 # ==================================================
 
 
@@ -54,12 +55,9 @@ const BLOCKED_TILES = [
 	Vector2i(8, 5),
 	Vector2i(8, 6)]
 
-# POSISI UI (SEMENTARA - AKAN DIGANTI HUD CONTROL DI A3)
+# HUD (TOMBOL & PANEL ADA DI combat_hud.gd)
 
-const CONFIRM_RECT = Rect2(870, 350, 140, 60)
-const CANCEL_RECT = Rect2(1020, 350, 140, 60)
-const END_TURN_RECT = Rect2(880, 535, 300, 50)
-const MESSAGE_RECT = Rect2(880, 600, 300, 100)
+const CombatHud = preload("res://scripts/main/combat_hud.gd")
 
 
 # ==================================================
@@ -112,6 +110,11 @@ var movement_distance: int = 0
 var combat_message: String = "Combat Ready"
 var result_layer: CanvasLayer = null
 
+# HUD
+
+var hud: CombatHud = null
+var hud_menu: String = "" # "", "action", "bonus"
+
 # ==================================================
 # 3. INISIALISASI
 # ==================================================
@@ -129,12 +132,24 @@ func _ready() -> void:
 	if old_ui != null:
 		old_ui.visible = false
 
+	# HUD BARU (NODE CONTROL, DIBANGUN LEWAT KODE)
+
+	hud = CombatHud.new()
+	add_child(hud)
+	hud.command_pressed.connect(_on_hud_command)
+
 	print("================================")
 	print("MYTHWEAVER - COMBAT SCENE")
 	print("================================")
 
 	begin_player_turn("Your turn begins!")
 
+
+
+func _process(_delta: float) -> void:
+
+	if hud != null:
+		hud.update_state(build_hud_state())
 
 
 # ==================================================
@@ -208,6 +223,7 @@ func begin_player_turn(message: String) -> void:
 	player_attack_used = false
 	movement_remaining = get_player_movement_max()
 	attack_pending = false
+	hud_menu = ""
 
 	clear_destination()
 
@@ -756,6 +772,7 @@ func clear_all_selection() -> void:
 	selected_status_token = "none"
 	enemy_status_visible = false
 	attack_pending = false
+	hud_menu = ""
 
 	clear_destination()
 
@@ -1008,45 +1025,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func handle_tap(tap_pos: Vector2) -> void:
 
-	# END TURN BUTTON
-
-	if END_TURN_RECT.has_point(tap_pos):
-
-		end_player_turn()
-		return
-
-	# ATTACK CONFIRMATION
+	# SELAMA MENUNGGU KONFIRMASI SERANGAN, TAP DI PETA DIABAIKAN
+	# (KONFIRMASI / BATAL LEWAT TOMBOL DI HUD)
 
 	if attack_pending:
-
-		if CONFIRM_RECT.has_point(tap_pos):
-			confirm_attack()
-			return
-
-		if CANCEL_RECT.has_point(tap_pos):
-			cancel_attack()
-			return
-
-		# TAP LAIN DIABAIKAN SELAMA MENUNGGU KONFIRMASI
-
 		return
-
-	# CONFIRM BUTTON
-
-	if not proposed_path.is_empty():
-
-		if CONFIRM_RECT.has_point(tap_pos):
-
-			confirm_movement()
-			return
-
-		# CANCEL BUTTON
-
-		if CANCEL_RECT.has_point(tap_pos):
-
-			clear_destination()
-			print("DESTINATION CLEARED")
-			return
 
 		# SELECT PLAYER TOKEN
 
@@ -1138,17 +1121,7 @@ func _draw() -> void:
 	draw_player_token()
 	draw_enemy_token()
 	draw_selection_rings()
-	draw_player_panel()
-
-	# PANEL GERAK DISEMBUNYIKAN SAAT MENUNGGU KONFIRMASI SERANGAN
-
-	if not attack_pending:
-		draw_movement_panel()
-
-	draw_hud_extras()
-	draw_enemy_panel()
-	draw_turn_indicator()
-	draw_end_turn_button()
+	draw_attack_target_ring()
 
 
 func draw_title() -> void:
@@ -1430,262 +1403,11 @@ func draw_selection_rings() -> void:
 			3.0)
 
 
-func draw_player_panel() -> void:
+func draw_attack_target_ring() -> void:
 
-	# PLAYER STATUS PANEL
-
-	if selected_status_token == "player":
-
-		var player_status: Dictionary = GameManager.get_player_data()
-		var player_class: String = str(player_status.get("class", "Adventurer"))
-		var player_race: String = str(player_status.get("race", "Unknown"))
-		var player_hp: int = int(player_status.get("hp", 0))
-		var player_max_hp: int = int(player_status.get("max_hp", 0))
-		var player_attack: int = int(player_status.get("attack", 0))
-		var player_defense: int = int(player_status.get("defense", 0))
-		var player_ac: int = int(player_status.get("ac", 10))
-		var player_range: int = int(player_status.get("attack_range", 1))
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 120),
-			"PLAYER STATUS",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			22,
-			Color.WHITE)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 165),
-			"Class: " + player_class,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			18,
-			Color.WHITE)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 195),
-			"Race: " + player_race,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 225),
-			"HP: %d / %d" % [player_hp, player_max_hp],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			18,
-			Color.GREEN if player_hp > 0 else Color.RED)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 255),
-			"ATK: %d  DEF: %d  AC: %d  RNG: %d" % [
-				player_attack,
-				player_defense,
-				player_ac,
-				player_range],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			14,
-			Color.WHITE)
-
-
-func draw_movement_panel() -> void:
-
-	# MOVEMENT PANEL
-
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(900, 290),
-		"MOVEMENT",
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		18,
-		Color.YELLOW)
-
-	if not is_selected:
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 320),
-			"Select Character",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-	elif player_movement_used:
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 320),
-			"Movement Used - End Turn",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.ORANGE
-		)
-
-	elif proposed_path.is_empty():
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 320),
-			"Choose destination",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-	else:
-
-		var distance_color = Color.GREEN
-
-		if movement_distance > get_player_movement_limit():
-
-			distance_color = Color.RED
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 320),
-			"Distance: %d / %d tiles" % [
-				movement_distance,
-				get_player_movement_limit()
-			],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			distance_color)
-
-		# CONFIRM BUTTON
-
-		var confirm_color = Color(0.12, 0.45, 0.20)
-
-		if movement_distance > get_player_movement_limit():
-
-			confirm_color = Color(0.30, 0.30, 0.30)
-
-		draw_rect(
-			CONFIRM_RECT,
-			confirm_color)
-
-		draw_rect(
-			CONFIRM_RECT,
-			Color.GREEN if movement_distance <= get_player_movement_limit() else Color.GRAY,
-			false,
-			2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			CONFIRM_RECT.position + Vector2(30, 37),
-			"CONFIRM",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-		# CANCEL BUTTON
-
-		draw_rect(
-			CANCEL_RECT,
-			Color(0.45, 0.15, 0.15))
-
-		draw_rect(
-			CANCEL_RECT,
-			Color.RED,
-			false,
-			2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			CANCEL_RECT.position + Vector2(40, 37),
-			"CANCEL",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-
-func draw_hud_extras() -> void:
-
-	# STATUS SINGKAT: SISA GERAK DAN SERANGAN
-
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(900, 340),
-		"Moves left: %d/%d   Attack: %s" % [
-			movement_remaining,
-			get_player_movement_max(),
-			"Used" if player_attack_used else "Ready"],
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		14,
-		Color(0.75, 0.80, 0.90))
-
-	# POPUP KONFIRMASI SERANGAN
+	# LINGKARAN MERAH DI TARGET SAAT MENUNGGU KONFIRMASI SERANGAN
 
 	if attack_pending:
-
-		var popup_rect: Rect2 = Rect2(860, 272, 320, 138)
-
-		draw_rect(popup_rect, Color(0.10, 0.10, 0.14))
-		draw_rect(popup_rect, Color(0.85, 0.35, 0.25), false, 2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(880, 298),
-			"ATTACK %s?" % str(enemy_data["name"]).to_upper(),
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			18,
-			Color.WHITE)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(880, 324),
-			"d20 + %d vs AC %d" % [
-				GameManager.get_player_stat("attack"),
-				int(enemy_data.get("ac", 10))],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			14,
-			Color(0.85, 0.85, 0.90))
-
-		# TOMBOL ATTACK
-
-		draw_rect(CONFIRM_RECT, Color(0.55, 0.20, 0.15))
-		draw_rect(CONFIRM_RECT, Color(0.95, 0.45, 0.30), false, 2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			CONFIRM_RECT.position + Vector2(30, 37),
-			"ATTACK",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-		# TOMBOL CANCEL
-
-		draw_rect(CANCEL_RECT, Color(0.25, 0.25, 0.30))
-		draw_rect(CANCEL_RECT, Color(0.60, 0.60, 0.70), false, 2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			CANCEL_RECT.position + Vector2(40, 37),
-			"CANCEL",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
-
-		# LINGKARAN MERAH DI TARGET
 
 		draw_arc(
 			grid_to_pixel(enemy_grid_position),
@@ -1696,108 +1418,144 @@ func draw_hud_extras() -> void:
 			Color.RED,
 			3.0)
 
-	# KOTAK PESAN (DI KANAN BAWAH, TIDAK MENUMPUK DENGAN TOMBOL)
 
-	draw_rect(MESSAGE_RECT, Color(0.08, 0.09, 0.12, 0.95))
-	draw_rect(MESSAGE_RECT, Color(0.45, 0.45, 0.55), false, 2.0)
+# ==================================================
+# 13. HUD (JEMBATAN KE combat_hud.gd)
+# ==================================================
 
-	draw_multiline_string(
-		ThemeDB.fallback_font,
-		MESSAGE_RECT.position + Vector2(12, 28),
-		combat_message,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		MESSAGE_RECT.size.x - 24,
-		16,
-		4,
-		Color.WHITE)
+func build_hud_state() -> Dictionary:
+
+	var is_player_phase: bool = current_turn_phase == PHASE_PLAYER
+	var has_path: bool = not proposed_path.is_empty()
+	var over_limit: bool = movement_distance > get_player_movement_limit()
+
+	# PANEL KONTEKS: GERAK / SERANG
+
+	var context_title: String = "MOVEMENT"
+	var context_info: String = "Select Character"
+	var context_color: Color = Color.WHITE
+
+	if attack_pending:
+
+		context_title = "ATTACK"
+		context_info = "%s?  d20 + %d vs AC %d" % [
+			str(enemy_data["name"]),
+			GameManager.get_player_stat("attack"),
+			int(enemy_data.get("ac", 10))]
+
+	elif has_path:
+
+		context_info = "Distance: %d / %d tiles" % [
+			movement_distance,
+			get_player_movement_limit()]
+
+		if over_limit:
+			context_color = Color(1.0, 0.35, 0.3)
+		else:
+			context_color = Color(0.4, 1.0, 0.4)
+
+	elif player_movement_used:
+
+		context_info = "Movement used - End Turn"
+		context_color = Color(1.0, 0.6, 0.2)
+
+	elif is_selected:
+
+		context_info = "Choose destination"
+
+	return {
+		"turn_text": "TURN %d - %s" % [current_turn_number, current_turn_phase],
+		"commands_visible": is_player_phase,
+
+		"player_visible": selected_status_token == "player",
+		"player_title": "%s - %s" % [GameManager.selected_class, GameManager.selected_race],
+		"player_hp": GameManager.get_player_stat("hp"),
+		"player_max_hp": GameManager.get_player_stat("max_hp"),
+		"player_stats": "ATK %d  DEF %d  AC %d  RNG %d" % [
+			GameManager.get_player_stat("attack"),
+			GameManager.get_player_stat("defense"),
+			GameManager.get_player_stat("ac"),
+			GameManager.get_player_stat("attack_range")],
+
+		"context_title": context_title,
+		"context_info": context_info,
+		"context_color": context_color,
+		"status_line": "Moves left: %d/%d   Attack: %s" % [
+			movement_remaining,
+			get_player_movement_max(),
+			"Used" if player_attack_used else "Ready"],
+		"show_context_buttons": attack_pending or has_path,
+		"confirm_text": "ATTACK" if attack_pending else "CONFIRM",
+		"confirm_enabled": attack_pending or not over_limit,
+
+		"enemy_visible": enemy_status_visible,
+		"enemy_title": "ENEMY: %s" % str(enemy_data["name"]),
+		"enemy_hp": int(enemy_data["hp"]),
+		"enemy_max_hp": int(enemy_data["max_hp"]),
+		"enemy_stats": "ATK %d  DEF %d  AC %d" % [
+			int(enemy_data["attack"]),
+			int(enemy_data["defense"]),
+			int(enemy_data["ac"])],
+
+		"menu": hud_menu,
+		"move_enabled": not player_movement_used,
+		"action_enabled": not player_attack_used,
+		"back_visible": hud_menu != "" or attack_pending or has_path,
+
+		"message": combat_message}
 
 
-func draw_enemy_panel() -> void:
+func _on_hud_command(command: String) -> void:
 
-	if enemy_status_visible:
+	# PERINTAH DARI TOMBOL HUD HANYA SAAT GILIRAN PEMAIN
 
-		# ENEMY STATUS PANEL — FIRST ENCOUNTER PLACEHOLDER
+	if current_turn_phase != PHASE_PLAYER:
+		return
 
-		draw_rect(
-			Rect2(880, 410, 300, 105),
-			Color(0.12, 0.10, 0.10))
+	if is_moving:
+		return
 
-		draw_rect(
-			Rect2(880, 410, 300, 105),
-			Color(0.65, 0.25, 0.20),
-			false,
-			2.0)
+	match command:
 
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 440),
-			"ENEMY: " + str(enemy_data["name"]),
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			18,
-			Color(1.0, 0.55, 0.45))
+		"end_turn":
+			end_player_turn()
 
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 470),
-			"HP: %d / %d" % [
-				int(enemy_data["hp"]),
-				int(enemy_data["max_hp"])],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			16,
-			Color.WHITE)
+		"confirm":
+			if attack_pending:
+				confirm_attack()
+			else:
+				confirm_movement()
 
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(900, 495),
-			"ATK: %d  DEF: %d  AC: %d" % [
-				int(enemy_data["attack"]),
-				int(enemy_data["defense"]),
-				int(enemy_data["ac"])],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			14,
-			Color.WHITE)
+		"cancel":
+			if attack_pending:
+				cancel_attack()
+			else:
+				clear_destination()
+				print("DESTINATION CLEARED")
 
+		"move":
+			hud_menu = ""
+			is_selected = true
+			selected_status_token = "player"
+			combat_message = "Tap a tile to choose a destination."
 
-func draw_turn_indicator() -> void:
+		"action":
+			hud_menu = "" if hud_menu == "action" else "action"
 
-	# TURN INDICATOR
+		"bonus":
+			hud_menu = "" if hud_menu == "bonus" else "bonus"
 
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(900, 80),
-		"TURN %d - %s" % [
-			current_turn_number,
-			current_turn_phase],
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		18,
-		Color.YELLOW if current_turn_phase == PHASE_PLAYER else Color.RED)
+		"ability_attack":
+			hud_menu = ""
+			enemy_status_visible = true
+			request_attack()
 
+		"back":
+			if hud_menu != "":
+				hud_menu = ""
+			elif attack_pending:
+				cancel_attack()
+			else:
+				clear_destination()
 
-func draw_end_turn_button() -> void:
-
-	# END TURN BUTTON
-
-	if current_turn_phase == PHASE_PLAYER:
-
-		draw_rect(
-			END_TURN_RECT,
-			Color(0.15, 0.35, 0.55))
-
-		draw_rect(
-			END_TURN_RECT,
-			Color(0.30, 0.65, 1.0),
-			false,
-			2.0)
-
-		draw_string(
-			ThemeDB.fallback_font,
-			END_TURN_RECT.position + Vector2(85, 32),
-			"END TURN",
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			18,
-			Color.WHITE)
+	queue_redraw()

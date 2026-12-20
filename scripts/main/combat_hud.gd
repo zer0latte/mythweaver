@@ -1,0 +1,420 @@
+extends CanvasLayer
+
+# ==================================================
+# MYTHWEAVER - HUD PERTARUNGAN (combat_hud.gd)
+#
+# HUD dibangun lewat kode memakai node Control + Container,
+# jadi tata letaknya diatur otomatis (tidak ada lagi tulisan
+# yang saling menimpa karena koordinat pixel).
+#
+# HUD TIDAK berisi logika game. Ia hanya:
+#   1. MENAMPILKAN data  -> update_state(state)
+#   2. MEMANCARKAN sinyal ketika tombol ditekan -> command_pressed
+# ==================================================
+
+signal command_pressed(command: String)
+
+const PANEL_X: float = 870.0
+const PANEL_Y: float = 14.0
+const PANEL_W: float = 310.0
+const PANEL_H: float = 692.0
+
+const COLOR_PANEL: Color = Color(0.09, 0.10, 0.14, 0.96)
+const COLOR_BORDER: Color = Color(0.45, 0.45, 0.55)
+const COLOR_YELLOW: Color = Color(1.0, 0.9, 0.1)
+
+var last_state: Dictionary = {}
+
+var turn_label: Label
+
+var player_panel: PanelContainer
+var player_title: Label
+var player_hp_bar: ProgressBar
+var player_hp_label: Label
+var player_stats: Label
+
+var context_panel: PanelContainer
+var context_title: Label
+var context_info: Label
+var context_status: Label
+var context_buttons: HBoxContainer
+var confirm_button: Button
+var cancel_button: Button
+
+var enemy_panel: PanelContainer
+var enemy_title: Label
+var enemy_hp_bar: ProgressBar
+var enemy_hp_label: Label
+var enemy_stats: Label
+
+var submenu_panel: PanelContainer
+var submenu_title: Label
+var attack_button: Button
+var bonus_label: Label
+
+var command_grid: GridContainer
+var move_button: Button
+var action_button: Button
+var bonus_button: Button
+var end_turn_button: Button
+var back_button: Button
+
+var message_label: Label
+
+
+func _ready() -> void:
+
+	layer = 10
+	build_ui()
+
+
+# ==================================================
+# PEMBUATAN UI
+# ==================================================
+
+func build_ui() -> void:
+
+	# AKAR TRANSPARAN (TIDAK MENAHAN KLIK KE PETA)
+
+	var root: Control = Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	# KOLOM KANAN (SEMUA PANEL DITUMPUK OTOMATIS)
+
+	var column: VBoxContainer = VBoxContainer.new()
+	column.position = Vector2(PANEL_X, PANEL_Y)
+	column.size = Vector2(PANEL_W, PANEL_H)
+	column.add_theme_constant_override("separation", 6)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(column)
+
+	# 1. LABEL GILIRAN
+
+	turn_label = make_label(20, COLOR_YELLOW)
+	column.add_child(turn_label)
+
+	# 2. PANEL PEMAIN
+
+	player_panel = make_panel(COLOR_BORDER)
+	column.add_child(player_panel)
+
+	var player_box: VBoxContainer = VBoxContainer.new()
+	player_box.add_theme_constant_override("separation", 3)
+	player_panel.add_child(player_box)
+
+	player_title = make_label(18)
+	player_box.add_child(player_title)
+
+	var hp_row: HBoxContainer = HBoxContainer.new()
+	hp_row.add_theme_constant_override("separation", 8)
+	player_box.add_child(hp_row)
+
+	player_hp_bar = make_bar(Color(0.2, 0.8, 0.3))
+	hp_row.add_child(player_hp_bar)
+
+	player_hp_label = make_label(16, Color(0.4, 1.0, 0.4))
+	player_hp_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hp_row.add_child(player_hp_label)
+
+	player_stats = make_label(14, Color(0.85, 0.85, 0.9))
+	player_box.add_child(player_stats)
+
+	# 3. PANEL KONTEKS (GERAK / SERANG)
+
+	context_panel = make_panel(COLOR_BORDER)
+	column.add_child(context_panel)
+
+	var context_box: VBoxContainer = VBoxContainer.new()
+	context_box.add_theme_constant_override("separation", 3)
+	context_panel.add_child(context_box)
+
+	context_title = make_label(15, COLOR_YELLOW)
+	context_box.add_child(context_title)
+
+	context_info = make_label(18)
+	context_box.add_child(context_info)
+
+	context_status = make_label(14, Color(0.75, 0.80, 0.90))
+	context_box.add_child(context_status)
+
+	context_buttons = HBoxContainer.new()
+	context_buttons.add_theme_constant_override("separation", 8)
+	context_box.add_child(context_buttons)
+
+	confirm_button = make_button("CONFIRM", "confirm", Color(0.15, 0.50, 0.20), 46)
+	confirm_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	context_buttons.add_child(confirm_button)
+
+	cancel_button = make_button("CANCEL", "cancel", Color(0.55, 0.18, 0.18), 46)
+	cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	context_buttons.add_child(cancel_button)
+
+	# 4. PANEL MUSUH
+
+	enemy_panel = make_panel(Color(0.75, 0.30, 0.25))
+	column.add_child(enemy_panel)
+
+	var enemy_box: VBoxContainer = VBoxContainer.new()
+	enemy_box.add_theme_constant_override("separation", 3)
+	enemy_panel.add_child(enemy_box)
+
+	enemy_title = make_label(18, Color(1.0, 0.55, 0.45))
+	enemy_box.add_child(enemy_title)
+
+	var enemy_row: HBoxContainer = HBoxContainer.new()
+	enemy_row.add_theme_constant_override("separation", 8)
+	enemy_box.add_child(enemy_row)
+
+	enemy_hp_bar = make_bar(Color(0.85, 0.25, 0.2))
+	enemy_row.add_child(enemy_hp_bar)
+
+	enemy_hp_label = make_label(16)
+	enemy_hp_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	enemy_row.add_child(enemy_hp_label)
+
+	enemy_stats = make_label(14, Color(0.85, 0.85, 0.9))
+	enemy_box.add_child(enemy_stats)
+
+	# PENDORONG (MENDORONG PERINTAH & PESAN KE BAWAH)
+
+	var spacer: Control = Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(spacer)
+
+	# 5. SUBMENU (ACTION / BONUS ACTION)
+
+	submenu_panel = make_panel(COLOR_YELLOW)
+	column.add_child(submenu_panel)
+
+	var submenu_box: VBoxContainer = VBoxContainer.new()
+	submenu_box.add_theme_constant_override("separation", 4)
+	submenu_panel.add_child(submenu_box)
+
+	submenu_title = make_label(15, COLOR_YELLOW)
+	submenu_box.add_child(submenu_title)
+
+	attack_button = make_button("ATTACK (weapon)", "ability_attack", Color(0.50, 0.20, 0.15), 44)
+	submenu_box.add_child(attack_button)
+
+	bonus_label = make_label(14, Color(0.7, 0.7, 0.75))
+	bonus_label.text = "No bonus actions available."
+	submenu_box.add_child(bonus_label)
+
+	# 6. PERINTAH UTAMA
+
+	command_grid = GridContainer.new()
+	command_grid.columns = 2
+	command_grid.add_theme_constant_override("h_separation", 6)
+	command_grid.add_theme_constant_override("v_separation", 6)
+	column.add_child(command_grid)
+
+	move_button = make_button("MOVE", "move", Color(0.15, 0.35, 0.60), 46)
+	move_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_grid.add_child(move_button)
+
+	action_button = make_button("ACTION", "action", Color(0.50, 0.20, 0.15), 46)
+	action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_grid.add_child(action_button)
+
+	bonus_button = make_button("BONUS ACTION", "bonus", Color(0.45, 0.30, 0.55), 46)
+	bonus_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_grid.add_child(bonus_button)
+
+	end_turn_button = make_button("END TURN", "end_turn", Color(0.16, 0.36, 0.60), 46)
+	end_turn_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_grid.add_child(end_turn_button)
+
+	back_button = make_button("BACK", "back", Color(0.28, 0.28, 0.34), 38)
+	column.add_child(back_button)
+
+	# 7. KOTAK PESAN
+
+	var message_panel: PanelContainer = make_panel(COLOR_BORDER)
+	column.add_child(message_panel)
+
+	message_label = make_label(16)
+	message_label.custom_minimum_size = Vector2(0, 52)
+	message_panel.add_child(message_label)
+
+
+# ==================================================
+# PEMBANTU PEMBUATAN NODE
+# ==================================================
+
+func make_panel(border: Color) -> PanelContainer:
+
+	var panel: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+
+	style.bg_color = COLOR_PANEL
+	style.border_color = border
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(8)
+
+	panel.add_theme_stylebox_override("panel", style)
+
+	return panel
+
+
+func make_label(font_size: int, color: Color = Color.WHITE) -> Label:
+
+	var label: Label = Label.new()
+
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	return label
+
+
+func make_bar(fill_color: Color) -> ProgressBar:
+
+	var bar: ProgressBar = ProgressBar.new()
+
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 14)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var background: StyleBoxFlat = StyleBoxFlat.new()
+	background.bg_color = Color(0.2, 0.2, 0.24)
+	background.set_corner_radius_all(4)
+
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(4)
+
+	bar.add_theme_stylebox_override("background", background)
+	bar.add_theme_stylebox_override("fill", fill)
+
+	return bar
+
+
+func make_button(
+		text: String,
+		command: String,
+		color: Color,
+		height: float) -> Button:
+
+	var button: Button = Button.new()
+
+	button.text = text
+	button.custom_minimum_size = Vector2(0, height)
+	button.add_theme_font_size_override("font_size", 17)
+
+	# TANPA FOKUS: Enter/Space tetap ditangani main.gd, bukan tombol
+
+	button.focus_mode = Control.FOCUS_NONE
+
+	for state in ["normal", "hover", "pressed", "disabled"]:
+
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		var base: Color = color
+
+		if state == "hover":
+			base = color.lightened(0.15)
+		elif state == "pressed":
+			base = color.darkened(0.25)
+		elif state == "disabled":
+			base = Color(0.20, 0.20, 0.24)
+
+		style.bg_color = base
+		style.border_color = base.lightened(0.30)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(6)
+		style.set_content_margin_all(6)
+
+		button.add_theme_stylebox_override(state, style)
+
+	button.add_theme_color_override("font_disabled_color", Color(0.5, 0.5, 0.55))
+
+	button.pressed.connect(
+		func() -> void:
+			command_pressed.emit(command))
+
+	return button
+
+
+# ==================================================
+# MENAMPILKAN DATA (DIPANGGIL main.gd SETIAP FRAME)
+# ==================================================
+
+func update_state(state: Dictionary) -> void:
+
+	# HANYA UPDATE KALAU ADA YANG BERUBAH
+
+	if state == last_state:
+		return
+
+	last_state = state.duplicate(true)
+
+	var in_player_phase: bool = state.get("commands_visible", false)
+
+	# GILIRAN
+
+	turn_label.text = state.get("turn_text", "")
+
+	# PEMAIN
+
+	player_panel.visible = state.get("player_visible", false)
+	player_title.text = state.get("player_title", "")
+	player_hp_bar.max_value = maxf(1.0, float(state.get("player_max_hp", 1)))
+	player_hp_bar.value = float(state.get("player_hp", 0))
+	player_hp_label.text = "HP %d/%d" % [
+		state.get("player_hp", 0),
+		state.get("player_max_hp", 0)]
+	player_stats.text = state.get("player_stats", "")
+
+	# KONTEKS
+
+	context_panel.visible = in_player_phase
+	context_title.text = state.get("context_title", "")
+	context_info.text = state.get("context_info", "")
+	context_info.add_theme_color_override(
+		"font_color",
+		state.get("context_color", Color.WHITE))
+	context_status.text = state.get("status_line", "")
+
+	context_buttons.visible = state.get("show_context_buttons", false)
+	confirm_button.text = state.get("confirm_text", "CONFIRM")
+	confirm_button.disabled = not state.get("confirm_enabled", true)
+
+	# MUSUH
+
+	enemy_panel.visible = state.get("enemy_visible", false)
+	enemy_title.text = state.get("enemy_title", "")
+	enemy_hp_bar.max_value = maxf(1.0, float(state.get("enemy_max_hp", 1)))
+	enemy_hp_bar.value = float(state.get("enemy_hp", 0))
+	enemy_hp_label.text = "HP %d/%d" % [
+		state.get("enemy_hp", 0),
+		state.get("enemy_max_hp", 0)]
+	enemy_stats.text = state.get("enemy_stats", "")
+
+	# SUBMENU
+
+	var menu: String = state.get("menu", "")
+
+	submenu_panel.visible = in_player_phase and menu != ""
+	submenu_title.text = "ACTION" if menu == "action" else "BONUS ACTION"
+	attack_button.visible = menu == "action"
+	attack_button.disabled = not state.get("action_enabled", true)
+	bonus_label.visible = menu == "bonus"
+
+	# PERINTAH
+
+	command_grid.visible = in_player_phase
+	move_button.disabled = not state.get("move_enabled", true)
+	action_button.disabled = not state.get("action_enabled", true)
+	end_turn_button.disabled = not in_player_phase
+
+	back_button.visible = in_player_phase and state.get("back_visible", false)
+
+	# PESAN
+
+	message_label.text = state.get("message", "")
