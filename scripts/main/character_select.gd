@@ -1,10 +1,8 @@
-
 extends Control
 
 # ==================================================
 # MYTHWEAVER - CHARACTER SELECTION
-# PROTOTYPE 1.0
-# GODOT 4.8
+# A3c DATA BRIDGE | GODOT 4.8
 # ==================================================
 
 const DUNGEON_SCENE = "res://scenes/main/main.tscn"
@@ -17,10 +15,8 @@ var race_info: Label
 var stats_info: Label
 var confirm_button: Button
 
-var warrior_button: Button
-var ranger_button: Button
-var human_button: Button
-var elf_button: Button
+var class_buttons: Dictionary = {}
+var race_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -28,110 +24,124 @@ func _ready() -> void:
 	update_selection()
 
 
-# ==================================================
-# BUILD INTERFACE
-# ==================================================
-
 func build_interface() -> void:
-	var background = ColorRect.new()
+	var background := ColorRect.new()
 	background.color = Color(0.055, 0.065, 0.075)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
-	var margin = MarginContainer.new()
+	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 35)
-	margin.add_theme_constant_override("margin_right", 35)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_left", 25)
+	margin.add_theme_constant_override("margin_right", 25)
+	margin.add_theme_constant_override("margin_top", 15)
+	margin.add_theme_constant_override("margin_bottom", 15)
 	add_child(margin)
 
-	var layout = VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 14)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
 	margin.add_child(layout)
 
-	# TITLE
-
-	var title = Label.new()
+	var title := Label.new()
 	title.text = "CREATE YOUR CHARACTER"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(0.90, 0.78, 0.53))
 	layout.add_child(title)
 
-	var subtitle = Label.new()
+	var subtitle := Label.new()
 	subtitle.text = "Choose your class and race"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 14)
 	layout.add_child(subtitle)
 
-	# MAIN CONTENT
-
-	var columns = HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 25)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 18)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(columns)
 
-	# LEFT COLUMN - CLASS
-
-	var left_panel = VBoxContainer.new()
+	# CLASS COLUMN: scrollable roster (12 metadata classes + legacy Warrior).
+	var left_panel := VBoxContainer.new()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_child(left_panel)
+	left_panel.add_child(create_section_title("SELECT CLASS"))
 
-	var class_title = create_section_title("SELECT CLASS")
-	left_panel.add_child(class_title)
+	var class_scroll := ScrollContainer.new()
+	class_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	class_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_panel.add_child(class_scroll)
 
-	warrior_button = create_option_button("WARRIOR")
-	warrior_button.pressed.connect(_on_warrior_selected)
-	left_panel.add_child(warrior_button)
+	var class_list := VBoxContainer.new()
+	class_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	class_list.add_theme_constant_override("separation", 5)
+	class_scroll.add_child(class_list)
 
-	ranger_button = create_option_button("RANGER")
-	ranger_button.pressed.connect(_on_ranger_selected)
-	left_panel.add_child(ranger_button)
+	var class_ids: Array = ["Warrior"]
+	for class_id in GameManager.CLASS_METADATA.keys():
+		class_ids.append(str(class_id))
+	class_ids.sort()
+	# Keep the default legacy prototype at the top.
+	class_ids.erase("Warrior")
+	class_ids.push_front("Warrior")
+
+	for class_id in class_ids:
+		var class_button := create_option_button(str(class_id).to_upper())
+		class_button.custom_minimum_size = Vector2(0, 42)
+		class_button.pressed.connect(_on_class_selected.bind(str(class_id)))
+		class_list.add_child(class_button)
+		class_buttons[str(class_id)] = class_button
 
 	class_info = create_description_label()
+	class_info.custom_minimum_size = Vector2(0, 100)
 	left_panel.add_child(class_info)
 
-	# MIDDLE COLUMN - RACE
-
-	var middle_panel = VBoxContainer.new()
+	# RACE COLUMN: scrollable roster.
+	var middle_panel := VBoxContainer.new()
 	middle_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_child(middle_panel)
+	middle_panel.add_child(create_section_title("SELECT RACE"))
 
-	var race_title = create_section_title("SELECT RACE")
-	middle_panel.add_child(race_title)
+	var race_scroll := ScrollContainer.new()
+	race_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	race_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle_panel.add_child(race_scroll)
 
-	human_button = create_option_button("HUMAN")
-	human_button.pressed.connect(_on_human_selected)
-	middle_panel.add_child(human_button)
+	var race_list := VBoxContainer.new()
+	race_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	race_list.add_theme_constant_override("separation", 5)
+	race_scroll.add_child(race_list)
 
-	elf_button = create_option_button("ELF")
-	elf_button.pressed.connect(_on_elf_selected)
-	middle_panel.add_child(elf_button)
+	var race_ids: Array = GameManager.RACE_METADATA.keys()
+	race_ids.sort()
+	for race_id in race_ids:
+		var race_button := create_option_button(str(race_id).to_upper())
+		race_button.custom_minimum_size = Vector2(0, 42)
+		race_button.pressed.connect(_on_race_selected.bind(str(race_id)))
+		race_list.add_child(race_button)
+		race_buttons[str(race_id)] = race_button
 
 	race_info = create_description_label()
+	race_info.custom_minimum_size = Vector2(0, 100)
 	middle_panel.add_child(race_info)
 
-	# RIGHT COLUMN - STATS
-
-	var right_panel = VBoxContainer.new()
+	# STATS COLUMN.
+	var right_panel := VBoxContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(right_panel)
-
-	var stats_title = create_section_title("CHARACTER STATS")
-	right_panel.add_child(stats_title)
+	right_panel.add_child(create_section_title("CHARACTER STATS"))
 
 	stats_info = create_description_label()
+	stats_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_panel.add_child(stats_info)
 
-	# BOTTOM BUTTONS
-
-	var bottom_layout = HBoxContainer.new()
+	var bottom_layout := HBoxContainer.new()
 	bottom_layout.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom_layout.add_theme_constant_override("separation", 20)
 	layout.add_child(bottom_layout)
 
-	var back_button = create_option_button("BACK")
+	var back_button := create_option_button("BACK")
 	back_button.custom_minimum_size = Vector2(140, 45)
 	back_button.pressed.connect(_on_back_pressed)
 	bottom_layout.add_child(back_button)
@@ -142,122 +152,109 @@ func build_interface() -> void:
 	bottom_layout.add_child(confirm_button)
 
 
-# ==================================================
-# UI HELPERS
-# ==================================================
-
 func create_section_title(text_value: String) -> Label:
-	var label = Label.new()
+	var label := Label.new()
 	label.text = text_value
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_font_size_override("font_size", 18)
 	label.add_theme_color_override("font_color", Color(0.90, 0.78, 0.53))
 	return label
 
 
 func create_option_button(text_value: String) -> Button:
-	var button = Button.new()
+	var button := Button.new()
 	button.text = text_value
-	button.custom_minimum_size = Vector2(180, 48)
+	button.custom_minimum_size = Vector2(160, 45)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return button
 
 
 func create_description_label() -> Label:
-	var label = Label.new()
+	var label := Label.new()
 	label.custom_minimum_size = Vector2(0, 110)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 15)
+	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
 	return label
 
 
-# ==================================================
-# SELECTION CALLBACKS
-# ==================================================
-
-func _on_warrior_selected() -> void:
-	selected_class_id = "Warrior"
+func _on_class_selected(class_id: String) -> void:
+	selected_class_id = class_id
 	update_selection()
 
 
-func _on_ranger_selected() -> void:
-	selected_class_id = "Ranger"
+func _on_race_selected(race_id: String) -> void:
+	selected_race_id = race_id
 	update_selection()
 
-
-func _on_human_selected() -> void:
-	selected_race_id = "Human"
-	update_selection()
-
-
-func _on_elf_selected() -> void:
-	selected_race_id = "Elf"
-	update_selection()
-
-
-# ==================================================
-# UPDATE CHARACTER PREVIEW
-# ==================================================
 
 func update_selection() -> void:
 	GameManager.select_class(selected_class_id)
 	GameManager.select_race(selected_race_id)
 
-	var player = GameManager.get_player_data()
+	var player: Dictionary = GameManager.get_player_data()
+	var class_metadata: Dictionary = GameManager.get_class_metadata(selected_class_id)
+	var race_metadata: Dictionary = GameManager.get_race_metadata(selected_race_id)
 
-	# CLASS DESCRIPTION
-
-	if selected_class_id == "Warrior":
-		class_info.text = "WARRIOR\n\nA powerful frontline fighter.\nSpecializes in close-range melee combat."
-	else:
-		class_info.text = "RANGER\n\nA skilled ranged fighter.\nSpecializes in bow attacks from a distance."
-
-	# RACE DESCRIPTION
-
-	if selected_race_id == "Human":
-		race_info.text = "HUMAN\n\nVersatile and adaptable.\nBonus HP: +2"
-	else:
-		race_info.text = "ELF\n\nAgile and naturally gifted.\nBonus Attack: +1\nBonus Range: +1"
-
-	# CHARACTER STATS
-
-	stats_info.text = (
-		"CLASS: " + str(player["class"]) + "\n\n"
-		+ "RACE: " + str(player["race"]) + "\n\n"
-		+ "LEVEL: " + str(player["level"]) + "\n\n"
-		+ "HP: " + str(player["hp"]) + "/" + str(player["max_hp"]) + "\n\n"
-		+ "ATTACK: " + str(player["attack"]) + "\n\n"
-		+ "DEFENSE: " + str(player["defense"]) + "\n\n"
-		+ "RANGE: " + str(player["attack_range"]) + "\n\n"
-		+ "MOVEMENT: " + str(player["movement"])
+	var class_description: String = str(
+		GameManager.CLASS_COMBAT_PROFILES.get(selected_class_id, {}).get(
+			"description",
+			"Class profile"
+		)
+	)
+	var features: Array = class_metadata.get("level_1_features", [])
+	var primary_abilities: Array = class_metadata.get("primary_abilities", [])
+	class_info.text = (
+		selected_class_id.to_upper() + "\n\n"
+		+ class_description + "\n"
+		+ "Primary: " + _join_values(primary_abilities) + "\n"
+		+ "Level 1 features: " + _join_values(features)
 	)
 
-	# SELECTED BUTTON COLORS
+	var race_summary: String = str(race_metadata.get("summary", ""))
+	var traits: Array = race_metadata.get("traits", [])
+	var legacy_note: String = ""
+	if selected_race_id == "Human":
+		legacy_note = "\nPrototype combat bonus: +2 HP"
+	elif selected_race_id == "Elf":
+		legacy_note = "\nPrototype combat bonus: +1 Attack, +1 Range"
+	else:
+		legacy_note = "\nTraits are currently metadata only."
+	race_info.text = (
+		selected_race_id.to_upper() + "\n\n"
+		+ race_summary + "\n"
+		+ "Traits: " + _join_values(traits)
+		+ legacy_note
+	)
 
-	warrior_button.modulate = Color.WHITE if selected_class_id == "Warrior" else Color(0.55, 0.55, 0.55)
-	ranger_button.modulate = Color.WHITE if selected_class_id == "Ranger" else Color(0.55, 0.55, 0.55)
+	stats_info.text = (
+		"CLASS: " + str(player.get("class", selected_class_id)) + "\n\n"
+		+ "RACE: " + str(player.get("race", selected_race_id)) + "\n\n"
+		+ "LEVEL: " + str(player.get("level", 1)) + "\n\n"
+		+ "HP: " + str(player.get("hp", 0)) + "/" + str(player.get("max_hp", 0)) + "\n\n"
+		+ "ATTACK: " + str(player.get("attack", 0)) + "\n\n"
+		+ "DEFENSE: " + str(player.get("defense", 0)) + "\n\n"
+		+ "AC: " + str(player.get("ac", 0)) + "\n\n"
+		+ "RANGE: " + str(player.get("attack_range", 0)) + "\n\n"
+		+ "MOVEMENT: " + str(player.get("movement", 0))
+	)
 
-	human_button.modulate = Color.WHITE if selected_race_id == "Human" else Color(0.55, 0.55, 0.55)
-	elf_button.modulate = Color.WHITE if selected_race_id == "Elf" else Color(0.55, 0.55, 0.55)
+	for class_key in class_buttons.keys():
+		class_buttons[class_key].modulate = (
+			Color.WHITE if class_key == selected_class_id else Color(0.55, 0.55, 0.55)
+		)
+	for race_key in race_buttons.keys():
+		race_buttons[race_key].modulate = (
+			Color.WHITE if race_key == selected_race_id else Color(0.55, 0.55, 0.55)
+		)
 
-
-# ==================================================
-# NAVIGATION
-# ==================================================
 
 func _on_back_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
 func _on_confirm_pressed() -> void:
-	GameManager.select_class(GameManager.selected_class)
-	GameManager.select_race(GameManager.selected_race)
+	GameManager.select_class(selected_class_id)
+	GameManager.select_race(selected_race_id)
 	GameManager.start_new_adventure()
-
-	var result = get_tree().change_scene_to_file(
-		"res://scenes/ui/prologue.tscn"
-	)
-
-	if result != OK:
-		push_error("FAILED TO LOAD PROLOGUE")
+	get_tree().change_scene_to_file("res://scenes/ui/prologue.tscn")
