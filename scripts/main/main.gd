@@ -32,6 +32,20 @@ const PHASE_ENEMY: String = "ENEMY"
 const PHASE_VICTORY: String = "VICTORY"
 const PHASE_DEFEAT: String = "DEFEAT"
 
+# COMMAND STATE MACHINE (A3b)
+enum CommandState {
+	PLAYER_READY,
+	ACTION_MENU,
+	BONUS_MENU,
+	MOVE_SELECTION,
+	MOVE_CONFIRMATION,
+	MOVING,
+	ATTACK_CONFIRMATION,
+	ENEMY_TURN,
+	VICTORY,
+	DEFEAT
+}
+
 # PENGATURAN GILIRAN
 
 const AUTO_SELECT_ON_TURN_START: bool = true # false = pemain tap token sendiri
@@ -114,6 +128,7 @@ var result_layer: CanvasLayer = null
 
 var hud: CombatHud = null
 var hud_menu: String = "" # "", "action", "bonus"
+var command_state: CommandState = CommandState.PLAYER_READY
 
 # ==================================================
 # 3. INISIALISASI
@@ -148,8 +163,44 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 
+	_sync_command_state()
+
 	if hud != null:
 		hud.update_state(build_hud_state())
+
+
+# ==================================================
+# A3b. COMMAND STATE MACHINE
+# ==================================================
+
+func _sync_command_state() -> void:
+	# State diturunkan dari kondisi gameplay yang sudah ada,
+	# supaya tidak menggandakan/menyelisihkan flag lama.
+	if current_turn_phase == PHASE_VICTORY:
+		command_state = CommandState.VICTORY
+	elif current_turn_phase == PHASE_DEFEAT:
+		command_state = CommandState.DEFEAT
+	elif current_turn_phase == PHASE_ENEMY:
+		command_state = CommandState.ENEMY_TURN
+	elif is_moving:
+		command_state = CommandState.MOVING
+	elif attack_pending:
+		command_state = CommandState.ATTACK_CONFIRMATION
+	elif hud_menu == "action":
+		command_state = CommandState.ACTION_MENU
+	elif hud_menu == "bonus":
+		command_state = CommandState.BONUS_MENU
+	elif not proposed_path.is_empty():
+		command_state = CommandState.MOVE_CONFIRMATION
+	elif is_selected and current_turn_phase == PHASE_PLAYER:
+		command_state = CommandState.MOVE_SELECTION
+	else:
+		command_state = CommandState.PLAYER_READY
+
+
+func get_command_state_name() -> String:
+	_sync_command_state()
+	return CommandState.keys()[command_state]
 
 
 # ==================================================
@@ -1465,6 +1516,7 @@ func build_hud_state() -> Dictionary:
 
 	return {
 		"turn_text": "TURN %d - %s" % [current_turn_number, current_turn_phase],
+		"command_state": get_command_state_name(),
 		"commands_visible": is_player_phase,
 
 		"player_visible": selected_status_token == "player",
@@ -1506,6 +1558,18 @@ func build_hud_state() -> Dictionary:
 
 
 func _on_hud_command(command: String) -> void:
+
+	_sync_command_state()
+
+	# COMMAND DITOLAK SAAT STATE TIDAK MENGIZINKAN INPUT HUD.
+	# Confirmation state hanya menerima confirm/cancel/back.
+	if command_state == CommandState.MOVING:
+		return
+	if command_state == CommandState.ATTACK_CONFIRMATION:
+		if command not in ["confirm", "cancel", "back"]:
+			return
+	if command_state in [CommandState.ENEMY_TURN, CommandState.VICTORY, CommandState.DEFEAT]:
+		return
 
 	# PERINTAH DARI TOMBOL HUD HANYA SAAT GILIRAN PEMAIN
 
