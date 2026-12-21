@@ -13,7 +13,7 @@ extends Node2D
 #   6. AKHIR PERTARUNGAN (MENANG / KALAH)
 #   7. SERANGAN PEMAIN
 #   8. UTILITAS GRID & PENCARIAN JALUR
-#   9. SELEKSI
+#   9. STATE PERINTAH & SELEKSI
 #  10. GERAKAN PEMAIN
 #  11. INPUT
 #  12. GAMBAR (_draw)
@@ -32,23 +32,10 @@ const PHASE_ENEMY: String = "ENEMY"
 const PHASE_VICTORY: String = "VICTORY"
 const PHASE_DEFEAT: String = "DEFEAT"
 
-# COMMAND STATE MACHINE (A3b)
-enum CommandState {
-	PLAYER_READY,
-	ACTION_MENU,
-	BONUS_MENU,
-	MOVE_SELECTION,
-	MOVE_CONFIRMATION,
-	MOVING,
-	ATTACK_CONFIRMATION,
-	ENEMY_TURN,
-	VICTORY,
-	DEFEAT
-}
-
 # PENGATURAN GILIRAN
 
 const AUTO_SELECT_ON_TURN_START: bool = true # false = pemain tap token sendiri
+const END_TURN_NEEDS_CONFIRM: bool = true # true = END TURN harus ditekan 2x
 const ENEMY_TURN_DELAY: float = 1.0
 const ENEMY_STEP_DELAY: float = 0.2
 const MOVE_DURATION: float = 0.15
@@ -102,16 +89,33 @@ var enemy_data: Dictionary = {
 var current_turn_phase: String = PHASE_PLAYER
 var current_turn_number: int = 1
 var movement_remaining: int = 0
-var player_movement_used: bool = false
 var player_attack_used: bool = false
 
-# SELEKSI & KONFIRMASI
+# STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
+# Hanya bermakna saat current_turn_phase == PHASE_PLAYER; di fase lain = IDLE.
+#
+#   IDLE ............ tidak ada yang terpilih
+#   MOVE_SELECT ..... pemain terpilih; tap tile = pilih tujuan, tap musuh = serang
+#   ACTION_MENU ..... submenu ACTION terbuka
+#   BONUS_MENU ...... submenu BONUS ACTION terbuka
+#   CONFIRM_ATTACK .. popup konfirmasi serang
+#   CONFIRM_END_TURN  popup konfirmasi akhiri giliran
+#   MOVING .......... token sedang berjalan (semua input dikunci)
 
-var is_selected: bool = false
-var selected_status_token: String = "none"
+enum CmdState {
+	IDLE,
+	MOVE_SELECT,
+	ACTION_MENU,
+	BONUS_MENU,
+	CONFIRM_ATTACK,
+	CONFIRM_END_TURN,
+	MOVING }
+
+var cmd_state: CmdState = CmdState.IDLE
+
+# PANEL STATUS MUSUH (HANYA INFO TAMPILAN, BUKAN BAGIAN DARI STATE PERINTAH)
+
 var enemy_status_visible: bool = false
-var attack_pending: bool = false
-var is_moving: bool = false
 
 # PREVIEW GERAKAN
 
@@ -127,8 +131,6 @@ var result_layer: CanvasLayer = null
 # HUD
 
 var hud: CombatHud = null
-var hud_menu: String = "" # "", "action", "bonus"
-var command_state: CommandState = CommandState.PLAYER_READY
 
 # ==================================================
 # 3. INISIALISASI
@@ -163,44 +165,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 
-	_sync_command_state()
-
 	if hud != null:
 		hud.update_state(build_hud_state())
-
-
-# ==================================================
-# A3b. COMMAND STATE MACHINE
-# ==================================================
-
-func _sync_command_state() -> void:
-	# State diturunkan dari kondisi gameplay yang sudah ada,
-	# supaya tidak menggandakan/menyelisihkan flag lama.
-	if current_turn_phase == PHASE_VICTORY:
-		command_state = CommandState.VICTORY
-	elif current_turn_phase == PHASE_DEFEAT:
-		command_state = CommandState.DEFEAT
-	elif current_turn_phase == PHASE_ENEMY:
-		command_state = CommandState.ENEMY_TURN
-	elif is_moving:
-		command_state = CommandState.MOVING
-	elif attack_pending:
-		command_state = CommandState.ATTACK_CONFIRMATION
-	elif hud_menu == "action":
-		command_state = CommandState.ACTION_MENU
-	elif hud_menu == "bonus":
-		command_state = CommandState.BONUS_MENU
-	elif not proposed_path.is_empty():
-		command_state = CommandState.MOVE_CONFIRMATION
-	elif is_selected and current_turn_phase == PHASE_PLAYER:
-		command_state = CommandState.MOVE_SELECTION
-	else:
-		command_state = CommandState.PLAYER_READY
-
-
-func get_command_state_name() -> String:
-	_sync_command_state()
-	return CommandState.keys()[command_state]
 
 
 # ==================================================
@@ -222,7 +188,7 @@ func end_player_turn() -> void:
 	if current_turn_phase != PHASE_PLAYER:
 		return
 
-	if is_moving:
+	if cmd_state == CmdState.MOVING:
 		return
 
 	# BERSIHKAN SEMUA SELEKSI (TOKEN, PANEL STATUS, PREVIEW) SAAT GILIRAN BERAKHIR
@@ -270,19 +236,17 @@ func end_player_turn() -> void:
 func begin_player_turn(message: String) -> void:
 
 	current_turn_phase = PHASE_PLAYER
-	player_movement_used = false
 	player_attack_used = false
 	movement_remaining = get_player_movement_max()
-	attack_pending = false
-	hud_menu = ""
 
-	clear_destination()
+	# BERSIHKAN SISA SELEKSI / MENU / PREVIEW DARI GILIRAN SEBELUMNYA
+
+	clear_all_selection()
 
 	# PEMAIN OTOMATIS TERPILIH DI AWAL GILIRANNYA
 
 	if AUTO_SELECT_ON_TURN_START:
-		is_selected = true
-		selected_status_token = "player"
+		change_state(CmdState.MOVE_SELECT)
 
 	combat_message = message
 
@@ -292,7 +256,6 @@ func begin_player_turn(message: String) -> void:
 	print("================================")
 
 	queue_redraw()
-
 
 
 # ==================================================
@@ -523,12 +486,12 @@ func _on_result_menu_pressed() -> void:
 
 func request_attack() -> void:
 
-	# DIPANGGIL SAAT PEMAIN YANG TERPILIH MENEKAN MUSUH
+	# DIPANGGIL SAAT PEMAIN MEMILIH SERANGAN (TAP MUSUH / TOMBOL ATTACK)
 
 	if current_turn_phase != PHASE_PLAYER:
 		return
 
-	if is_moving:
+	if cmd_state == CmdState.MOVING:
 		return
 
 	if int(enemy_data["hp"]) <= 0:
@@ -546,32 +509,31 @@ func request_attack() -> void:
 		queue_redraw()
 		return
 
-	# MENUNGGU KONFIRMASI
+	# MENUNGGU KONFIRMASI (change_state OTOMATIS MEMBERSIHKAN PREVIEW GERAK)
 
-	attack_pending = true
-	clear_destination()
 	combat_message = "Attack %s? Confirm or Cancel." % str(enemy_data["name"])
-	queue_redraw()
+	change_state(CmdState.CONFIRM_ATTACK)
 
 
 func confirm_attack() -> void:
 
-	if not attack_pending:
+	if cmd_state != CmdState.CONFIRM_ATTACK:
 		return
 
-	attack_pending = false
+	# KEMBALI KE MOVE_SELECT DULU; JIKA MUSUH MATI, end_combat() AKAN MENGUBAHNYA KE IDLE
+
+	change_state(CmdState.MOVE_SELECT)
 	attack_enemy()
 	queue_redraw()
 
 
 func cancel_attack() -> void:
 
-	if not attack_pending:
+	if cmd_state != CmdState.CONFIRM_ATTACK:
 		return
 
-	attack_pending = false
 	combat_message = "Attack cancelled."
-	queue_redraw()
+	change_state(CmdState.MOVE_SELECT)
 
 
 func attack_enemy() -> void:
@@ -579,7 +541,7 @@ func attack_enemy() -> void:
 	if current_turn_phase != PHASE_PLAYER:
 		return
 
-	if is_moving:
+	if cmd_state == CmdState.MOVING:
 		return
 
 	if player_attack_used:
@@ -791,7 +753,7 @@ func find_path(
 
 
 # ==================================================
-# 9. SELEKSI
+# 9. STATE PERINTAH & SELEKSI
 # ==================================================
 
 func clear_destination() -> void:
@@ -805,28 +767,113 @@ func clear_destination() -> void:
 	queue_redraw()
 
 
-func cancel_selection() -> void:
+func change_state(new_state: CmdState) -> void:
 
-	if is_moving:
+	# SATU-SATUNYA PINTU UNTUK MENGGANTI STATE PERINTAH.
+	# PREVIEW JALUR HANYA BOLEH ADA SAAT MOVE_SELECT.
+
+	if new_state != CmdState.MOVE_SELECT:
+		clear_destination()
+
+	cmd_state = new_state
+
+	queue_redraw()
+
+
+func token_is_selected() -> bool:
+
+	# PEMAIN DIANGGAP TERPILIH DI SEMUA STATE KECUALI IDLE
+
+	return cmd_state != CmdState.IDLE
+
+
+func is_movement_used() -> bool:
+
+	return movement_remaining <= 0
+
+
+func deselect_player() -> void:
+
+	if cmd_state == CmdState.MOVING:
 		return
 
-	is_selected = false
+	change_state(CmdState.IDLE)
 
-	clear_destination()
+	print("PLAYER DESELECTED")
 
-	print("MOVEMENT CANCELLED")
+
+func go_back() -> void:
+
+	# TOMBOL BACK / CANCEL / ESC: MUNDUR SATU LEVEL
+
+	match cmd_state:
+
+		CmdState.CONFIRM_ATTACK:
+			cancel_attack()
+
+		CmdState.CONFIRM_END_TURN:
+			cancel_end_turn()
+
+		CmdState.ACTION_MENU, CmdState.BONUS_MENU:
+			change_state(CmdState.MOVE_SELECT)
+
+		CmdState.MOVE_SELECT:
+
+			if proposed_path.is_empty():
+				deselect_player()
+			else:
+				clear_destination()
+				print("DESTINATION CLEARED")
+
+
+func confirm_current() -> void:
+
+	# TOMBOL CONFIRM / ENTER / SPACE: SESUAI STATE SAAT INI
+
+	match cmd_state:
+
+		CmdState.CONFIRM_ATTACK:
+			confirm_attack()
+
+		CmdState.CONFIRM_END_TURN:
+			end_player_turn()
+
+		CmdState.MOVE_SELECT:
+			confirm_movement()
+
+
+func request_end_turn() -> void:
+
+	if current_turn_phase != PHASE_PLAYER:
+		return
+
+	if cmd_state == CmdState.MOVING:
+		return
+
+	# TAP KEDUA (ATAU KONFIRMASI DIMATIKAN) = LANGSUNG AKHIRI GILIRAN
+
+	if cmd_state == CmdState.CONFIRM_END_TURN or not END_TURN_NEEDS_CONFIRM:
+		end_player_turn()
+		return
+
+	combat_message = "End your turn? Tap END TURN again."
+	change_state(CmdState.CONFIRM_END_TURN)
+
+
+func cancel_end_turn() -> void:
+
+	if cmd_state != CmdState.CONFIRM_END_TURN:
+		return
+
+	combat_message = "End turn cancelled."
+	change_state(CmdState.MOVE_SELECT)
 
 
 func clear_all_selection() -> void:
 
-	is_selected = false
-	selected_status_token = "none"
 	enemy_status_visible = false
-	attack_pending = false
-	hud_menu = ""
 
-	clear_destination()
-
+	change_state(CmdState.IDLE)
 
 
 # ==================================================
@@ -835,10 +882,11 @@ func clear_all_selection() -> void:
 
 func update_destination(target: Vector2i) -> void:
 
-	if not is_selected:
+	if cmd_state != CmdState.MOVE_SELECT:
 		return
 
-	if player_movement_used:
+	if is_movement_used():
+		combat_message = "No movement left."
 		print("MOVEMENT ACTION ALREADY USED")
 		return
 
@@ -872,8 +920,18 @@ func update_destination(target: Vector2i) -> void:
 
 func update_keyboard_destination(direction: Vector2i) -> void:
 
-	if not is_selected:
-		return
+	match cmd_state:
+
+		CmdState.MOVE_SELECT:
+			pass
+
+		# TOMBOL ARAH SAAT SUBMENU TERBUKA = SUBMENU DITUTUP, LANJUT PILIH TUJUAN
+
+		CmdState.ACTION_MENU, CmdState.BONUS_MENU:
+			change_state(CmdState.MOVE_SELECT)
+
+		_:
+			return
 
 	var current_target = player_grid_position
 
@@ -891,16 +949,13 @@ func update_keyboard_destination(direction: Vector2i) -> void:
 
 func confirm_movement() -> void:
 
-	if is_moving:
-		return
-
-	if not is_selected:
+	if cmd_state != CmdState.MOVE_SELECT:
 		return
 
 	if proposed_path.is_empty():
 		return
 
-	if player_movement_used:
+	if is_movement_used():
 		print("NO MOVEMENT LEFT")
 		return
 
@@ -922,7 +977,6 @@ func confirm_movement() -> void:
 	# KURANGI SISA GERAK
 
 	movement_remaining -= spent
-	player_movement_used = movement_remaining <= 0
 
 	print(
 		"MOVEMENT CONFIRMED: ",
@@ -934,11 +988,10 @@ func confirm_movement() -> void:
 		spent,
 		movement_remaining]
 
-	# TETAP TERPILIH SELAMA MASIH ADA SISA GERAK
-
-	is_selected = movement_remaining > 0
 	clear_destination()
-	# EXECUTE MOVEMENT
+
+	# EXECUTE MOVEMENT (execute_movement MENGUNCI INPUT LEWAT STATE MOVING)
+
 	execute_movement(confirmed_path)
 
 
@@ -950,7 +1003,7 @@ func set_player_pixel_position(value: Vector2) -> void:
 
 func execute_movement(path: Array[Vector2i]) -> void:
 
-	is_moving = true
+	change_state(CmdState.MOVING)
 
 	for next_tile in path:
 		var target_position = grid_to_pixel(next_tile)
@@ -966,7 +1019,9 @@ func execute_movement(path: Array[Vector2i]) -> void:
 		player_grid_position = next_tile
 		queue_redraw()
 
-	is_moving = false
+	# SELESAI JALAN: PEMAIN TETAP TERPILIH (SISA GERAK 0 -> HUD: "Movement used")
+
+	change_state(CmdState.MOVE_SELECT)
 	print("MOVEMENT COMPLETED")
 
 	print(
@@ -981,7 +1036,7 @@ func execute_movement(path: Array[Vector2i]) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 
-	if is_moving:
+	if cmd_state == CmdState.MOVING:
 		return
 
 	if current_turn_phase != PHASE_PLAYER:
@@ -998,10 +1053,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		if event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
 
-			if attack_pending:
-				confirm_attack()
-			else:
-				confirm_movement()
+			confirm_current()
 
 			return
 
@@ -1009,16 +1061,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 		if event.keycode == KEY_ESCAPE:
 
-			if attack_pending:
-				cancel_attack()
-			else:
-				cancel_selection()
+			go_back()
 
-			return
-
-		# ARAH DIABAIKAN SAAT MENUNGGU KONFIRMASI SERANGAN
-
-		if attack_pending:
 			return
 
 		# DIRECTION INPUT
@@ -1055,7 +1099,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_C:
 				direction = Vector2i(1, 1)
 
-		if direction != Vector2i.ZERO and is_selected:
+		if direction != Vector2i.ZERO:
 
 			update_keyboard_destination(direction)
 
@@ -1076,35 +1120,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func handle_tap(tap_pos: Vector2) -> void:
 
-	# SELAMA MENUNGGU KONFIRMASI SERANGAN, TAP DI PETA DIABAIKAN
+	# SAAT POPUP KONFIRMASI TERBUKA, TAP DI PETA DIABAIKAN
 	# (KONFIRMASI / BATAL LEWAT TOMBOL DI HUD)
 
-	if attack_pending:
+	if cmd_state == CmdState.CONFIRM_ATTACK or cmd_state == CmdState.CONFIRM_END_TURN:
 		return
 
-		# SELECT PLAYER TOKEN
+	# TAP TOKEN PEMAIN: PILIH / BATAL PILIH
 
-	var distance_to_player = tap_pos.distance_to(
-		player_pixel_position)
+	if tap_pos.distance_to(player_pixel_position) <= 30:
 
-	if distance_to_player <= 30:
-
-		if selected_status_token == "player":
-
-			selected_status_token = "none"
-			cancel_selection()
-
-			print("PLAYER DESELECTED")
+		if token_is_selected():
+			deselect_player()
 
 		else:
-
-			if is_selected:
-				cancel_selection()
-
-			selected_status_token = "player"
-			is_selected = true
-
-			clear_destination()
+			change_state(CmdState.MOVE_SELECT)
 
 			print(
 				GameManager.selected_class.to_upper()
@@ -1113,38 +1143,31 @@ func handle_tap(tap_pos: Vector2) -> void:
 		queue_redraw()
 		return
 
-	# SELECT ENEMY TOKEN
+	# TAP TOKEN MUSUH
 
-	var enemy_pixel_position: Vector2 = grid_to_pixel(
-		enemy_grid_position)
+	if tap_pos.distance_to(grid_to_pixel(enemy_grid_position)) <= 30:
 
-	var distance_to_enemy = tap_pos.distance_to(
-		enemy_pixel_position)
+		if token_is_selected():
 
-	if distance_to_enemy <= 30:
+			# PEMAIN TERPILIH: TAP MUSUH = MINTA SERANGAN (SELALU, TERMASUK SAAT GERAK HABIS)
 
-		if is_selected:
 			enemy_status_visible = true
 			request_attack()
 
 		else:
 
-			if enemy_status_visible:
-				enemy_status_visible = false
-				print("ENEMY STATUS HIDDEN")
+			enemy_status_visible = not enemy_status_visible
 
-			else:
-				enemy_status_visible = true
-				print(
-					str(enemy_data["name"]).to_upper()
-					+ " STATUS SHOWN")
+			print(
+				str(enemy_data["name"]).to_upper()
+				+ (" STATUS SHOWN" if enemy_status_visible else " STATUS HIDDEN"))
 
 		queue_redraw()
 		return
 
-	# DESTINATION SELECTION
+	# TAP TILE = PILIH TUJUAN GERAK (HANYA JIKA PEMAIN TERPILIH)
 
-	if not is_selected:
+	if not token_is_selected():
 		return
 
 	var target = Vector2i(
@@ -1156,8 +1179,12 @@ func handle_tap(tap_pos: Vector2) -> void:
 	if not is_inside_grid(target):
 		return
 
-	update_destination(target)
+	# TAP DI PETA SAAT SUBMENU TERBUKA = SUBMENU DITUTUP, LANJUT PILIH TUJUAN
 
+	if cmd_state == CmdState.ACTION_MENU or cmd_state == CmdState.BONUS_MENU:
+		change_state(CmdState.MOVE_SELECT)
+
+	update_destination(target)
 
 
 # ==================================================
@@ -1276,7 +1303,7 @@ func draw_move_preview() -> void:
 
 	# PATH PREVIEW
 
-	if is_selected:
+	if cmd_state == CmdState.MOVE_SELECT:
 
 		var path_color: Color = Color(0.1, 0.55, 0.9, 0.35)
 
@@ -1431,7 +1458,7 @@ func draw_enemy_token() -> void:
 
 func draw_selection_rings() -> void:
 
-	if selected_status_token == "player":
+	if token_is_selected():
 
 		draw_arc(
 			player_pixel_position,
@@ -1458,7 +1485,7 @@ func draw_attack_target_ring() -> void:
 
 	# LINGKARAN MERAH DI TARGET SAAT MENUNGGU KONFIRMASI SERANGAN
 
-	if attack_pending:
+	if cmd_state == CmdState.CONFIRM_ATTACK:
 
 		draw_arc(
 			grid_to_pixel(enemy_grid_position),
@@ -1480,46 +1507,79 @@ func build_hud_state() -> Dictionary:
 	var has_path: bool = not proposed_path.is_empty()
 	var over_limit: bool = movement_distance > get_player_movement_limit()
 
-	# PANEL KONTEKS: GERAK / SERANG
+	# PANEL KONTEKS: DITURUNKAN DARI cmd_state
 
 	var context_title: String = "MOVEMENT"
 	var context_info: String = "Select Character"
 	var context_color: Color = Color.WHITE
+	var confirm_text: String = "CONFIRM"
+	var confirm_enabled: bool = not over_limit
+	var show_context_buttons: bool = has_path
 
-	if attack_pending:
+	match cmd_state:
 
-		context_title = "ATTACK"
-		context_info = "%s?  d20 + %d vs AC %d" % [
-			str(enemy_data["name"]),
-			GameManager.get_player_stat("attack"),
-			int(enemy_data.get("ac", 10))]
+		CmdState.CONFIRM_ATTACK:
 
-	elif has_path:
+			context_title = "ATTACK"
+			context_info = "%s?  d20 + %d vs AC %d" % [
+				str(enemy_data["name"]),
+				GameManager.get_player_stat("attack"),
+				int(enemy_data.get("ac", 10))]
+			confirm_text = "ATTACK"
+			confirm_enabled = true
+			show_context_buttons = true
 
-		context_info = "Distance: %d / %d tiles" % [
-			movement_distance,
-			get_player_movement_limit()]
+		CmdState.CONFIRM_END_TURN:
 
-		if over_limit:
-			context_color = Color(1.0, 0.35, 0.3)
-		else:
-			context_color = Color(0.4, 1.0, 0.4)
+			context_title = "END TURN"
+			context_info = "End your turn?"
+			confirm_text = "END TURN"
+			confirm_enabled = true
+			show_context_buttons = true
 
-	elif player_movement_used:
+		_:
 
-		context_info = "Movement used - End Turn"
-		context_color = Color(1.0, 0.6, 0.2)
+			if has_path:
 
-	elif is_selected:
+				context_info = "Distance: %d / %d tiles" % [
+					movement_distance,
+					get_player_movement_limit()]
 
-		context_info = "Choose destination"
+				if over_limit:
+					context_color = Color(1.0, 0.35, 0.3)
+				else:
+					context_color = Color(0.4, 1.0, 0.4)
+
+			elif token_is_selected() and is_movement_used():
+
+				context_info = "Movement used - End Turn"
+				context_color = Color(1.0, 0.6, 0.2)
+
+			elif token_is_selected():
+
+				context_info = "Choose destination"
+
+	# SUBMENU HUD
+
+	var menu: String = ""
+
+	if cmd_state == CmdState.ACTION_MENU:
+		menu = "action"
+	elif cmd_state == CmdState.BONUS_MENU:
+		menu = "bonus"
+
+	var back_visible: bool = (
+		has_path
+		or cmd_state == CmdState.ACTION_MENU
+		or cmd_state == CmdState.BONUS_MENU
+		or cmd_state == CmdState.CONFIRM_ATTACK
+		or cmd_state == CmdState.CONFIRM_END_TURN)
 
 	return {
 		"turn_text": "TURN %d - %s" % [current_turn_number, current_turn_phase],
-		"command_state": get_command_state_name(),
 		"commands_visible": is_player_phase,
 
-		"player_visible": selected_status_token == "player",
+		"player_visible": token_is_selected(),
 		"player_title": "%s - %s" % [GameManager.selected_class, GameManager.selected_race],
 		"player_hp": GameManager.get_player_stat("hp"),
 		"player_max_hp": GameManager.get_player_stat("max_hp"),
@@ -1536,9 +1596,9 @@ func build_hud_state() -> Dictionary:
 			movement_remaining,
 			get_player_movement_max(),
 			"Used" if player_attack_used else "Ready"],
-		"show_context_buttons": attack_pending or has_path,
-		"confirm_text": "ATTACK" if attack_pending else "CONFIRM",
-		"confirm_enabled": attack_pending or not over_limit,
+		"show_context_buttons": show_context_buttons,
+		"confirm_text": confirm_text,
+		"confirm_enabled": confirm_enabled,
 
 		"enemy_visible": enemy_status_visible,
 		"enemy_title": "ENEMY: %s" % str(enemy_data["name"]),
@@ -1549,77 +1609,65 @@ func build_hud_state() -> Dictionary:
 			int(enemy_data["defense"]),
 			int(enemy_data["ac"])],
 
-		"menu": hud_menu,
-		"move_enabled": not player_movement_used,
+		"menu": menu,
+		"move_enabled": not is_movement_used(),
 		"action_enabled": not player_attack_used,
-		"back_visible": hud_menu != "" or attack_pending or has_path,
+		"back_visible": back_visible,
 
 		"message": combat_message}
 
 
 func _on_hud_command(command: String) -> void:
 
-	_sync_command_state()
-
-	# COMMAND DITOLAK SAAT STATE TIDAK MENGIZINKAN INPUT HUD.
-	# Confirmation state hanya menerima confirm/cancel/back.
-	if command_state == CommandState.MOVING:
-		return
-	if command_state == CommandState.ATTACK_CONFIRMATION:
-		if command not in ["confirm", "cancel", "back"]:
-			return
-	if command_state in [CommandState.ENEMY_TURN, CommandState.VICTORY, CommandState.DEFEAT]:
-		return
-
-	# PERINTAH DARI TOMBOL HUD HANYA SAAT GILIRAN PEMAIN
+	# PERINTAH DARI TOMBOL HUD HANYA SAAT GILIRAN PEMAIN & TOKEN TIDAK SEDANG JALAN
 
 	if current_turn_phase != PHASE_PLAYER:
 		return
 
-	if is_moving:
+	if cmd_state == CmdState.MOVING:
 		return
 
 	match command:
 
 		"end_turn":
-			end_player_turn()
+			request_end_turn()
 
 		"confirm":
-			if attack_pending:
-				confirm_attack()
-			else:
-				confirm_movement()
+			confirm_current()
 
-		"cancel":
-			if attack_pending:
-				cancel_attack()
-			else:
-				clear_destination()
-				print("DESTINATION CLEARED")
+		"cancel", "back":
+			go_back()
 
 		"move":
-			hud_menu = ""
-			is_selected = true
-			selected_status_token = "player"
+
+			if is_movement_used():
+				return
+
 			combat_message = "Tap a tile to choose a destination."
+			change_state(CmdState.MOVE_SELECT)
 
 		"action":
-			hud_menu = "" if hud_menu == "action" else "action"
+
+			if cmd_state == CmdState.ACTION_MENU:
+				change_state(CmdState.MOVE_SELECT)
+			else:
+				change_state(CmdState.ACTION_MENU)
 
 		"bonus":
-			hud_menu = "" if hud_menu == "bonus" else "bonus"
+
+			if cmd_state == CmdState.BONUS_MENU:
+				change_state(CmdState.MOVE_SELECT)
+			else:
+				change_state(CmdState.BONUS_MENU)
 
 		"ability_attack":
-			hud_menu = ""
+
+			# JIKA GAGAL (MIS. DI LUAR JANGKAUAN), PEMAIN KEMBALI KE MOVE_SELECT DENGAN PESAN
+
+			change_state(CmdState.MOVE_SELECT)
 			enemy_status_visible = true
 			request_attack()
 
-		"back":
-			if hud_menu != "":
-				hud_menu = ""
-			elif attack_pending:
-				cancel_attack()
-			else:
-				clear_destination()
-
 	queue_redraw()
+
+

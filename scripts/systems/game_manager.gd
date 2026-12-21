@@ -130,13 +130,16 @@ func get_class_metadata(class_id: String) -> Dictionary:
 
 
 func get_ability_metadata(class_id: String) -> Array:
-	var metadata := get_class_metadata(class_id)
-	var feature_names: Array = metadata.get("level_1_features", [])
+	# ABILITY_METADATA berkunci NAMA KELAS; isinya array record kemampuan.
+	# Warrior memakai data Fighter (sama seperti get_class_metadata).
+	var metadata_id := "Fighter" if class_id == "Warrior" else class_id
+	var records: Variant = ABILITY_METADATA.get(metadata_id, [])
 	var result: Array = []
-	for feature_name in feature_names:
-		var feature_data = ABILITY_METADATA.get(feature_name, {})
-		if feature_data is Dictionary:
-			result.append(feature_data.duplicate(true))
+	if typeof(records) != TYPE_ARRAY:
+		return result
+	for record in records:
+		if record is Dictionary:
+			result.append(record.duplicate(true))
 	return result
 
 

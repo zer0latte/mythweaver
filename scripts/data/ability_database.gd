@@ -12,6 +12,14 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "rage_uses",
 			"level": 1,
 			"summary": "Enter a battle fury; apply Mythweaver's rage bonuses and restrictions."
+		},
+		{
+			"id": "unarmored_defense",
+			"name": "Unarmored Defense",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 1,
+			"summary": "While unarmored, armor class also uses Constitution."
 		}
 	],
 	"Bard": [

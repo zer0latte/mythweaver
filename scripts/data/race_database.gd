@@ -2,10 +2,13 @@ extends RefCounted
 
 # Starter race/species data (2014-era SRD/PHB style traits).
 # Racial trait effects are metadata only; implement them as separate mechanics.
+# "movement" = tiles per turn (speed in feet / 5). SRD 5.1: speed 30 ft = 6 tiles,
+# Dwarf / Halfling / Gnome 25 ft = 5 tiles. NOTE: combat prototype still uses the
+# CLASS movement from GameManager.CLASS_COMBAT_PROFILES; this value is metadata for now.
 const RACE_DATABASE: Dictionary = {
 	"Human": {
 		"traits": [
-            "Versatile"
+			"Versatile"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; use project's chosen character creation rules.",
 		"movement": 6,
@@ -16,7 +19,7 @@ const RACE_DATABASE: Dictionary = {
 			"Darkvision",
 			"Keen Senses",
 			"Fey Ancestry",
-            "Trance"
+			"Trance"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; subtype (High/Wood/Drow) not modeled yet.",
 		"movement": 6,
@@ -28,27 +31,27 @@ const RACE_DATABASE: Dictionary = {
 			"Dwarven Resilience",
 			"Dwarven Combat Training",
 			"Tool Proficiency",
-            "Stonecunning"
+			"Stonecunning"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; Hill/Mountain subrace not modeled yet.",
-		"movement": 6,
+		"movement": 5,
 		"summary": "Resilient and sturdy."
 	},
 	"Halfling": {
 		"traits": [
 			"Lucky",
 			"Brave",
-            "Halfling Nimbleness"
+			"Halfling Nimbleness"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; Lightfoot/Stout subrace not modeled yet.",
-		"movement": 6,
+		"movement": 5,
 		"summary": "Small, nimble and fortunate."
 	},
 	"Dragonborn": {
 		"traits": [
 			"Draconic Ancestry",
 			"Breath Weapon",
-            "Damage Resistance"
+			"Damage Resistance"
 		],
 		"stat_adjustment_note": "Ancestry color/type must be chosen; ability-score increases configurable.",
 		"movement": 6,
@@ -57,17 +60,17 @@ const RACE_DATABASE: Dictionary = {
 	"Gnome": {
 		"traits": [
 			"Darkvision",
-            "Gnome Cunning"
+			"Gnome Cunning"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; Forest/Rock subrace not modeled yet.",
-		"movement": 6,
+		"movement": 5,
 		"summary": "Small folk with clever minds."
 	},
 	"Half-Elf": {
 		"traits": [
 			"Darkvision",
 			"Fey Ancestry",
-            "Skill Versatility"
+			"Skill Versatility"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable.",
 		"movement": 6,
@@ -78,7 +81,7 @@ const RACE_DATABASE: Dictionary = {
 			"Darkvision",
 			"Menacing",
 			"Relentless Endurance",
-            "Savage Attacks"
+			"Savage Attacks"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable.",
 		"movement": 6,
@@ -88,7 +91,7 @@ const RACE_DATABASE: Dictionary = {
 		"traits": [
 			"Darkvision",
 			"Hellish Resistance",
-            "Infernal Legacy"
+			"Infernal Legacy"
 		],
 		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable.",
 		"movement": 6,
