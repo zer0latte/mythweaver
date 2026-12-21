@@ -1669,5 +1669,3 @@ func _on_hud_command(command: String) -> void:
 			request_attack()
 
 	queue_redraw()
-
-
