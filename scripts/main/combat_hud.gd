@@ -172,7 +172,7 @@ func build_ui() -> void:
 	enemy_panel.add_child(enemy_box)
 
 	enemy_title = make_label(18, Color(1.0, 0.55, 0.45))
-	enemy_box.add_child(enemy_title)
+	enemy_box.add_child(make_close_row(enemy_title, "close_enemy"))
 
 	var enemy_row: HBoxContainer = HBoxContainer.new()
 	enemy_row.add_theme_constant_override("separation", 8)
@@ -198,7 +198,7 @@ func build_ui() -> void:
 	submenu_panel.add_child(submenu_box)
 
 	submenu_title = make_label(15, COLOR_YELLOW)
-	submenu_box.add_child(submenu_title)
+	submenu_box.add_child(make_close_row(submenu_title, "back"))
 
 	attack_button = make_button("ATTACK (weapon)", "ability_attack", Color(0.50, 0.20, 0.15), 72)
 	submenu_box.add_child(attack_button)
@@ -279,6 +279,16 @@ func make_area(
 
 	return box
 
+func make_close_row(title: Label, command: String) -> HBoxContainer:
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_child(title)
+
+	var close_button: Button = make_button("X", command, Color(0.55, 0.18, 0.18), 56)
+	close_button.custom_minimum_size = Vector2(56, 56)
+	row.add_child(close_button)
+
+	return row
 
 func make_panel(border: Color) -> PanelContainer:
 

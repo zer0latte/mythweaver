@@ -2003,6 +2003,13 @@ func _on_hud_command(command: String) -> void:
 			focus_on_player()
 		return
 
+	# TOMBOL X DI KARTU MUSUH: BOLEH KAPAN SAJA
+
+	if command == "close_enemy":
+		enemy_status_visible = false
+		queue_redraw()
+		return
+
 	# PERINTAH DARI TOMBOL HUD HANYA SAAT GILIRAN PEMAIN & TOKEN TIDAK SEDANG JALAN
 
 	if current_turn_phase != PHASE_PLAYER:
