@@ -40,6 +40,7 @@ const ENEMY_TURN_DELAY: float = 1.0
 const ENEMY_STEP_DELAY: float = 0.2
 const MOVE_DURATION: float = 0.15
 const FLOAT_TEXT_DURATION: float = 1.6 # lama angka damage melayang
+const HIT_EFFECT_DURATION: float = 0.45 # lama kilatan saat kena
 
 # GRID
 
@@ -342,6 +343,8 @@ func enemy_take_turn() -> String:
 
 			GameManager.take_damage(damage)
 
+			show_hit_effect(player_pixel_position)
+
 			show_floating_text(
 				player_pixel_position,
 				"-%d" % damage,
@@ -603,6 +606,8 @@ func attack_enemy() -> void:
 		enemy_data["hp"] = maxi(
 			0,
 			int(enemy_data["hp"]) - damage)
+
+		show_hit_effect(grid_to_pixel(enemy_grid_position))
 
 		show_floating_text(
 			grid_to_pixel(enemy_grid_position),
@@ -1270,6 +1275,7 @@ func _draw() -> void:
 	draw_enemy_token()
 	draw_selection_rings()
 	draw_attack_target_ring()
+	draw_token_hp_bars()
 
 
 func draw_title() -> void:
@@ -1560,6 +1566,37 @@ func draw_enemy_token() -> void:
 		Color(0.15, 0.08, 0.05))
 
 
+# HP BAR DI BAWAH TOKEN
+
+func draw_token_hp_bars() -> void:
+
+	draw_hp_bar(
+		player_pixel_position,
+		GameManager.get_player_stat("hp"),
+		GameManager.get_player_stat("max_hp"))
+
+	draw_hp_bar(
+		grid_to_pixel(enemy_grid_position),
+		int(enemy_data["hp"]),
+		int(enemy_data["max_hp"]))
+
+
+func draw_hp_bar(center: Vector2, hp: int, max_hp: int) -> void:
+
+	var ratio: float = clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+	var bar: Rect2 = Rect2(center + Vector2(-22, 24), Vector2(44, 6))
+	var fill_color: Color = Color(0.2, 0.8, 0.3)
+
+	if ratio <= 0.25:
+		fill_color = Color(0.9, 0.25, 0.2)
+	elif ratio <= 0.5:
+		fill_color = Color(0.95, 0.75, 0.2)
+
+	# BINGKAI HITAM, LALU ISI SESUAI SISA HP
+	draw_rect(bar.grow(1.0), Color.BLACK)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), fill_color)
+
+
 func draw_selection_rings() -> void:
 
 	if token_is_selected():
@@ -1599,6 +1636,31 @@ func draw_attack_target_ring() -> void:
 			48,
 			Color.RED,
 			3.0)
+
+
+# EFEK KENA (KILATAN DI ATAS TOKEN)
+
+func show_hit_effect(world_position: Vector2) -> void:
+
+	var points: PackedVector2Array = PackedVector2Array()
+
+	for i in range(24):
+		points.append(Vector2.from_angle(TAU * i / 24.0) * 24.0)
+
+	var flash: Polygon2D = Polygon2D.new()
+	flash.polygon = points
+	flash.color = Color(1.0, 0.95, 0.85, 0.9)
+	flash.position = world_position
+	flash.z_index = 5
+	add_child(flash)
+
+	# MEMBESAR SAMBIL MEMUDAR, LALU HAPUS DIRI
+
+	var tween: Tween = flash.create_tween()
+
+	tween.tween_property(flash, "scale", Vector2(1.6, 1.6), HIT_EFFECT_DURATION)
+	tween.parallel().tween_property(flash, "modulate:a", 0.0, HIT_EFFECT_DURATION)
+	tween.tween_callback(flash.queue_free)
 
 
 # TEKS MELAYANG (ANGKA DAMAGE / MISS) DI ATAS TOKEN
