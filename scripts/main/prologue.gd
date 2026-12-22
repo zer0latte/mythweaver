@@ -11,9 +11,11 @@ func _ready() -> void:
 
 
 func build_interface() -> void:
-	var background = ColorRect.new()
-	background.color = Color(0.055, 0.065, 0.09, 1.0)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var background_scene = preload(
+		"res://addons/mythweaver_ui/mythweaver_background.tscn"
+	)
+
+	var background = background_scene.instantiate()
 	add_child(background)
 
 	var main_container = VBoxContainer.new()

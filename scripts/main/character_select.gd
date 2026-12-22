@@ -28,9 +28,10 @@ func _ready() -> void:
 	_enable_touch_scroll.call_deferred(self)
 
 func build_interface() -> void:
-	var background := ColorRect.new()
-	background.color = Color(0.055, 0.065, 0.075)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var background_scene = preload(
+		"res://addons/mythweaver_ui/mythweaver_background.tscn"
+	)
+	var background = background_scene.instantiate()
 	add_child(background)
 
 	var margin := MarginContainer.new()

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dccxbj7wb36li"]
 
 [ext_resource type="Script" uid="uid://b78p68rq3xs20" path="res://scripts/main/character_select.gd" id="1_ci853"]
+[ext_resource type="Theme" uid="uid://c5g5u4cb8kdwp" path="res://addons/mythweaver_ui/mythweaver_theme.tres" id="1_hwgyf"]
 
 [node name="CharacterSelect" type="Control" unique_id=965636084]
 layout_mode = 3
@@ -9,4 +10,5 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("1_hwgyf")
 script = ExtResource("1_ci853")

@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://d25wshrnmn0cd"]
+
+[ext_resource type="Shader" uid="uid://dqgypwxbcnx0k" path="res://addons/mythweaver_ui/mythweaver_atmosphere.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://b3vq36r75asya" path="res://assets/art/ui/cracks/pngtree-soil-crack-drought-transparent-vector-png-image_6601100.png" id="2_mgpmc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_atmosphere"]
+shader = ExtResource("1_shader")
+shader_parameter/deep_green = Color(0.012, 0.045, 0.032, 1)
+shader_parameter/emerald_glow = Color(0.08, 0.2, 0.14, 1)
+shader_parameter/fog_strength = 0.055
+shader_parameter/vignette_strength = 0.38
+shader_parameter/animation_speed = 0.018
+
+[node name="MythweaverBackground" type="Control" unique_id=719937213]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Atmosphere" type="ColorRect" parent="." unique_id=2115133864]
+material = SubResource("ShaderMaterial_atmosphere")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Cracks" type="TextureRect" parent="." unique_id=79829384]
+modulate = Color(1, 1, 1, 0.14)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_mgpmc")
+expand_mode = 1
+stretch_mode = 6
