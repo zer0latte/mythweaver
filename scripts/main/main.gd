@@ -39,6 +39,7 @@ const END_TURN_NEEDS_CONFIRM: bool = true # true = END TURN harus ditekan 2x
 const ENEMY_TURN_DELAY: float = 1.0
 const ENEMY_STEP_DELAY: float = 0.2
 const MOVE_DURATION: float = 0.15
+const FLOAT_TEXT_DURATION: float = 1.6 # lama angka damage melayang
 
 # GRID
 
@@ -341,6 +342,11 @@ func enemy_take_turn() -> String:
 
 			GameManager.take_damage(damage)
 
+			show_floating_text(
+				player_pixel_position,
+				"-%d" % damage,
+				Color(1.0, 0.35, 0.3))
+
 			summary = "%s HIT! -%d HP (%d/%d)" % [
 				enemy_name,
 				damage,
@@ -350,6 +356,11 @@ func enemy_take_turn() -> String:
 			print("ENEMY HIT! DAMAGE: ", damage)
 
 		else:
+
+			show_floating_text(
+				player_pixel_position,
+				tr("MISS"),
+				Color(0.85, 0.85, 0.9))
 
 			summary = "%s MISSES! %d+%d vs AC %d" % [
 				enemy_name,
@@ -384,7 +395,7 @@ func end_combat(result: String) -> void:
 
 	# JEDA SEBENTAR AGAR PESAN TERAKHIR TERBACA
 
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(FLOAT_TEXT_DURATION).timeout
 
 	show_result_screen(result)
 
@@ -593,6 +604,11 @@ func attack_enemy() -> void:
 			0,
 			int(enemy_data["hp"]) - damage)
 
+		show_floating_text(
+			grid_to_pixel(enemy_grid_position),
+			"-%d" % damage,
+			Color(1.0, 0.9, 0.2))
+
 		combat_message = "HIT! Roll %d + ATK %d = %d | Damage: %d" % [
 			dice_roll,
 			player_attack,
@@ -609,6 +625,11 @@ func attack_enemy() -> void:
 			end_combat(PHASE_VICTORY)
 
 	else:
+		show_floating_text(
+			grid_to_pixel(enemy_grid_position),
+			tr("MISS"),
+			Color(0.85, 0.85, 0.9))
+
 		combat_message = "MISS! Roll %d + ATK %d = %d vs AC %d" % [
 			dice_roll,
 			player_attack,
@@ -1578,6 +1599,46 @@ func draw_attack_target_ring() -> void:
 			48,
 			Color.RED,
 			3.0)
+
+
+# TEKS MELAYANG (ANGKA DAMAGE / MISS) DI ATAS TOKEN
+
+func show_floating_text(
+		world_position: Vector2,
+		text: String,
+		color: Color) -> void:
+
+	var label: Label = Label.new()
+
+	label.text = text
+	label.size = Vector2(120, 36)
+	label.position = world_position - Vector2(60, 44)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.z_index = 10
+	label.add_theme_font_size_override("font_size", 28)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 8)
+	add_child(label)
+
+	# NAIK SAMBIL MEMUDAR, LALU HAPUS DIRI
+
+	var tween: Tween = label.create_tween()
+
+	tween.tween_property(
+		label,
+		"position:y",
+		label.position.y - 36.0,
+		FLOAT_TEXT_DURATION)
+
+	tween.parallel().tween_property(
+		label,
+		"modulate:a",
+		0.0,
+		FLOAT_TEXT_DURATION * 0.35).set_delay(FLOAT_TEXT_DURATION * 0.65)
+
+	tween.tween_callback(label.queue_free)
 
 
 # ==================================================
