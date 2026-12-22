@@ -752,6 +752,54 @@ func find_path(
 
 
 
+# SEMUA TILE YANG BISA DICAPAI DENGAN SISA GERAK
+# (ATURAN SAMA DENGAN find_path: 8 ARAH, TIDAK MEMOTONG SUDUT)
+
+func get_reachable_tiles() -> Array[Vector2i]:
+
+	var reachable: Array[Vector2i] = []
+	var steps: Dictionary = {player_grid_position: 0}
+	var queue: Array[Vector2i] = [player_grid_position]
+
+	while not queue.is_empty():
+
+		var current: Vector2i = queue.pop_front()
+
+		if steps[current] >= movement_remaining:
+			continue
+
+		for x in range(-1, 2):
+
+			for y in range(-1, 2):
+
+				var next_position: Vector2i = current + Vector2i(x, y)
+
+				if steps.has(next_position) or not is_tile_walkable(next_position):
+					continue
+
+				if x != 0 and y != 0:
+
+					if not is_tile_walkable(current + Vector2i(x, 0)):
+						continue
+
+					if not is_tile_walkable(current + Vector2i(0, y)):
+						continue
+
+				steps[next_position] = steps[current] + 1
+				queue.append(next_position)
+				reachable.append(next_position)
+
+	return reachable
+
+
+func can_attack_enemy() -> bool:
+
+	return (
+		not player_attack_used
+		and int(enemy_data["hp"]) > 0
+		and get_enemy_distance_to_player() <= GameManager.get_player_stat("attack_range"))
+
+
 # ==================================================
 # 9. STATE PERINTAH & SELEKSI
 # ==================================================
@@ -1195,6 +1243,7 @@ func _draw() -> void:
 
 	draw_title()
 	draw_grid()
+	draw_highlights()
 	draw_move_preview()
 	draw_player_token()
 	draw_enemy_token()
@@ -1295,6 +1344,40 @@ func draw_rock(tile_position: Vector2) -> void:
 		tile_position + Vector2(55, 48),
 		Color(0.18, 0.18, 0.22),
 		3.0)
+
+
+func draw_highlights() -> void:
+
+	if current_turn_phase != PHASE_PLAYER:
+		return
+
+	if cmd_state != CmdState.MOVE_SELECT and cmd_state != CmdState.ACTION_MENU:
+		return
+
+	# PUTIH: TILE PEMAIN AKTIF
+
+	draw_rect(
+		tile_to_rect(player_grid_position).grow(-2.0),
+		Color(1.0, 1.0, 1.0, 0.8),
+		false,
+		2.0)
+
+	# BIRU: TILE YANG MASIH BISA DICAPAI
+
+	if cmd_state == CmdState.MOVE_SELECT:
+
+		for tile in get_reachable_tiles():
+			var rect: Rect2 = tile_to_rect(tile).grow(-2.0)
+			draw_rect(rect, Color(0.2, 0.6, 1.0, 0.18))
+			draw_rect(rect, Color(0.35, 0.7, 1.0, 0.55), false, 1.0)
+
+	# MERAH: MUSUH YANG BISA DISERANG SEKARANG
+
+	if can_attack_enemy():
+
+		var target_rect: Rect2 = tile_to_rect(enemy_grid_position).grow(-2.0)
+		draw_rect(target_rect, Color(1.0, 0.2, 0.15, 0.35))
+		draw_rect(target_rect, Color(1.0, 0.3, 0.25), false, 2.0)
 
 
 func draw_move_preview() -> void:
@@ -1552,7 +1635,11 @@ func build_hud_state() -> Dictionary:
 
 			elif token_is_selected() and is_movement_used():
 
-				context_info = "Movement used - End Turn"
+				if can_attack_enemy():
+					context_info = tr("Moved - Attack or End Turn")
+				else:
+					context_info = tr("Movement used - End Turn")
+
 				context_color = Color(1.0, 0.6, 0.2)
 
 			elif token_is_selected():
