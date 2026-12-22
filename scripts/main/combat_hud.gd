@@ -19,12 +19,13 @@ const MARGIN: float = 16.0 # jarak dari tepi layar
 const TICKER_W: float = 600.0
 const BUTTON_H: float = 84.0 # target sentuh di HP
 
-const COLOR_PANEL: Color = Color(0.09, 0.10, 0.14, 0.96)
+const COLOR_PANEL: Color = Color(0.09, 0.10, 0.14, 0.85) # sedikit tembus: peta terlihat
 const COLOR_BORDER: Color = Color(0.45, 0.45, 0.55)
 const COLOR_YELLOW: Color = Color(1.0, 0.9, 0.1)
 
 var last_state: Dictionary = {}
 
+var map_label: Label
 var turn_label: Label
 
 var player_panel: PanelContainer
@@ -83,15 +84,21 @@ func build_ui() -> void:
 
 	# HUD v2: AREA DI TEPI LAYAR, PETA DI TENGAH TIDAK TERTUTUP
 
-	var top_left: VBoxContainer = make_area(root, 0.0, 0.0, MARGIN, MARGIN, SIDE_W)
+	var top_left: VBoxContainer = make_area(root, 0.0, 0.0, 24.0, 24.0, SIDE_W)
 	var ticker: VBoxContainer = make_area(root, 0.5, 0.0, -TICKER_W * 0.5, 8.0, TICKER_W)
 	var cards: VBoxContainer = make_area(root, 0.0, 1.0, MARGIN, -MARGIN, SIDE_W)
-	var dock: VBoxContainer = make_area(root, 1.0, 0.0, -SIDE_W - MARGIN, MARGIN, SIDE_W)
 	var commands: VBoxContainer = make_area(root, 1.0, 1.0, -SIDE_W - MARGIN, -MARGIN, SIDE_W)
 
-	# 1. LABEL GILIRAN
+	# 1. NAMA PETA & LABEL GILIRAN
+
+	map_label = make_label(22)
+	map_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	map_label.add_theme_constant_override("outline_size", 6)
+	top_left.add_child(map_label)
 
 	turn_label = make_label(20, COLOR_YELLOW)
+	turn_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	turn_label.add_theme_constant_override("outline_size", 6)
 	top_left.add_child(turn_label)
 
 	# 2. PANEL PEMAIN
@@ -123,7 +130,7 @@ func build_ui() -> void:
 	# 3. PANEL KONTEKS (GERAK / SERANG)
 
 	context_panel = make_panel(COLOR_BORDER)
-	dock.add_child(context_panel)
+	commands.add_child(context_panel) # tepat di atas tombol
 
 	var context_box: VBoxContainer = VBoxContainer.new()
 	context_box.add_theme_constant_override("separation", 3)
@@ -179,7 +186,7 @@ func build_ui() -> void:
 	# 5. SUBMENU (ACTION / BONUS ACTION)
 
 	submenu_panel = make_panel(COLOR_YELLOW)
-	dock.add_child(submenu_panel)
+	commands.add_child(submenu_panel)
 
 	var submenu_box: VBoxContainer = VBoxContainer.new()
 	submenu_box.add_theme_constant_override("separation", 4)
@@ -348,6 +355,7 @@ func make_button(
 		elif state == "disabled":
 			base = Color(0.20, 0.20, 0.24)
 
+		base.a = 0.9
 		style.bg_color = base
 		style.border_color = base.lightened(0.30)
 		style.set_border_width_all(2)
@@ -380,8 +388,9 @@ func update_state(state: Dictionary) -> void:
 
 	var in_player_phase: bool = state.get("commands_visible", false)
 
-	# GILIRAN
+	# NAMA PETA & GILIRAN
 
+	map_label.text = state.get("map_name", "")
 	turn_label.text = state.get("turn_text", "")
 
 	# PEMAIN

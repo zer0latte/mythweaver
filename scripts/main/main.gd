@@ -45,10 +45,12 @@ const HIT_EFFECT_DURATION: float = 0.45 # lama kilatan saat kena
 # GRID
 
 const TILE_SIZE = 64
-const GRID_WIDTH = 12
-const GRID_HEIGHT = 8
-const GRID_ORIGIN = Vector2(256, 104) # peta di tengah, di antara dua kolom HUD
-const BASE_SIZE: Vector2 = Vector2(1280, 720)
+const GRID_WIDTH = 18
+const GRID_HEIGHT = 12
+const MAP_NAME: String = "Hollow Stone Pass"
+const DRAG_THRESHOLD: float = 14.0 # geser lebih dari ini = pan, bukan tap
+const PAN_MARGIN: Vector2 = Vector2(270, 130) # ruang agar tepi peta bisa keluar dari bawah HUD
+const GRID_ORIGIN = Vector2.ZERO # posisi layar diatur lewat "position" (pan)
 const COLOR_BACKGROUND: Color = Color(0.07, 0.08, 0.11)
 
 # RINTANGAN SEMENTARA
@@ -58,7 +60,23 @@ const BLOCKED_TILES = [
 	Vector2i(5, 3),
 	Vector2i(5, 4),
 	Vector2i(8, 5),
-	Vector2i(8, 6)]
+	Vector2i(8, 6),
+	Vector2i(12, 1),
+	Vector2i(13, 1),
+	Vector2i(13, 2),
+	Vector2i(3, 9),
+	Vector2i(4, 9),
+	Vector2i(15, 7),
+	Vector2i(15, 8)]
+
+# AIR: TIDAK BISA DILEWATI
+const WATER_TILES = [
+	Vector2i(8, 9),
+	Vector2i(9, 9),
+	Vector2i(10, 9),
+	Vector2i(9, 10),
+	Vector2i(10, 10),
+	Vector2i(11, 10)]
 
 # HUD (TOMBOL & PANEL ADA DI combat_hud.gd)
 
@@ -71,10 +89,16 @@ const CombatHud = preload("res://scripts/main/combat_hud.gd")
 
 # POSISI KARAKTER
 
-var player_grid_position: Vector2i = Vector2i(2, 2)
+var player_grid_position: Vector2i = Vector2i(3, 5)
 var player_pixel_position: Vector2 = Vector2.ZERO
 
-var enemy_grid_position: Vector2i = Vector2i(9, 3)
+var enemy_grid_position: Vector2i = Vector2i(11, 4)
+
+# PAN PETA (GESER DENGAN JARI / MOUSE)
+
+var press_active: bool = false
+var press_position: Vector2 = Vector2.ZERO
+var is_dragging: bool = false
 
 # MUSUH PERTAMA (SEMENTARA, AKAN DIPINDAH KE DATA DI FASE C)
 
@@ -163,8 +187,7 @@ func _ready() -> void:
 	print("MYTHWEAVER - COMBAT SCENE")
 	print("================================")
 
-	center_map()
-	get_viewport().size_changed.connect(center_map)
+	get_viewport().size_changed.connect(focus_on_player)
 
 	begin_player_turn("Your turn begins!")
 
@@ -180,12 +203,35 @@ func _process(_delta: float) -> void:
 # 4. ALUR GILIRAN (PEMAIN -> MUSUH -> PEMAIN)
 # ==================================================
 
-# GESER PETA AGAR TETAP DI TENGAH (ASPECT "EXPAND" DI LAYAR LEBAR)
+# KAMERA SEDERHANA: PETA (Node2D) YANG DIGESER
 
-func center_map() -> void:
+func clamp_pan(target: Vector2) -> Vector2:
 
-	position = ((get_viewport_rect().size - BASE_SIZE) * 0.5).floor()
+	var view: Vector2 = get_viewport_rect().size
+	var map_size: Vector2 = Vector2(GRID_WIDTH, GRID_HEIGHT) * TILE_SIZE
+	var result: Vector2 = target
+
+	for axis in range(2):
+		var lowest: float = view[axis] - PAN_MARGIN[axis] - map_size[axis]
+		var highest: float = PAN_MARGIN[axis]
+
+		if lowest > highest:
+			result[axis] = (view[axis] - map_size[axis]) * 0.5
+		else:
+			result[axis] = clampf(target[axis], lowest, highest)
+
+	return result.floor()
+
+
+func focus_on(world_position: Vector2) -> void:
+
+	position = clamp_pan(get_viewport_rect().size * 0.5 - world_position)
 	queue_redraw()
+
+
+func focus_on_player() -> void:
+
+	focus_on(player_pixel_position)
 
 
 func get_player_movement_max() -> int:
@@ -264,6 +310,7 @@ func begin_player_turn(message: String) -> void:
 		change_state(CmdState.MOVE_SELECT)
 
 	combat_message = message
+	focus_on_player()
 
 	print("================================")
 	print("PLAYER TURN")
@@ -319,6 +366,7 @@ func enemy_take_turn() -> String:
 
 				enemy_grid_position = path[i]
 				play_step_sfx(true)
+				focus_on(grid_to_pixel(enemy_grid_position))
 
 				print("ENEMY MOVES TO: ", enemy_grid_position)
 
@@ -698,7 +746,7 @@ func is_tile_walkable(tile: Vector2i) -> bool:
 	if not is_inside_grid(tile):
 		return false
 
-	if BLOCKED_TILES.has(tile):
+	if BLOCKED_TILES.has(tile) or WATER_TILES.has(tile):
 		return false
 
 	if tile == enemy_grid_position:
@@ -1127,6 +1175,38 @@ func execute_movement(path: Array[Vector2i]) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 
+	# GESER PETA (BOLEH KAPAN SAJA, TERMASUK GILIRAN MUSUH)
+
+	if event is InputEventMouseMotion:
+
+		if press_active:
+			if event.position.distance_to(press_position) > DRAG_THRESHOLD:
+				is_dragging = true
+
+			if is_dragging:
+				position = clamp_pan(position + event.relative)
+				queue_redraw()
+
+		return
+
+	# TAP DIPROSES SAAT DILEPAS, HANYA JIKA TIDAK MENGGESER
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+
+		if event.pressed:
+			press_active = true
+			is_dragging = false
+			press_position = event.position
+			return
+
+		var is_tap: bool = press_active and not is_dragging
+		press_active = false
+
+		if is_tap and current_turn_phase == PHASE_PLAYER and cmd_state != CmdState.MOVING:
+			handle_tap(to_local(event.position))
+
+		return
+
 	if cmd_state == CmdState.MOVING:
 		return
 
@@ -1193,16 +1273,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if direction != Vector2i.ZERO:
 
 			update_keyboard_destination(direction)
-
-	# MOUSE INPUT
-
-	elif event is InputEventMouseButton:
-
-		if (
-			event.button_index == MOUSE_BUTTON_LEFT
-			and event.pressed):
-
-			handle_tap(to_local(event.position))
 
 	# CATATAN: SENTUHAN LAYAR SUDAH OTOMATIS DIUBAH GODOT MENJADI KLIK MOUSE
 	# (PENGATURAN "EMULATE MOUSE FROM TOUCH"). MEMPROSES InputEventScreenTouch
@@ -1328,6 +1398,16 @@ func draw_grid() -> void:
 
 			if BLOCKED_TILES.has(tile):
 				draw_rock(tile_rect.position)
+
+			if WATER_TILES.has(tile):
+				draw_rect(tile_rect.grow(-1.0), Color(0.12, 0.28, 0.45))
+
+				for offset_y in [22.0, 42.0]:
+					draw_line(
+						tile_rect.position + Vector2(14, offset_y),
+						tile_rect.position + Vector2(44, offset_y),
+						Color(0.45, 0.70, 0.90, 0.7),
+						2.0)
 
 
 func draw_rock(tile_position: Vector2) -> void:
@@ -1684,61 +1764,67 @@ func play_samples(samples: PackedFloat32Array, peak: float) -> void:
 	play_pcm(data)
 
 
-# SAYATAN "SCROT": DESIS BILAH + CIPRATAN BASAH BERGERIGI
+# SAYATAN: "SHK" PENDEK + HANTAMAN DAGING + BASAH (NOISE DIKURANGI)
 
 func play_slash_sfx() -> void:
 
 	var samples: PackedFloat32Array = PackedFloat32Array()
-	samples.resize(int(SFX_RATE * 0.32))
-	var last_noise: float = 0.0
+	samples.resize(int(SFX_RATE * 0.22))
+	var bright: float = 0.0
+	var dull: float = 0.0
 	var wet: float = 0.0
-	var grain: float = 1.0
+	var phase: float = 0.0
 
 	for i in range(samples.size()):
 		var t: float = float(i) / SFX_RATE
 		var noise: float = randf_range(-1.0, 1.0)
-		var value: float = 0.0
 
-		# 1. "SRET": NOISE TAJAM (FREKUENSI TINGGI)
+		bright += (noise - bright) * 0.5
+		dull += (noise - dull) * 0.15
+		wet += (noise - wet) * 0.08
+		phase += TAU * lerpf(260.0, 60.0, minf(t / 0.12, 1.0)) / SFX_RATE
 
-		if t < 0.09:
-			value += (noise - last_noise) * 0.55 * sin(PI * t / 0.09)
+		var value: float = sin(phase) * 0.8 * exp(-t * 22.0)
 
-		last_noise = noise
+		if t < 0.05:
+			value += (bright - dull) * 0.6 * sin(PI * t / 0.05)
 
-		# 2. "CROT": NOISE MAKIN TUMPUL, PUTUS-PUTUS SEPERTI CIPRATAN
+		if t >= 0.025:
+			var wobble: float = 0.6 + 0.4 * sin(TAU * 38.0 * t)
+			value += wet * 1.8 * wobble * exp(-(t - 0.025) * 20.0)
 
-		if t >= 0.05:
-			var u: float = t - 0.05
+		samples[i] = value * minf((0.22 - t) / 0.02, 1.0)
 
-			if i % 180 == 0:
-				grain = randf_range(0.15, 1.0)
-
-			wet += (noise - wet) * lerpf(0.45, 0.07, minf(u / 0.2, 1.0))
-			value += wet * 2.2 * grain * exp(-u * 13.0)
-			value += sin(TAU * 110.0 * u) * 0.3 * exp(-u * 30.0)
-
-		samples[i] = clampf(value, -0.8, 0.8)
-
-	play_samples(samples, 0.95)
+	play_samples(samples, 0.9)
 
 
-# LANGKAH KAKI (MUSUH LEBIH BERAT)
+# LANGKAH SEPATU LEMBUT: TUMIT LALU UJUNG KAKI
 
 func play_step_sfx(heavy: bool) -> void:
 
 	var samples: PackedFloat32Array = PackedFloat32Array()
-	samples.resize(int(SFX_RATE * 0.09))
-	var soft: float = 0.0
-	var smoothing: float = 0.1 if heavy else 0.22
-	var pitch: float = 75.0 if heavy else 120.0
+	samples.resize(int(SFX_RATE * 0.13))
+	var first: float = 0.0
+	var second: float = 0.0
+	var smoothing: float = 0.09 if heavy else 0.15
 
 	for i in range(samples.size()):
 		var t: float = float(i) / SFX_RATE
-		soft += (randf_range(-1.0, 1.0) - soft) * smoothing
-		samples[i] = (soft * 1.5 + sin(TAU * pitch * t) * 0.5) * exp(-t * 45.0)
 
-	play_samples(samples, 0.5)
+		# DUA KALI DISARING = BUNYI TUMPUL, TANPA DESIS
+
+		first += (randf_range(-1.0, 1.0) - first) * smoothing
+		second += (first - second) * smoothing
+
+		var envelope: float = minf(t / 0.008, 1.0) * exp(-t * 60.0)
+
+		if t >= 0.045:
+			var u: float = t - 0.045
+			envelope += 0.55 * minf(u / 0.008, 1.0) * exp(-u * 70.0)
+
+		samples[i] = second * envelope
+
+	play_samples(samples, 0.4 if heavy else 0.32)
 
 
 # MELODI PENDEK: TIAP NADA = Vector2(frekuensi, lama detik)
@@ -1926,6 +2012,7 @@ func build_hud_state() -> Dictionary:
 		or cmd_state == CmdState.CONFIRM_END_TURN)
 
 	return {
+		"map_name": tr(MAP_NAME),
 		"turn_text": "TURN %d - %s" % [current_turn_number, current_turn_phase],
 		"commands_visible": is_player_phase,
 
