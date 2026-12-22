@@ -50,6 +50,9 @@ const GRID_HEIGHT = 12
 const MAP_NAME: String = "Hollow Stone Pass"
 const DRAG_THRESHOLD: float = 14.0 # geser lebih dari ini = pan, bukan tap
 const PAN_MARGIN: Vector2 = Vector2(270, 130) # ruang agar tepi peta bisa keluar dari bawah HUD
+const ZOOM_MIN: float = 0.7
+const ZOOM_MAX: float = 1.6
+const ZOOM_WHEEL_STEP: float = 1.1
 const GRID_ORIGIN = Vector2.ZERO # posisi layar diatur lewat "position" (pan)
 const COLOR_BACKGROUND: Color = Color(0.07, 0.08, 0.11)
 
@@ -81,6 +84,7 @@ const WATER_TILES = [
 # HUD (TOMBOL & PANEL ADA DI combat_hud.gd)
 
 const CombatHud = preload("res://scripts/main/combat_hud.gd")
+const Sfx = preload("res://scripts/main/sfx.gd")
 
 
 # ==================================================
@@ -99,6 +103,11 @@ var enemy_grid_position: Vector2i = Vector2i(11, 4)
 var press_active: bool = false
 var press_position: Vector2 = Vector2.ZERO
 var is_dragging: bool = false
+
+# ZOOM DUA JARI
+
+var touches: Dictionary = {} # index jari -> posisi layar
+var pinch_used: bool = false # true = sentuhan ini bukan tap / pan satu jari
 
 # MUSUH PERTAMA (SEMENTARA, AKAN DIPINDAH KE DATA DI FASE C)
 
@@ -159,6 +168,7 @@ var result_layer: CanvasLayer = null
 # HUD
 
 var hud: CombatHud = null
+var sfx: Sfx = null
 
 # ==================================================
 # 3. INISIALISASI
@@ -178,6 +188,9 @@ func _ready() -> void:
 		old_ui.visible = false
 
 	# HUD BARU (NODE CONTROL, DIBANGUN LEWAT KODE)
+
+	sfx = Sfx.new()
+	add_child(sfx)
 
 	hud = CombatHud.new()
 	add_child(hud)
@@ -208,7 +221,7 @@ func _process(_delta: float) -> void:
 func clamp_pan(target: Vector2) -> Vector2:
 
 	var view: Vector2 = get_viewport_rect().size
-	var map_size: Vector2 = Vector2(GRID_WIDTH, GRID_HEIGHT) * TILE_SIZE
+	var map_size: Vector2 = Vector2(GRID_WIDTH, GRID_HEIGHT) * TILE_SIZE * scale.x
 	var result: Vector2 = target
 
 	for axis in range(2):
@@ -225,13 +238,55 @@ func clamp_pan(target: Vector2) -> Vector2:
 
 func focus_on(world_position: Vector2) -> void:
 
-	position = clamp_pan(get_viewport_rect().size * 0.5 - world_position)
+	position = clamp_pan(get_viewport_rect().size * 0.5 - world_position * scale.x)
 	queue_redraw()
 
 
 func focus_on_player() -> void:
 
 	focus_on(player_pixel_position)
+
+
+# ZOOM: TITIK PETA DI BAWAH KURSOR / TENGAH JARI TETAP DI TEMPATNYA
+
+func zoom_at(screen_point: Vector2, new_zoom: float) -> void:
+
+	var zoom: float = clampf(new_zoom, ZOOM_MIN, ZOOM_MAX)
+	var map_point: Vector2 = (screen_point - position) / scale.x
+
+	scale = Vector2(zoom, zoom)
+	position = clamp_pan(screen_point - map_point * zoom)
+	queue_redraw()
+
+
+func handle_pinch(event: InputEventScreenDrag) -> void:
+
+	if not touches.has(event.index):
+		return
+
+	if touches.size() != 2:
+		touches[event.index] = event.position
+		return
+
+	var keys: Array = touches.keys()
+	var old_a: Vector2 = touches[keys[0]]
+	var old_b: Vector2 = touches[keys[1]]
+
+	touches[event.index] = event.position
+
+	var new_a: Vector2 = touches[keys[0]]
+	var new_b: Vector2 = touches[keys[1]]
+	var old_distance: float = old_a.distance_to(old_b)
+
+	if old_distance < 1.0:
+		return
+
+	var old_middle: Vector2 = (old_a + old_b) * 0.5
+	var new_middle: Vector2 = (new_a + new_b) * 0.5
+
+	zoom_at(old_middle, scale.x * new_a.distance_to(new_b) / old_distance)
+	position = clamp_pan(position + new_middle - old_middle)
+	queue_redraw()
 
 
 func get_player_movement_max() -> int:
@@ -365,7 +420,7 @@ func enemy_take_turn() -> String:
 			for i in range(steps):
 
 				enemy_grid_position = path[i]
-				play_step_sfx(true)
+				sfx.play("step_heavy")
 				focus_on(grid_to_pixel(enemy_grid_position))
 
 				print("ENEMY MOVES TO: ", enemy_grid_position)
@@ -396,6 +451,9 @@ func enemy_take_turn() -> String:
 		print("ATK BONUS: ", attack_bonus)
 		print("TOTAL: ", attack_total)
 		print("PLAYER AC: ", player_ac)
+
+		# MUSUH (GOBLIN) SELALU JARAK DEKAT
+		sfx.play_attack("", attack_total >= player_ac)
 
 		if attack_total >= player_ac:
 
@@ -509,12 +567,12 @@ func show_result_screen(result: String) -> void:
 	box.add_child(subtitle)
 
 	if result == PHASE_VICTORY:
-		play_victory_sfx()
+		sfx.play("victory")
 		title.text = "VICTORY!"
 		title.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
 		subtitle.text = "The %s has been defeated." % str(enemy_data["name"])
 	else:
-		play_defeat_sfx()
+		sfx.play("defeat")
 		title.text = "DEFEAT"
 		title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
 		subtitle.text = "Your legend ends here... for now."
@@ -662,6 +720,8 @@ func attack_enemy() -> void:
 	print("ATK BONUS: ", player_attack)
 	print("TOTAL: ", attack_total)
 	print("TARGET AC: ", target_ac)
+
+	sfx.play_attack(GameManager.selected_class, attack_total >= target_ac)
 
 	if attack_total >= target_ac:
 		var damage: int = maxi(
@@ -1154,7 +1214,7 @@ func execute_movement(path: Array[Vector2i]) -> void:
 			MOVE_DURATION)
 
 		await tween.finished
-		play_step_sfx(false)
+		sfx.play("step_light")
 		player_grid_position = next_tile
 		queue_redraw()
 
@@ -1177,9 +1237,40 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	# GESER PETA (BOLEH KAPAN SAJA, TERMASUK GILIRAN MUSUH)
 
+	if event is InputEventScreenTouch:
+
+		if event.pressed:
+			if event.index == 0:
+				touches.clear()
+
+			touches[event.index] = event.position
+
+			if touches.size() > 1:
+				pinch_used = true
+		else:
+			touches.erase(event.index)
+
+		return
+
+	if event is InputEventScreenDrag:
+		handle_pinch(event)
+		return
+
+	# SCROLL MOUSE = ZOOM (PC)
+
+	if event is InputEventMouseButton and event.pressed:
+
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_at(event.position, scale.x * ZOOM_WHEEL_STEP)
+			return
+
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_at(event.position, scale.x / ZOOM_WHEEL_STEP)
+			return
+
 	if event is InputEventMouseMotion:
 
-		if press_active:
+		if press_active and not pinch_used:
 			if event.position.distance_to(press_position) > DRAG_THRESHOLD:
 				is_dragging = true
 
@@ -1196,10 +1287,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			press_active = true
 			is_dragging = false
+			pinch_used = false
 			press_position = event.position
 			return
 
-		var is_tap: bool = press_active and not is_dragging
+		var is_tap: bool = press_active and not is_dragging and not pinch_used
 		press_active = false
 
 		if is_tap and current_turn_phase == PHASE_PLAYER and cmd_state != CmdState.MOVING:
@@ -1274,9 +1366,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			update_keyboard_destination(direction)
 
-	# CATATAN: SENTUHAN LAYAR SUDAH OTOMATIS DIUBAH GODOT MENJADI KLIK MOUSE
-	# (PENGATURAN "EMULATE MOUSE FROM TOUCH"). MEMPROSES InputEventScreenTouch
-	# JUGA AKAN MEMANGGIL handle_tap() DUA KALI PER SENTUHAN DI HP.
+	# CATATAN: TAP TETAP LEWAT KLIK MOUSE TIRUAN ("EMULATE MOUSE FROM TOUCH").
+	# InputEventScreenTouch HANYA DIPAKAI UNTUK PINCH, JANGAN PANGGIL handle_tap() DARI SANA.
 
 
 func handle_tap(tap_pos: Vector2) -> void:
@@ -1354,7 +1445,7 @@ func handle_tap(tap_pos: Vector2) -> void:
 
 func _draw() -> void:
 
-	draw_rect(Rect2(-position, get_viewport_rect().size), COLOR_BACKGROUND)
+	draw_rect(Rect2(-position / scale.x, get_viewport_rect().size / scale.x), COLOR_BACKGROUND)
 	draw_grid()
 	draw_highlights()
 	draw_move_preview()
@@ -1711,160 +1802,10 @@ func draw_attack_target_ring() -> void:
 			Color.RED,
 			3.0)
 
-# SFX PLACEHOLDER (NADA DIBUAT LEWAT KODE)
-
-const SFX_RATE: int = 22050
-
-func play_sfx(start_hz: float, end_hz: float, duration: float) -> void:
-
-	var count: int = int(SFX_RATE * duration)
-	var data: PackedByteArray = PackedByteArray()
-	data.resize(count * 2)
-	var phase: float = 0.0
-
-	for i in range(count):
-		var progress: float = float(i) / count
-		phase += TAU * lerpf(start_hz, end_hz, progress) / SFX_RATE
-		var sample: float = sin(phase) * (1.0 - progress) * 0.5
-		data.encode_s16(i * 2, int(sample * 32767.0))
-
-	play_pcm(data)
-
-
-# UBAH DATA 16-BIT JADI SUARA LALU MAINKAN
-
-func play_pcm(data: PackedByteArray) -> void:
-
-	var stream: AudioStreamWAV = AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = SFX_RATE
-	stream.data = data
-
-	var sfx_player: AudioStreamPlayer = AudioStreamPlayer.new()
-	sfx_player.stream = stream
-	add_child(sfx_player)
-	sfx_player.finished.connect(sfx_player.queue_free)
-	sfx_player.play()
-
-# SAMPEL -1..1 -> DISAMAKAN KERASNYA KE "peak" LALU DIMAINKAN
-
-func play_samples(samples: PackedFloat32Array, peak: float) -> void:
-
-	var loudest: float = 0.001
-
-	for value in samples:
-		loudest = maxf(loudest, absf(value))
-
-	var data: PackedByteArray = PackedByteArray()
-	data.resize(samples.size() * 2)
-
-	for i in range(samples.size()):
-		data.encode_s16(i * 2, int(samples[i] / loudest * peak * 32767.0))
-
-	play_pcm(data)
-
-
-# SAYATAN: "SHK" PENDEK + HANTAMAN DAGING + BASAH (NOISE DIKURANGI)
-
-func play_slash_sfx() -> void:
-
-	var samples: PackedFloat32Array = PackedFloat32Array()
-	samples.resize(int(SFX_RATE * 0.22))
-	var bright: float = 0.0
-	var dull: float = 0.0
-	var wet: float = 0.0
-	var phase: float = 0.0
-
-	for i in range(samples.size()):
-		var t: float = float(i) / SFX_RATE
-		var noise: float = randf_range(-1.0, 1.0)
-
-		bright += (noise - bright) * 0.5
-		dull += (noise - dull) * 0.15
-		wet += (noise - wet) * 0.08
-		phase += TAU * lerpf(260.0, 60.0, minf(t / 0.12, 1.0)) / SFX_RATE
-
-		var value: float = sin(phase) * 0.8 * exp(-t * 22.0)
-
-		if t < 0.05:
-			value += (bright - dull) * 0.6 * sin(PI * t / 0.05)
-
-		if t >= 0.025:
-			var wobble: float = 0.6 + 0.4 * sin(TAU * 38.0 * t)
-			value += wet * 1.8 * wobble * exp(-(t - 0.025) * 20.0)
-
-		samples[i] = value * minf((0.22 - t) / 0.02, 1.0)
-
-	play_samples(samples, 0.9)
-
-
-# LANGKAH SEPATU LEMBUT: TUMIT LALU UJUNG KAKI
-
-func play_step_sfx(heavy: bool) -> void:
-
-	var samples: PackedFloat32Array = PackedFloat32Array()
-	samples.resize(int(SFX_RATE * 0.13))
-	var first: float = 0.0
-	var second: float = 0.0
-	var smoothing: float = 0.09 if heavy else 0.15
-
-	for i in range(samples.size()):
-		var t: float = float(i) / SFX_RATE
-
-		# DUA KALI DISARING = BUNYI TUMPUL, TANPA DESIS
-
-		first += (randf_range(-1.0, 1.0) - first) * smoothing
-		second += (first - second) * smoothing
-
-		var envelope: float = minf(t / 0.008, 1.0) * exp(-t * 60.0)
-
-		if t >= 0.045:
-			var u: float = t - 0.045
-			envelope += 0.55 * minf(u / 0.008, 1.0) * exp(-u * 70.0)
-
-		samples[i] = second * envelope
-
-	play_samples(samples, 0.4 if heavy else 0.32)
-
-
-# MELODI PENDEK: TIAP NADA = Vector2(frekuensi, lama detik)
-
-func play_melody(notes: Array[Vector2]) -> void:
-
-	var samples: PackedFloat32Array = PackedFloat32Array()
-
-	for note in notes:
-		var count: int = int(SFX_RATE * note.y)
-
-		for i in range(count):
-			var t: float = float(i) / SFX_RATE
-			var angle: float = TAU * note.x * t
-			var wave: float = sin(angle) + sin(angle * 2.0) * 0.35 + sin(angle * 3.0) * 0.2
-			var envelope: float = minf(t / 0.01, 1.0) * (1.0 - float(i) / count)
-			samples.append(wave * envelope)
-
-	play_samples(samples, 0.7)
-
-
-func play_victory_sfx() -> void:
-
-	play_melody([
-		Vector2(523.25, 0.14), Vector2(659.25, 0.14),
-		Vector2(783.99, 0.14), Vector2(1046.5, 0.7)])
-
-
-func play_defeat_sfx() -> void:
-
-	play_melody([
-		Vector2(392.0, 0.3), Vector2(311.13, 0.3),
-		Vector2(261.63, 0.35), Vector2(196.0, 0.9)])
-
-
 # EFEK KENA (KILATAN DI ATAS TOKEN)
 
 func show_hit_effect(world_position: Vector2) -> void:
 
-	play_slash_sfx() # suara kena
 	var points: PackedVector2Array = PackedVector2Array()
 
 	for i in range(24):
@@ -1892,9 +1833,6 @@ func show_floating_text(
 		world_position: Vector2,
 		text: String,
 		color: Color) -> void:
-
-	if text == tr("MISS"):
-		play_sfx(600.0, 900.0, 0.12) # suara meleset
 
 	var label: Label = Label.new()
 
@@ -2055,6 +1993,15 @@ func build_hud_state() -> Dictionary:
 
 
 func _on_hud_command(command: String) -> void:
+
+	# CENTER BOLEH KAPAN SAJA: KE UNIT YANG SEDANG GILIRAN
+
+	if command == "center":
+		if current_turn_phase == PHASE_ENEMY:
+			focus_on(grid_to_pixel(enemy_grid_position))
+		else:
+			focus_on_player()
+		return
 
 	# PERINTAH DARI TOMBOL HUD HANYA SAAT GILIRAN PEMAIN & TOKEN TIDAK SEDANG JALAN
 

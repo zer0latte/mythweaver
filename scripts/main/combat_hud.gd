@@ -89,6 +89,11 @@ func build_ui() -> void:
 	var cards: VBoxContainer = make_area(root, 0.0, 1.0, MARGIN, -MARGIN, SIDE_W)
 	var commands: VBoxContainer = make_area(root, 1.0, 1.0, -SIDE_W - MARGIN, -MARGIN, SIDE_W)
 
+	# TOMBOL CENTER (KANAN ATAS)
+
+	var top_right: VBoxContainer = make_area(root, 1.0, 0.0, -120.0 - MARGIN, 24.0, 120.0)
+	top_right.add_child(make_button("CENTER", "center", Color(0.28, 0.28, 0.34), 64))
+
 	# 1. NAMA PETA & LABEL GILIRAN
 
 	map_label = make_label(22)
