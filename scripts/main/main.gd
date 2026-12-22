@@ -47,7 +47,9 @@ const HIT_EFFECT_DURATION: float = 0.45 # lama kilatan saat kena
 const TILE_SIZE = 64
 const GRID_WIDTH = 12
 const GRID_HEIGHT = 8
-const GRID_ORIGIN = Vector2(80, 80)
+const GRID_ORIGIN = Vector2(256, 104) # peta di tengah, di antara dua kolom HUD
+const BASE_SIZE: Vector2 = Vector2(1280, 720)
+const COLOR_BACKGROUND: Color = Color(0.07, 0.08, 0.11)
 
 # RINTANGAN SEMENTARA
 
@@ -161,6 +163,9 @@ func _ready() -> void:
 	print("MYTHWEAVER - COMBAT SCENE")
 	print("================================")
 
+	center_map()
+	get_viewport().size_changed.connect(center_map)
+
 	begin_player_turn("Your turn begins!")
 
 
@@ -174,6 +179,14 @@ func _process(_delta: float) -> void:
 # ==================================================
 # 4. ALUR GILIRAN (PEMAIN -> MUSUH -> PEMAIN)
 # ==================================================
+
+# GESER PETA AGAR TETAP DI TENGAH (ASPECT "EXPAND" DI LAYAR LEBAR)
+
+func center_map() -> void:
+
+	position = ((get_viewport_rect().size - BASE_SIZE) * 0.5).floor()
+	queue_redraw()
+
 
 func get_player_movement_max() -> int:
 	return maxi(
@@ -305,6 +318,7 @@ func enemy_take_turn() -> String:
 			for i in range(steps):
 
 				enemy_grid_position = path[i]
+				play_step_sfx(true)
 
 				print("ENEMY MOVES TO: ", enemy_grid_position)
 
@@ -447,10 +461,12 @@ func show_result_screen(result: String) -> void:
 	box.add_child(subtitle)
 
 	if result == PHASE_VICTORY:
+		play_victory_sfx()
 		title.text = "VICTORY!"
 		title.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
 		subtitle.text = "The %s has been defeated." % str(enemy_data["name"])
 	else:
+		play_defeat_sfx()
 		title.text = "DEFEAT"
 		title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
 		subtitle.text = "Your legend ends here... for now."
@@ -1090,6 +1106,7 @@ func execute_movement(path: Array[Vector2i]) -> void:
 			MOVE_DURATION)
 
 		await tween.finished
+		play_step_sfx(false)
 		player_grid_position = next_tile
 		queue_redraw()
 
@@ -1267,7 +1284,7 @@ func handle_tap(tap_pos: Vector2) -> void:
 
 func _draw() -> void:
 
-	draw_title()
+	draw_rect(Rect2(-position, get_viewport_rect().size), COLOR_BACKGROUND)
 	draw_grid()
 	draw_highlights()
 	draw_move_preview()
@@ -1276,29 +1293,6 @@ func _draw() -> void:
 	draw_selection_rings()
 	draw_attack_target_ring()
 	draw_token_hp_bars()
-
-
-func draw_title() -> void:
-
-	# TITLE
-
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(80, 40),
-		"MYTHWEAVER",
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		28,
-		Color.WHITE)
-
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(80, 65),
-		"WEAVE YOUR OWN LEGEND",
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		14,
-		Color.GOLD)
 
 
 func draw_grid() -> void:
@@ -1637,11 +1631,154 @@ func draw_attack_target_ring() -> void:
 			Color.RED,
 			3.0)
 
+# SFX PLACEHOLDER (NADA DIBUAT LEWAT KODE)
+
+const SFX_RATE: int = 22050
+
+func play_sfx(start_hz: float, end_hz: float, duration: float) -> void:
+
+	var count: int = int(SFX_RATE * duration)
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(count * 2)
+	var phase: float = 0.0
+
+	for i in range(count):
+		var progress: float = float(i) / count
+		phase += TAU * lerpf(start_hz, end_hz, progress) / SFX_RATE
+		var sample: float = sin(phase) * (1.0 - progress) * 0.5
+		data.encode_s16(i * 2, int(sample * 32767.0))
+
+	play_pcm(data)
+
+
+# UBAH DATA 16-BIT JADI SUARA LALU MAINKAN
+
+func play_pcm(data: PackedByteArray) -> void:
+
+	var stream: AudioStreamWAV = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SFX_RATE
+	stream.data = data
+
+	var sfx_player: AudioStreamPlayer = AudioStreamPlayer.new()
+	sfx_player.stream = stream
+	add_child(sfx_player)
+	sfx_player.finished.connect(sfx_player.queue_free)
+	sfx_player.play()
+
+# SAMPEL -1..1 -> DISAMAKAN KERASNYA KE "peak" LALU DIMAINKAN
+
+func play_samples(samples: PackedFloat32Array, peak: float) -> void:
+
+	var loudest: float = 0.001
+
+	for value in samples:
+		loudest = maxf(loudest, absf(value))
+
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(samples.size() * 2)
+
+	for i in range(samples.size()):
+		data.encode_s16(i * 2, int(samples[i] / loudest * peak * 32767.0))
+
+	play_pcm(data)
+
+
+# SAYATAN "SCROT": DESIS BILAH + CIPRATAN BASAH BERGERIGI
+
+func play_slash_sfx() -> void:
+
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(int(SFX_RATE * 0.32))
+	var last_noise: float = 0.0
+	var wet: float = 0.0
+	var grain: float = 1.0
+
+	for i in range(samples.size()):
+		var t: float = float(i) / SFX_RATE
+		var noise: float = randf_range(-1.0, 1.0)
+		var value: float = 0.0
+
+		# 1. "SRET": NOISE TAJAM (FREKUENSI TINGGI)
+
+		if t < 0.09:
+			value += (noise - last_noise) * 0.55 * sin(PI * t / 0.09)
+
+		last_noise = noise
+
+		# 2. "CROT": NOISE MAKIN TUMPUL, PUTUS-PUTUS SEPERTI CIPRATAN
+
+		if t >= 0.05:
+			var u: float = t - 0.05
+
+			if i % 180 == 0:
+				grain = randf_range(0.15, 1.0)
+
+			wet += (noise - wet) * lerpf(0.45, 0.07, minf(u / 0.2, 1.0))
+			value += wet * 2.2 * grain * exp(-u * 13.0)
+			value += sin(TAU * 110.0 * u) * 0.3 * exp(-u * 30.0)
+
+		samples[i] = clampf(value, -0.8, 0.8)
+
+	play_samples(samples, 0.95)
+
+
+# LANGKAH KAKI (MUSUH LEBIH BERAT)
+
+func play_step_sfx(heavy: bool) -> void:
+
+	var samples: PackedFloat32Array = PackedFloat32Array()
+	samples.resize(int(SFX_RATE * 0.09))
+	var soft: float = 0.0
+	var smoothing: float = 0.1 if heavy else 0.22
+	var pitch: float = 75.0 if heavy else 120.0
+
+	for i in range(samples.size()):
+		var t: float = float(i) / SFX_RATE
+		soft += (randf_range(-1.0, 1.0) - soft) * smoothing
+		samples[i] = (soft * 1.5 + sin(TAU * pitch * t) * 0.5) * exp(-t * 45.0)
+
+	play_samples(samples, 0.5)
+
+
+# MELODI PENDEK: TIAP NADA = Vector2(frekuensi, lama detik)
+
+func play_melody(notes: Array[Vector2]) -> void:
+
+	var samples: PackedFloat32Array = PackedFloat32Array()
+
+	for note in notes:
+		var count: int = int(SFX_RATE * note.y)
+
+		for i in range(count):
+			var t: float = float(i) / SFX_RATE
+			var angle: float = TAU * note.x * t
+			var wave: float = sin(angle) + sin(angle * 2.0) * 0.35 + sin(angle * 3.0) * 0.2
+			var envelope: float = minf(t / 0.01, 1.0) * (1.0 - float(i) / count)
+			samples.append(wave * envelope)
+
+	play_samples(samples, 0.7)
+
+
+func play_victory_sfx() -> void:
+
+	play_melody([
+		Vector2(523.25, 0.14), Vector2(659.25, 0.14),
+		Vector2(783.99, 0.14), Vector2(1046.5, 0.7)])
+
+
+func play_defeat_sfx() -> void:
+
+	play_melody([
+		Vector2(392.0, 0.3), Vector2(311.13, 0.3),
+		Vector2(261.63, 0.35), Vector2(196.0, 0.9)])
+
 
 # EFEK KENA (KILATAN DI ATAS TOKEN)
 
 func show_hit_effect(world_position: Vector2) -> void:
 
+	play_slash_sfx() # suara kena
 	var points: PackedVector2Array = PackedVector2Array()
 
 	for i in range(24):
@@ -1669,6 +1806,9 @@ func show_floating_text(
 		world_position: Vector2,
 		text: String,
 		color: Color) -> void:
+
+	if text == tr("MISS"):
+		play_sfx(600.0, 900.0, 0.12) # suara meleset
 
 	var label: Label = Label.new()
 

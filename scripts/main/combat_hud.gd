@@ -14,10 +14,10 @@ extends CanvasLayer
 
 signal command_pressed(command: String)
 
-const PANEL_X: float = 870.0
-const PANEL_Y: float = 14.0
-const PANEL_W: float = 310.0
-const PANEL_H: float = 692.0
+const SIDE_W: float = 232.0 # lebar kolom kiri/kanan
+const MARGIN: float = 16.0 # jarak dari tepi layar
+const TICKER_W: float = 600.0
+const BUTTON_H: float = 84.0 # target sentuh di HP
 
 const COLOR_PANEL: Color = Color(0.09, 0.10, 0.14, 0.96)
 const COLOR_BORDER: Color = Color(0.45, 0.45, 0.55)
@@ -81,24 +81,23 @@ func build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	# KOLOM KANAN (SEMUA PANEL DITUMPUK OTOMATIS)
+	# HUD v2: AREA DI TEPI LAYAR, PETA DI TENGAH TIDAK TERTUTUP
 
-	var column: VBoxContainer = VBoxContainer.new()
-	column.position = Vector2(PANEL_X, PANEL_Y)
-	column.size = Vector2(PANEL_W, PANEL_H)
-	column.add_theme_constant_override("separation", 6)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(column)
+	var top_left: VBoxContainer = make_area(root, 0.0, 0.0, MARGIN, MARGIN, SIDE_W)
+	var ticker: VBoxContainer = make_area(root, 0.5, 0.0, -TICKER_W * 0.5, 8.0, TICKER_W)
+	var cards: VBoxContainer = make_area(root, 0.0, 1.0, MARGIN, -MARGIN, SIDE_W)
+	var dock: VBoxContainer = make_area(root, 1.0, 0.0, -SIDE_W - MARGIN, MARGIN, SIDE_W)
+	var commands: VBoxContainer = make_area(root, 1.0, 1.0, -SIDE_W - MARGIN, -MARGIN, SIDE_W)
 
 	# 1. LABEL GILIRAN
 
 	turn_label = make_label(20, COLOR_YELLOW)
-	column.add_child(turn_label)
+	top_left.add_child(turn_label)
 
 	# 2. PANEL PEMAIN
 
 	player_panel = make_panel(COLOR_BORDER)
-	column.add_child(player_panel)
+	cards.add_child(player_panel)
 
 	var player_box: VBoxContainer = VBoxContainer.new()
 	player_box.add_theme_constant_override("separation", 3)
@@ -124,7 +123,7 @@ func build_ui() -> void:
 	# 3. PANEL KONTEKS (GERAK / SERANG)
 
 	context_panel = make_panel(COLOR_BORDER)
-	column.add_child(context_panel)
+	dock.add_child(context_panel)
 
 	var context_box: VBoxContainer = VBoxContainer.new()
 	context_box.add_theme_constant_override("separation", 3)
@@ -143,18 +142,18 @@ func build_ui() -> void:
 	context_buttons.add_theme_constant_override("separation", 8)
 	context_box.add_child(context_buttons)
 
-	confirm_button = make_button("CONFIRM", "confirm", Color(0.15, 0.50, 0.20), 46)
+	confirm_button = make_button("CONFIRM", "confirm", Color(0.15, 0.50, 0.20), BUTTON_H)
 	confirm_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	context_buttons.add_child(confirm_button)
 
-	cancel_button = make_button("CANCEL", "cancel", Color(0.55, 0.18, 0.18), 46)
+	cancel_button = make_button("CANCEL", "cancel", Color(0.55, 0.18, 0.18), BUTTON_H)
 	cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	context_buttons.add_child(cancel_button)
 
 	# 4. PANEL MUSUH
 
 	enemy_panel = make_panel(Color(0.75, 0.30, 0.25))
-	column.add_child(enemy_panel)
+	cards.add_child(enemy_panel)
 
 	var enemy_box: VBoxContainer = VBoxContainer.new()
 	enemy_box.add_theme_constant_override("separation", 3)
@@ -177,17 +176,10 @@ func build_ui() -> void:
 	enemy_stats = make_label(14, Color(0.85, 0.85, 0.9))
 	enemy_box.add_child(enemy_stats)
 
-	# PENDORONG (MENDORONG PERINTAH & PESAN KE BAWAH)
-
-	var spacer: Control = Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(spacer)
-
 	# 5. SUBMENU (ACTION / BONUS ACTION)
 
 	submenu_panel = make_panel(COLOR_YELLOW)
-	column.add_child(submenu_panel)
+	dock.add_child(submenu_panel)
 
 	var submenu_box: VBoxContainer = VBoxContainer.new()
 	submenu_box.add_theme_constant_override("separation", 4)
@@ -196,7 +188,7 @@ func build_ui() -> void:
 	submenu_title = make_label(15, COLOR_YELLOW)
 	submenu_box.add_child(submenu_title)
 
-	attack_button = make_button("ATTACK (weapon)", "ability_attack", Color(0.50, 0.20, 0.15), 44)
+	attack_button = make_button("ATTACK (weapon)", "ability_attack", Color(0.50, 0.20, 0.15), 72)
 	submenu_box.add_child(attack_button)
 
 	bonus_label = make_label(14, Color(0.7, 0.7, 0.75))
@@ -209,40 +201,72 @@ func build_ui() -> void:
 	command_grid.columns = 2
 	command_grid.add_theme_constant_override("h_separation", 6)
 	command_grid.add_theme_constant_override("v_separation", 6)
-	column.add_child(command_grid)
+	commands.add_child(command_grid)
 
-	move_button = make_button("MOVE", "move", Color(0.15, 0.35, 0.60), 46)
+	move_button = make_button("MOVE", "move", Color(0.15, 0.35, 0.60), BUTTON_H)
 	move_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_grid.add_child(move_button)
 
-	action_button = make_button("ACTION", "action", Color(0.50, 0.20, 0.15), 46)
+	action_button = make_button("ACTION", "action", Color(0.50, 0.20, 0.15), BUTTON_H)
 	action_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_grid.add_child(action_button)
 
-	bonus_button = make_button("BONUS ACTION", "bonus", Color(0.45, 0.30, 0.55), 46)
+	bonus_button = make_button("BONUS\nACTION", "bonus", Color(0.45, 0.30, 0.55), BUTTON_H)
 	bonus_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_grid.add_child(bonus_button)
 
-	end_turn_button = make_button("END TURN", "end_turn", Color(0.16, 0.36, 0.60), 46)
+	end_turn_button = make_button("END TURN", "end_turn", Color(0.16, 0.36, 0.60), BUTTON_H)
 	end_turn_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	command_grid.add_child(end_turn_button)
 
-	back_button = make_button("BACK", "back", Color(0.28, 0.28, 0.34), 38)
-	column.add_child(back_button)
+	back_button = make_button("BACK", "back", Color(0.28, 0.28, 0.34), 64)
+	commands.add_child(back_button)
 
 	# 7. KOTAK PESAN
 
 	var message_panel: PanelContainer = make_panel(COLOR_BORDER)
-	column.add_child(message_panel)
+	ticker.add_child(message_panel)
 
 	message_label = make_label(16)
 	message_label.custom_minimum_size = Vector2(0, 52)
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_panel.add_child(message_label)
 
 
 # ==================================================
 # PEMBANTU PEMBUATAN NODE
 # ==================================================
+
+func make_area(
+		root: Control,
+		anchor_x: float,
+		anchor_y: float,
+		x: float,
+		y: float,
+		width: float) -> VBoxContainer:
+
+	var box: VBoxContainer = VBoxContainer.new()
+
+	box.anchor_left = anchor_x
+	box.anchor_right = anchor_x
+	box.anchor_top = anchor_y
+	box.anchor_bottom = anchor_y
+	box.offset_left = x
+	box.offset_right = x + width
+	box.offset_top = y
+	box.offset_bottom = y
+
+	# AREA BAWAH TUMBUH KE ATAS
+
+	if anchor_y > 0.5:
+		box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+	box.add_theme_constant_override("separation", 8)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(box)
+
+	return box
+
 
 func make_panel(border: Color) -> PanelContainer:
 
