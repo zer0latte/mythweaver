@@ -22,11 +22,10 @@ var confirm_button: Button
 var class_buttons: Dictionary = {}
 var race_buttons: Dictionary = {}
 
-
 func _ready() -> void:
 	build_interface()
 	update_selection()
-
+	_enable_touch_scroll.call_deferred(self)
 
 func build_interface() -> void:
 	var background := ColorRect.new()
@@ -161,7 +160,6 @@ func build_interface() -> void:
 	confirm_button.pressed.connect(_on_confirm_pressed)
 	bottom_layout.add_child(confirm_button)
 
-
 func create_section_title(text_value: String) -> Label:
 	var label := Label.new()
 	label.text = text_value
@@ -170,14 +168,12 @@ func create_section_title(text_value: String) -> Label:
 	label.add_theme_color_override("font_color", Color(0.90, 0.78, 0.53))
 	return label
 
-
 func create_option_button(text_value: String) -> Button:
 	var button := Button.new()
 	button.text = text_value
 	button.custom_minimum_size = Vector2(160, 45)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return button
-
 
 func create_coming_soon_label(text_value: String) -> Label:
 	var label := Label.new()
@@ -188,7 +184,6 @@ func create_coming_soon_label(text_value: String) -> Label:
 	label.add_theme_color_override("font_color", Color(0.60, 0.60, 0.65))
 	return label
 
-
 func create_description_label() -> Label:
 	var label := Label.new()
 	label.custom_minimum_size = Vector2(0, 110)
@@ -197,16 +192,13 @@ func create_description_label() -> Label:
 	label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
 	return label
 
-
 func _on_class_selected(class_id: String) -> void:
 	selected_class_id = class_id
 	update_selection()
 
-
 func _on_race_selected(race_id: String) -> void:
 	selected_race_id = race_id
 	update_selection()
-
 
 func update_selection() -> void:
 	GameManager.select_class(selected_class_id)
@@ -272,13 +264,25 @@ func update_selection() -> void:
 			Color.WHITE if race_key == selected_race_id else Color(0.55, 0.55, 0.55)
 		)
 
-
 func _on_back_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
-
 
 func _on_confirm_pressed() -> void:
 	GameManager.select_class(selected_class_id)
 	GameManager.select_race(selected_race_id)
 	GameManager.start_new_adventure()
 	get_tree().change_scene_to_file("res://scenes/ui/prologue.tscn")
+
+func _enable_touch_scroll(node: Node) -> void:
+	if node is ScrollContainer:
+		node.scroll_deadzone = 16
+		_pass_touch_to_parent(node)
+		return
+	for child in node.get_children():
+		_enable_touch_scroll(child)
+
+func _pass_touch_to_parent(node: Node) -> void:
+	for child in node.get_children():
+		if child is Control and child.mouse_filter == Control.MOUSE_FILTER_STOP:
+			child.mouse_filter = Control.MOUSE_FILTER_PASS
+		_pass_touch_to_parent(child)
