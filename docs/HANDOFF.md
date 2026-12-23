@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v37 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v38 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,15 +13,13 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-Per 23 Des 2026, 18:29 WITA. HEAD diperiksa: 3ab3d48.
-SELESAI (user-confirmed): A0-A3, A4.1-A4.4b, SFX, U1, T-001b, T-002, T-003, T-003C, T-007, T-008, T-009, T-012.
-BELUM: A4.3c (ditunda), A5.1, A5.2, A5.4, T-011, U4-U5.
-DATA: race/class/ability_database.gd SUDAH ada; profil combat masih tertanam di game_manager.gd; enemy_database BELUM ada.
-TERBUKA: B1 (T-005); jembatan enemy_data di main.gd (T-014); tests/ jangan ikut APK (T-006); PNG cracks (T-010);
-repo masih PUBLIC.
+Per 23 Des 2026, 18:51 WITA.
+SELESAI (user-confirmed): A0-A3, A4.1-A4.4b, SFX, U1, T-001b, T-002, T-003, T-003C, T-007, T-008, T-009, T-012, T-013, T-014.
+BELUM: A4.3c (ditunda), A5.1, A5.2 (T-005), A5.4, T-011, U4-U5.
+DATA: enemy_database.gd ada (goblin_scout, skeleton_archer), belum dipakai combat.
+TERBUKA: hapus jembatan enemy_data (T-014b); B1, R1, R2 (T-005); tests/ jangan ikut APK (T-006); PNG cracks (T-010).
 KEPUTUSAN: batu menghalangi tembakan, air tidak; bonus jangkauan Elf dihapus; damage dice setelah Playtest 0.
-[USULAN PM] enemy database minimal sekarang (T-013); penyatuan database race/class setelah Playtest 0 (T-015).
-LOG: 26:55 + 15:00-18:29 (3j29m, dianggap tanpa jeda) = 30 jam 24 menit.
+LOG: 26:55 + 15:00-18:51 dikurangi 1 jam break (2j51m) = 29 jam 46 menit.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (7 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -64,12 +62,12 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| 1 | T-014 sesuaikan adapter tes + review T-008, lalu hapus jembatan | DEV-4 lalu DEV-1 | tes lolos tanpa enemy_data |
-| 1 paralel | T-013 enemy_database.gd (Goblin + 1 ranged) | DEV-3 | data terbaca, belum dipakai combat |
-| 2 | T-005 musuh ranged + targeting + giliran + B1 | DEV-1 (+DEV-3) | 2 musuh; batu menghalangi |
-| 2 paralel | T-011 Back di layar menu | DEV-2 | Back = kembali |
-| 3 | T-004 Second Wind + daftar aksi dari data | DEV-1 + DEV-2 | field disepakati dulu |
-| 4 | T-006 Credits, token, build (tanpa tests/) | DEV-5 (+DEV-2) | APK Playtest 0 |
+| 1 | T-014b hapus jembatan enemy_data | DEV-1 | tes Gagal: 0 |
+| 2 | T-005 Skeleton Archer + targeting + B1, R1, R2 | DEV-1 | 2 musuh; batu menghalangi kedua pihak |
+| 3 | T-016 tes B1 + 2 musuh, review T-005 | DEV-4 | tes lolos |
+| paralel | T-011 Back di layar menu | DEV-2 | Back = kembali |
+| 4 | T-004 Second Wind + daftar aksi dari data | DEV-1 + DEV-2 | field disepakati dulu |
+| 5 | T-006 Credits, token, build (tanpa tests/) | DEV-5 (+DEV-2) | APK Playtest 0 |
 | setelah P0 | T-015 satukan database race/class | DEV-3 + DES-1 | satu sumber angka |
 | kapan saja | T-010 ganti cracks Pngtree | DES-1 | lisensi jelas |
 
@@ -350,4 +348,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v37. NEXT: T-014 (DEV-4) + T-013 (DEV-3), lalu T-005.
+Handoff v38. NEXT: T-014b lalu T-005 (DEV-1); T-011 paralel.
