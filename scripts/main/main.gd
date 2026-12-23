@@ -121,19 +121,6 @@ var enemies: Array[Dictionary] = [
 		"movement": 3,
 		"grid_position": Vector2i(11, 4)}]
 
-# JEMBATAN KE MUSUH PERTAMA (DIPAKAI tests/run_tests.gd BAGIAN ADAPTER)
-# HAPUS SETELAH DEV-4 MENYESUAIKAN TES
-
-var enemy_data: Dictionary:
-	get:
-		return enemies[0]
-
-var enemy_grid_position: Vector2i:
-	get:
-		return enemies[0]["grid_position"]
-	set(value):
-		enemies[0]["grid_position"] = value
-
 # ALUR GILIRAN
 
 var current_turn_phase: String = PHASE_PLAYER
