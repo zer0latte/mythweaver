@@ -84,20 +84,27 @@ func teardown() -> void:
 
 # ==================================================
 # ADAPTER: SATU-SATUNYA TEMPAT YANG MENYENTUH DATA MUSUH.
-# Setelah T-008 (multi-unit), cukup bagian ini yang disesuaikan.
+# Sejak T-008 musuh ada di daftar m.enemies. index 0 = Goblin pertama.
 # ==================================================
 
-func enemy_pos() -> Vector2i:
-	return m.enemy_grid_position
+func enemy_pos(index: int = 0) -> Vector2i:
+	return m.enemies[index]["grid_position"]
 
-func set_enemy_pos(tile: Vector2i) -> void:
-	m.enemy_grid_position = tile
+func set_enemy_pos(tile: Vector2i, index: int = 0) -> void:
+	m.enemies[index]["grid_position"] = tile
 
-func enemy_hp() -> int:
-	return int(m.enemy_data["hp"])
+func enemy_hp(index: int = 0) -> int:
+	return int(m.enemies[index]["hp"])
 
-func set_enemy_stat(key: String, value: int) -> void:
-	m.enemy_data[key] = value
+func set_enemy_stat(key: String, value: int, index: int = 0) -> void:
+	m.enemies[index][key] = value
+
+# Musuh tambahan untuk tes: salinan Goblin pertama dengan nama lain
+func add_enemy(enemy_name: String, tile: Vector2i) -> void:
+	var enemy: Dictionary = m.enemies[0].duplicate(true)
+	enemy["name"] = enemy_name
+	enemy["grid_position"] = tile
+	m.enemies.append(enemy)
 
 
 # ==================================================
@@ -160,6 +167,7 @@ func test_02_awal_combat() -> void:
 	check(m.cmd_state == MOVE_SELECT, "pemain otomatis terpilih")
 	check(m.movement_remaining == 6, "gerak 6")
 	check(not m.player_attack_used, "serangan masih ada")
+	check(m.enemies.size() == 1, "combat mulai dengan 1 musuh")
 	check(enemy_hp() == 12, "Goblin HP 12")
 	reached_end = true
 
@@ -403,6 +411,64 @@ func test_19_tap_vs_geser() -> void:
 	button.pressed = false
 	m._unhandled_input(button)
 	check(m.selected_destination == Vector2i(5, 5), "klik biasa memilih tujuan")
+	reached_end = true
+
+
+# ---------- 2 MUSUH (T-008) ----------
+
+func test_20_dua_musuh_blokir_dan_pilih() -> void:
+	place(Vector2i(3, 5), Vector2i(10, 5))
+	add_enemy("Goblin B", Vector2i(10, 8))
+	check(not m.is_tile_walkable(enemy_pos(0)) and not m.is_tile_walkable(enemy_pos(1)), "kedua tile terblokir")
+	tap(m.player_grid_position) # batal pilih
+	tap(enemy_pos(1))
+	check(hud()["enemy_title"] == "ENEMY: Goblin B" and hud()["enemy_visible"], "kartu musuh kedua")
+	tap(enemy_pos(0))
+	check(hud()["enemy_title"] == "ENEMY: Goblin Scout" and hud()["enemy_visible"], "pindah kartu tanpa menutup")
+	reached_end = true
+
+
+func test_21_attack_pindah_target() -> void:
+	place(Vector2i(3, 5), Vector2i(10, 5))
+	add_enemy("Goblin B", Vector2i(4, 5))
+	m._on_hud_command("action")
+	m._on_hud_command("ability_attack")
+	check(m.cmd_state == CONFIRM_ATTACK, "masuk konfirmasi")
+	check(str(hud()["context_info"]).begins_with("Goblin B"), "target = musuh yang terjangkau")
+	reached_end = true
+
+
+func test_22_menang_setelah_semua_mati() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	add_enemy("Goblin B", Vector2i(2, 5))
+	for i in [0, 1]:
+		set_enemy_stat("ac", 1, i)
+		set_enemy_stat("hp", 1, i)
+	tap(enemy_pos(0))
+	m._on_hud_command("confirm")
+	check(m.current_turn_phase == "PLAYER", "1 musuh mati belum menang")
+	check(m.is_tile_walkable(enemy_pos(0)), "tile musuh mati bisa dilewati")
+	m.player_attack_used = false # anggap giliran baru
+	tap(enemy_pos(1))
+	m._on_hud_command("confirm")
+	check(m.current_turn_phase == "VICTORY", "semua mati = VICTORY")
+	await wait(2.0)
+	reached_end = true
+
+
+func test_23_semua_musuh_hidup_bergiliran() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	add_enemy("Goblin B", Vector2i(2, 5))
+	add_enemy("Goblin Mati", Vector2i(3, 4))
+	set_enemy_stat("hp", 0, 2)
+	for i in [0, 1, 2]:
+		set_enemy_stat("attack", 100, i)
+	gm.player_data["max_hp"] = 500
+	gm.player_data["hp"] = 500
+	m.end_player_turn()
+	await wait_until_idle()
+	check(gm.get_player_stat("hp") == 306, "2 serangan x 97, musuh mati tidak ikut")
+	check(str(hud()["message"]).count(" | ") == 1, "pesan dua musuh digabung")
 	reached_end = true
 
 
