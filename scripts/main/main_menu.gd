@@ -14,6 +14,8 @@ var exit_button: Button
 
 
 func _ready() -> void:
+	# DI MENU UTAMA, BACK ANDROID = KELUAR APLIKASI
+	get_tree().quit_on_go_back = true
 	build_menu()
 
 

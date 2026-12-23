@@ -23,6 +23,7 @@ var class_buttons: Dictionary = {}
 var race_buttons: Dictionary = {}
 
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
 	build_interface()
 	update_selection()
 	_enable_touch_scroll.call_deferred(self)
@@ -264,6 +265,11 @@ func update_selection() -> void:
 		race_buttons[race_key].modulate = (
 			Color.WHITE if race_key == selected_race_id else Color(0.55, 0.55, 0.55)
 		)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back_pressed.call_deferred()
+
 
 func _on_back_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")

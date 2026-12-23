@@ -7,6 +7,7 @@ var continue_button: Button
 
 
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
 	build_interface()
 
 
@@ -81,6 +82,15 @@ func build_interface() -> void:
 	continue_button.custom_minimum_size = Vector2(0, 48)
 	continue_button.pressed.connect(_on_continue_pressed)
 	main_container.add_child(continue_button)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back_pressed.call_deferred()
+
+
+func _on_back_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/ui/character_select.tscn")
 
 
 func _on_continue_pressed() -> void:
