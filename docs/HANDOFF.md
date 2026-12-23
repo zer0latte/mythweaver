@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v34 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v36 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,16 +13,17 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-Per 23 Des 2026, sesi mulai 15:00 WITA. Commit HEAD: 0f4b81c.
-SELESAI (user-confirmed): A0-A3, A4.1, A4.2a-e, A4.3a-b, A4.4a-b, SFX, U1.
-SELESAI: T-001b (APK/idsig tidak di-track; masih ada di riwayat); T-002 audit (laporan di docs/laporan/).
-SEBAGIAN: T-003A brief art dibuat DES-1, belum di-commit; gambar belum ada (T-003B). U2 Style Bible ada di repo.
-BELUM: A4.3c (ditunda), A5.1, A5.2, A5.4, U3-U5.
-PERLU DICEK USER: (1) repo bisa di-clone tanpa login, kemungkinan PUBLIC; (2) lisensi PNG cracks dari Pngtree.
-Bug terbuka: B1 line of sight, B2 range_bonus, B3 tap tile musuh, B4 tombol Back, B5 tap tile tak terjangkau.
-LOG: total s.d. 02:50 = 26 jam 55 menit. Sesi berjalan mulai 15:00 (belum dihitung).
+Per 23 Des 2026, 17:42 WITA. HEAD diperiksa: b2decc3.
+SELESAI (user-confirmed): A0-A3, A4.1, A4.2a-e, A4.3a-b, A4.4a-b, SFX, U1, T-001b, T-002, T-003 (ditutup 1 kandidat:
+A - Human Fighter, assets/art/references/master_style.png), T-007 (B3, B4 combat, B5), T-009 (B2).
+BELUM: A4.3c (ditunda), A5.1, A5.2, A5.4, U3 ledger/style lock, U4-U5.
+TERBUKA: B1 (masuk T-005); Back di layar menu (T-011); ledger master_style belum diisi; PNG cracks Pngtree belum
+jelas lisensinya; repo masih bisa di-clone tanpa login (PUBLIC) - keputusan user.
+KEPUTUSAN 23 Des: batu menghalangi tembakan, air tidak; bonus jangkauan Elf dihapus (bonus Elf diatur di database
+race); damage dice setelah Playtest 0.
+LOG: 26:55 + 15:00-17:42 (2j42m) = 29 jam 37 menit.
 
-## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (7 Claude + 3 ChatGPT)
+## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (7 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
 |---|---|---|---|---|---|
 | PM | Claude | Manajer: handoff, tiket, prioritas, log jam | docs/HANDOFF.md | inti | DES-1 |
@@ -32,12 +33,15 @@ LOG: total s.d. 02:50 = 26 jam 55 menit. Sesi berjalan mulai 15:00 (belum dihitu
 | DEV-4 | Claude | QA & review | tests/ | inti | DEV-5 |
 | DEV-5 | Claude | Audio teknis & build | sfx.gd, export_presets.cfg | per tiket | DEV-3 |
 | DES-1 | Claude | Game design & UI/UX | docs spesifikasi & Style Bible, addons/mythweaver_ui/ | inti | PM |
-| GPT-1 | ChatGPT | Art | assets/art/, docs/ASSET_LEDGER.md | saat butuh gambar | DES-1 (brief saja) |
-| GPT-2 | ChatGPT | Narasi | docs/narasi/ | belum (menjelang Playtest 1) | DES-1 |
-| GPT-3 | ChatGPT | Cadangan dev, lalu brief musik & audio | sesuai tiket; docs/audio/ | cadangan | - |
+| GPT-1 | ChatGPT | Art karakter & musuh, pemegang ledger | assets/art/characters/, enemies/, references/, ASSET_LEDGER.md | aktif | GPT-3 |
+| GPT-2 | ChatGPT | Narasi | docs/narasi/ | belum | DES-1 |
+| GPT-3 | ChatGPT | Art lingkungan & battle map | assets/art/environments/ | mulai U4 | GPT-4 |
+| GPT-4 | ChatGPT | Item, props, dekorasi UI | assets/art/items/, ui/ | per tiket | GPT-1 |
+| GPT-5 | ChatGPT | Musik & SFX (brief, aset) | docs/audio/, assets/audio/ | belum | DES-1 (brief) |
 
 Kepemilikan file mengikuti PERAN. Bila satu akun kena limit: akun itu (atau user) isi laporan, push, lalu cadangan
 mengambil alih tiket yang sama. Jangan ada dua akun memegang file yang sama.
+GPT-3/4/5 mengirim entri ledger ke GPT-1. ChatGPT tidak dipakai di development (tidak ada cadangan dev GPT).
 
 ## 0C. ATURAN KOORDINASI (inti aktif: PM, DEV-1, DEV-4, DES-1)
 1. Sumber kebenaran: repo + handoff master terbaru. Yang belum di-push dianggap belum ada bagi akun lain.
@@ -58,16 +62,16 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 "cast integrasi" (PM gabungkan laporan ke handoff).
 
 ## 0E. ANTREAN TIKET
-| Urutan | Tiket | Akun | File | Selesai bila |
-|---|---|---|---|---|
-| 1 | T-007 B3, B4 (combat), B5 | DEV-1 | main.gd, project.godot | tap pojok tile musuh menyerang; Back tidak menutup game saat combat |
-| 1 paralel | T-009 B2 | DEV-3 | game_manager.gd | Fighter Elf jangkauan 1 (menunggu keputusan user) |
-| 2 | T-008 refactor multi-unit, tanpa ubah perilaku | DEV-1 | main.gd | combat 1 musuh berjalan persis seperti sebelumnya |
-| 3 | T-005 musuh ranged + targeting + giliran + B1 | DEV-1 (+DEV-3 data) | main.gd, data | 2 musuh; batu menghalangi tembakan |
-| 4 | T-004 Second Wind + daftar aksi dari data | DEV-1 + DEV-2 | main.gd, combat_hud.gd | sepakati nama field dulu |
-| 5 | T-006 Credits, token, build | DEV-5 (+DEV-2) | export, menu | APK Playtest 0 |
-| paralel | T-003B kandidat art; T-010 ganti/cek cracks | GPT-1, DES-1 | assets/art, ledger | lisensi tercatat |
-| nanti | T-011 Back di layar menu | DEV-2 | scene menu | Back = kembali |
+| Urutan | Tiket | Akun | Selesai bila |
+|---|---|---|---|
+| 1 | T-012 checklist regresi combat di tests/ | DEV-4 | daftar tes + tes headless tersimpan |
+| 1 paralel | T-003C ledger + style lock | GPT-1 | baris master_style terisi |
+| 2 | T-008 refactor multi-unit, tanpa ubah perilaku | DEV-1 | lolos T-012 |
+| 2 paralel | T-011 Back di layar menu | DEV-2 | Back = kembali |
+| 3 | T-005 musuh ranged + targeting + giliran + B1 | DEV-1 (+DEV-3) | 2 musuh; batu menghalangi |
+| 4 | T-004 Second Wind + daftar aksi dari data | DEV-1 + DEV-2 | field disepakati dulu |
+| 5 | T-006 Credits, token, build | DEV-5 (+DEV-2) | APK Playtest 0 |
+| kapan saja | T-010 ganti cracks Pngtree | DES-1 | aset buatan sendiri / lisensi tercatat |
 
 ## 1. PROJECT
 - Game tactical RPG 2D, D&D-INSPIRED (bukan menyalin seluruh isi D&D WoTC), mencakup mekanisme inti:
@@ -346,4 +350,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v34. NEXT: cek visibilitas repo, lalu T-007 dan T-009.
+Handoff v36. NEXT: T-012 (DEV-4) + T-003C (GPT-1), lalu T-008.
