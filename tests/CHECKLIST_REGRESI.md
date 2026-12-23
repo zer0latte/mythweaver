@@ -25,7 +25,12 @@ Tanggal: ____  Commit: ____  Perangkat: ____
 ## Catatan / temuan
 -
 
+## Dua musuh dan line of sight (T-005)
+- [ ] Goblin dan Skeleton Archer tampil; Archer menembak dengan suara panah
+- [ ] Musuh di balik batu tidak disorot merah, tap = "No line of sight!"
+- [ ] Ranger bisa menembak menyeberangi air
+- [ ] Bunuh satu musuh: kartu dan ring hilang, belum VICTORY
+- [ ] HP: tidak ada jeda mengganggu di giliran Archer; pesan dua musuh terbaca utuh
+
 ## Belum dicakup (tambahkan setelah tiketnya selesai)
-- T-005: batu menghalangi tembakan (air tidak), 2 musuh, targeting, urutan giliran
 - T-004: Second Wind dan daftar aksi
-- T-011: Back di layar menu

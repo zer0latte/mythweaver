@@ -1,7 +1,7 @@
 extends SceneTree
 
 # TES REGRESI COMBAT (T-012). Cara menjalankan: tests/README.md
-# Mengunci perilaku saat ini. Kode produksi tidak diubah.
+# Mengunci perilaku saat ini.
 
 const MAIN_SCENE: String = "res://scenes/main/main.tscn"
 const TIME_SCALE: float = 10.0 # percepat jeda giliran musuh
@@ -50,8 +50,6 @@ func run() -> void:
 		await teardown()
 		print("[%s] %s" % ["LOLOS" if failures.size() == before else "GAGAL", test_name])
 
-	note_known_behaviour()
-
 	print("\n==== HASIL ====")
 	print("Tes: %d | Pemeriksaan: %d | Gagal: %d" % [names.size(), checks, failures.size()])
 	for failure in failures:
@@ -72,6 +70,7 @@ func setup(class_id: String = "Fighter", race_id: String = "Human") -> void:
 	m = load(MAIN_SCENE).instantiate()
 	root.add_child(m)
 	current_scene = m
+	keep_only_goblin()
 	await process_frame
 
 
@@ -98,6 +97,20 @@ func enemy_hp(index: int = 0) -> int:
 
 func set_enemy_stat(key: String, value: int, index: int = 0) -> void:
 	m.enemies[index][key] = value
+
+# Tes perilaku dasar memakai Goblin saja supaya hasilnya pasti
+func keep_only_goblin() -> void:
+	m.enemies.resize(1)
+
+# Scene combat asli, dengan semua musuh (dipakai tes T-005)
+func setup_full(class_id: String = "Fighter") -> void:
+	await teardown()
+	gm.reset_game()
+	gm.select_class(class_id)
+	m = load(MAIN_SCENE).instantiate()
+	root.add_child(m)
+	current_scene = m
+	await process_frame
 
 # Musuh tambahan untuk tes: salinan Goblin pertama dengan nama lain
 func add_enemy(enemy_name: String, tile: Vector2i) -> void:
@@ -162,12 +175,15 @@ func test_01_data_karakter() -> void:
 
 
 func test_02_awal_combat() -> void:
+	await setup_full()
 	check(m.current_turn_phase == "PLAYER", "fase awal PLAYER")
 	check(m.current_turn_number == 1, "turn 1")
 	check(m.cmd_state == MOVE_SELECT, "pemain otomatis terpilih")
 	check(m.movement_remaining == 6, "gerak 6")
 	check(not m.player_attack_used, "serangan masih ada")
-	check(m.enemies.size() == 1, "combat mulai dengan 1 musuh")
+	check(m.enemies.size() == 2, "combat mulai dengan 2 musuh")
+	check(m.enemies[1]["name"] == "Skeleton Archer" and enemy_pos(1) == Vector2i(15, 4), "Archer di (15,4)")
+	check(enemy_hp(1) == 13 and int(m.enemies[1]["attack_range"]) == 4, "Archer HP 13, range 4")
 	check(enemy_hp() == 12, "Goblin HP 12")
 	reached_end = true
 
@@ -369,6 +385,7 @@ func test_17_menang_dan_restart() -> void:
 	await process_frame
 	m = current_scene
 	check(m != null and m.current_turn_phase == "PLAYER" and enemy_hp() == 12, "RESTART mengulang combat")
+	check(m.enemies.size() == 2 and enemy_hp(1) == 13, "RESTART memunculkan 2 musuh lagi")
 	check(gm.get_player_stat("hp") == 26, "HP pulih")
 	reached_end = true
 
@@ -472,6 +489,91 @@ func test_23_semua_musuh_hidup_bergiliran() -> void:
 	reached_end = true
 
 
-# Perilaku yang memang akan diubah: dicatat, TIDAK dihitung gagal
-func note_known_behaviour() -> void:
-	print("\nCATATAN: B1 (tembak tembus batu) belum diuji di sini; akan ditambah setelah T-005.")
+# ---------- T-005: LINE OF SIGHT, ARCHER, R1, R2 ----------
+# Batu (5,2) berada di antara (4,2) dan (6,2)
+
+func test_24_aturan_line_of_sight() -> void:
+	check(m.BLOCKED_TILES.has(Vector2i(5, 2)), "prasyarat: batu di (5,2)")
+	check(not m.has_line_of_sight(Vector2i(4, 2), Vector2i(6, 2)), "batu menghalangi")
+	var water: Vector2i = m.WATER_TILES[0]
+	var sides: Array = [water + Vector2i(-1, 0), water + Vector2i(1, 0)]
+	if m.BLOCKED_TILES.has(sides[0]) or m.BLOCKED_TILES.has(sides[1]):
+		sides = [water + Vector2i(0, -1), water + Vector2i(0, 1)]
+	check(m.has_line_of_sight(sides[0], sides[1]), "air tidak menghalangi")
+	var asymmetric: int = 0
+	for ax in range(m.GRID_WIDTH):
+		for ay in range(m.GRID_HEIGHT):
+			var a: Vector2i = Vector2i(ax, ay)
+			for offset in [Vector2i(3, 1), Vector2i(4, 4), Vector2i(1, -3), Vector2i(4, -2)]:
+				var b: Vector2i = a + offset
+				if m.is_inside_grid(b) and m.has_line_of_sight(a, b) != m.has_line_of_sight(b, a):
+					asymmetric += 1
+	check(asymmetric == 0, "LoS sama dari dua arah (%d beda)" % asymmetric)
+	reached_end = true
+
+
+func test_25_b1_pemain_tidak_tembus_batu() -> void:
+	await setup_full("Ranger")
+	keep_only_goblin()
+	place(Vector2i(4, 2), Vector2i(6, 2))
+	check(not m.can_attack_enemy(m.enemies[0]), "tidak disorot merah")
+	tap(enemy_pos())
+	check(m.cmd_state == MOVE_SELECT and hud()["message"] == "No line of sight!", "pesan No line of sight")
+	m.attack_enemy()
+	check(not m.player_attack_used and enemy_hp() == 12, "attack_enemy juga menolak")
+	place(Vector2i(4, 5), Vector2i(6, 5))
+	tap(enemy_pos())
+	check(m.cmd_state == CONFIRM_ATTACK, "tanpa batu bisa menyerang")
+	reached_end = true
+
+
+func test_26_archer_tidak_menembak_tembus_batu() -> void:
+	await setup_full()
+	m.enemies.remove_at(0) # tinggal Archer
+	place(Vector2i(4, 2), Vector2i(6, 2))
+	set_enemy_stat("attack", 100)
+	check(not m.can_enemy_hit(m.enemies[0]), "Archer terhalang batu")
+	m.end_player_turn()
+	await wait_until_idle()
+	check(enemy_pos() != Vector2i(6, 2), "Archer pindah dulu")
+	check(gm.get_player_stat("hp") < 26, "lalu menembak")
+	check(m.has_line_of_sight(enemy_pos(), Vector2i(4, 2)), "dari tile yang punya LoS")
+	reached_end = true
+
+
+func test_27_archer_diam_bila_sudah_bisa_menembak() -> void:
+	await setup_full()
+	m.enemies.remove_at(0)
+	place(Vector2i(4, 7), Vector2i(8, 7))
+	set_enemy_stat("attack", 100)
+	m.end_player_turn()
+	await wait_until_idle()
+	check(enemy_pos() == Vector2i(8, 7), "tidak bergerak")
+	check(gm.get_player_stat("hp") < 26, "menembak dari jarak 4")
+	reached_end = true
+
+
+func test_28_r1_musuh_terpilih_mati() -> void:
+	await setup_full()
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("ac", 1)
+	set_enemy_stat("hp", 1)
+	tap(enemy_pos())
+	m._on_hud_command("confirm")
+	check(not hud()["enemy_visible"], "kartu dan ring tertutup")
+	check(hud()["enemy_title"] == "ENEMY: Skeleton Archer", "pilihan pindah ke musuh hidup")
+	check(m.current_turn_phase == "PLAYER", "belum VICTORY")
+	reached_end = true
+
+
+func test_29_r2_pesan_attack() -> void:
+	await setup_full()
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("hp", 0)
+	m.player_attack_used = true
+	m._on_hud_command("ability_attack")
+	check(hud()["message"] == "Attack action already used!", "serangan sudah dipakai")
+	m.player_attack_used = false
+	m._on_hud_command("ability_attack")
+	check(hud()["message"] == "Target is out of range!", "musuh hidup kejauhan")
+	reached_end = true

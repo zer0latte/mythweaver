@@ -26,7 +26,7 @@
 Sebelum mulai mengubah kode combat (harus `Gagal: 0`), lalu sesudahnya, sebelum commit.
 
 ## Kalau kode berubah
-Akses ke data musuh ada di bagian `ADAPTER` di `run_tests.gd` (daftar `m.enemies`). Tes juga memanggil beberapa fungsi `main.gd` langsung (mis. `handle_tap`, `end_player_turn`, `find_path`, `build_hud_state`), jadi kalau ada yang diganti nama, beri tahu DEV-4. Tes 02 mengharapkan 1 musuh di awal; T-005 akan mengubahnya.
+Akses ke data musuh ada di bagian `ADAPTER` di `run_tests.gd` (daftar `m.enemies`). Tes juga memanggil beberapa fungsi `main.gd` langsung (mis. `handle_tap`, `end_player_turn`, `find_path`, `build_hud_state`), jadi kalau ada yang diganti nama, beri tahu DEV-4. Kebanyakan tes dasar hanya memakai Goblin (`keep_only_goblin`); tes yang memakai `setup_full` dan tes 02 memakai musuh asli.
 
 ## Git
 Godot mungkin membuat `run_tests.gd.uid`. Ikut di-commit saja, seperti `.uid` lain di project.
