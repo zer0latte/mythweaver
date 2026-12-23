@@ -85,6 +85,9 @@ const WATER_TILES = [
 
 const CombatHud = preload("res://scripts/main/combat_hud.gd")
 const Sfx = preload("res://scripts/main/sfx.gd")
+const EnemyDatabase = preload("res://scripts/data/enemy_database.gd")
+
+const ARCHER_START: Vector2i = Vector2i(15, 4)
 
 
 # ==================================================
@@ -194,6 +197,12 @@ func _ready() -> void:
 
 	if old_ui != null:
 		old_ui.visible = false
+
+	# MUSUH KEDUA (SALINAN, KARENA ISI CONST DATABASE TIDAK BISA DIUBAH)
+
+	var archer: Dictionary = EnemyDatabase.ENEMY_DATABASE["skeleton_archer"].duplicate(true)
+	archer["grid_position"] = ARCHER_START
+	enemies.append(archer)
 
 	# HUD BARU (NODE CONTROL, DIBANGUN LEWAT KODE)
 
@@ -468,6 +477,142 @@ func get_distance_to_player(enemy: Dictionary) -> int:
 		absi(player_grid_position.x - tile.x),
 		absi(player_grid_position.y - tile.y))
 
+
+# LINE OF SIGHT: GARIS DARI TENGAH TILE KE TENGAH TILE.
+# - MENEMBUS BAGIAN DALAM TILE BATU = TERHALANG
+# - HANYA MENYENTUH SATU SUDUT BATU = TEMBUS
+# - LEWAT CELAH DIAGONAL DI ANTARA DUA BATU = TERHALANG
+# - AIR DAN UNIT TIDAK MENGHALANGI
+# KOORDINAT DIKALI 2 AGAR SEMUA HITUNGAN BILANGAN BULAT (TANPA PEMBULATAN)
+
+func has_line_of_sight(from: Vector2i, to: Vector2i) -> bool:
+
+	var a: Vector2i = from * 2 + Vector2i.ONE
+	var d: Vector2i = to * 2 + Vector2i.ONE - a
+
+	for rock in BLOCKED_TILES:
+
+		if line_crosses_tile(a, d, rock):
+			return false
+
+	if d.x == 0 or d.y == 0:
+		return true
+
+	# CELAH DIAGONAL: PERIKSA SETIAP TITIK SUDUT YANG TEPAT DILEWATI GARIS
+
+	for x in range(mini(from.x, to.x) + 1, maxi(from.x, to.x) + 1):
+		for y in range(mini(from.y, to.y) + 1, maxi(from.y, to.y) + 1):
+
+			if (x * 2 - a.x) * d.y != (y * 2 - a.y) * d.x:
+				continue
+
+			var side_a: Vector2i = Vector2i(x, y - 1)
+			var side_b: Vector2i = Vector2i(x - 1, y)
+
+			if (d.x > 0) != (d.y > 0):
+				side_a = Vector2i(x - 1, y - 1)
+				side_b = Vector2i(x, y)
+
+			if BLOCKED_TILES.has(side_a) and BLOCKED_TILES.has(side_b):
+				return false
+
+	return true
+
+
+func line_crosses_tile(a: Vector2i, d: Vector2i, tile: Vector2i) -> bool:
+
+	var low: Vector2i = tile * 2
+	var high: Vector2i = low + Vector2i(2, 2)
+	var b: Vector2i = a + d
+
+	if maxi(a.x, b.x) <= low.x or mini(a.x, b.x) >= high.x:
+		return false
+
+	if maxi(a.y, b.y) <= low.y or mini(a.y, b.y) >= high.y:
+		return false
+
+	# KE-4 SUDUT HARUS ADA DI DUA SISI GARIS
+
+	var has_left: bool = false
+	var has_right: bool = false
+
+	for corner in [low, high, Vector2i(low.x, high.y), Vector2i(high.x, low.y)]:
+
+		var side: int = d.x * (corner.y - a.y) - d.y * (corner.x - a.x)
+
+		if side > 0:
+			has_left = true
+		elif side < 0:
+			has_right = true
+
+	return has_left and has_right
+
+
+func can_enemy_hit(enemy: Dictionary) -> bool:
+
+	return (
+		get_distance_to_player(enemy) <= int(enemy.get("attack_range", 1))
+		and has_line_of_sight(enemy["grid_position"], player_grid_position))
+
+
+# JALUR KE TILE TEMBAK TERDEKAT. JIKA SAMA DEKAT, PILIH YANG LEBIH JAUH DARI PEMAIN
+
+func find_firing_path(enemy: Dictionary) -> Array[Vector2i]:
+
+	var best_path: Array[Vector2i] = []
+	var best_distance: int = 0
+	var attack_range: int = int(enemy.get("attack_range", 1))
+
+	for x in range(player_grid_position.x - attack_range, player_grid_position.x + attack_range + 1):
+		for y in range(player_grid_position.y - attack_range, player_grid_position.y + attack_range + 1):
+
+			var tile: Vector2i = Vector2i(x, y)
+
+			if tile == player_grid_position or not is_tile_walkable(tile):
+				continue
+
+			if not has_line_of_sight(tile, player_grid_position):
+				continue
+
+			var path: Array[Vector2i] = find_path(enemy["grid_position"], tile)
+
+			if path.is_empty():
+				continue
+
+			var distance: int = maxi(
+				absi(player_grid_position.x - x),
+				absi(player_grid_position.y - y))
+
+			if (best_path.is_empty()
+				or path.size() < best_path.size()
+				or (path.size() == best_path.size() and distance > best_distance)):
+				best_path = path
+				best_distance = distance
+
+	return best_path
+
+
+# PILIHAN YANG SUDAH MATI DIPINDAH KE MUSUH HIDUP (UTAMAKAN YANG TERJANGKAU)
+
+func select_living_enemy() -> void:
+
+	if int(get_selected_enemy()["hp"]) > 0:
+		return
+
+	var player_range: int = GameManager.get_player_stat("attack_range")
+
+	for i in range(enemies.size()):
+
+		if int(enemies[i]["hp"]) <= 0:
+			continue
+
+		if int(get_selected_enemy()["hp"]) <= 0:
+			selected_enemy_index = i
+
+		if get_distance_to_player(enemies[i]) <= player_range:
+			selected_enemy_index = i
+			return
+
 func enemy_take_turn(enemy: Dictionary) -> String:
 
 	var enemy_name: String = str(enemy["name"]).to_upper()
@@ -475,18 +620,31 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 	var enemy_speed: int = int(enemy.get("movement", 3))
 	var summary: String = ""
 
-	# 1. MOVE TOWARD PLAYER IF OUT OF RANGE
+	# MUSUH DENGAN JANGKAUAN > 1 = PEMANAH
 
-	if get_distance_to_player(enemy) > enemy_range:
+	var is_ranged: bool = enemy_range > 1
 
-		var path: Array[Vector2i] = find_path(
-			enemy["grid_position"],
-			player_grid_position)
+	# 1. MOVE UNTIL THE PLAYER IS IN RANGE AND VISIBLE
 
-		# LAST TILE IS THE PLAYER'S TILE, SO DROP IT
+	if not can_enemy_hit(enemy):
 
-		if not path.is_empty():
-			path.pop_back()
+		var path: Array[Vector2i] = []
+
+		if is_ranged:
+			path = find_firing_path(enemy)
+
+		# MUSUH JARAK DEKAT, ATAU PEMANAH TANPA TILE TEMBAK: DEKATI PEMAIN
+
+		if path.is_empty():
+
+			path = find_path(
+				enemy["grid_position"],
+				player_grid_position)
+
+			# LAST TILE IS THE PLAYER'S TILE, SO DROP IT
+
+			if not path.is_empty():
+				path.pop_back()
 
 		if path.is_empty():
 			summary = "%s CANNOT REACH YOU" % enemy_name
@@ -507,14 +665,14 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 
 				await get_tree().create_timer(ENEMY_STEP_DELAY).timeout
 
-				if get_distance_to_player(enemy) <= enemy_range:
+				if can_enemy_hit(enemy):
 					break
 
 			summary = "%s APPROACHES" % enemy_name
 
-	# 2. ATTACK IF IN RANGE
+	# 2. ATTACK IF IN RANGE AND VISIBLE
 
-	if get_distance_to_player(enemy) <= enemy_range:
+	if can_enemy_hit(enemy):
 
 		await get_tree().create_timer(0.4).timeout
 
@@ -530,8 +688,8 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 		print("TOTAL: ", attack_total)
 		print("PLAYER AC: ", player_ac)
 
-		# MUSUH (GOBLIN) SELALU JARAK DEKAT
-		sfx.play_attack("", attack_total >= player_ac)
+		# PEMANAH MEMAKAI SUARA PANAH (SAMA DENGAN RANGER)
+		sfx.play_attack("Ranger" if is_ranged else "", attack_total >= player_ac)
 
 		if attack_total >= player_ac:
 
@@ -711,20 +869,24 @@ func request_attack() -> void:
 	if cmd_state == CmdState.MOVING:
 		return
 
-	var enemy: Dictionary = get_selected_enemy()
-
-	if int(enemy["hp"]) <= 0:
-		combat_message = "%s is defeated!" % str(enemy["name"])
-		queue_redraw()
-		return
-
 	if player_attack_used:
 		combat_message = "Attack action already used!"
 		queue_redraw()
 		return
 
+	select_living_enemy()
+	var enemy: Dictionary = get_selected_enemy()
+
+	if int(enemy["hp"]) <= 0:
+		return
+
 	if get_distance_to_player(enemy) > GameManager.get_player_stat("attack_range"):
 		combat_message = "Target is out of range!"
+		queue_redraw()
+		return
+
+	if not has_line_of_sight(player_grid_position, enemy["grid_position"]):
+		combat_message = tr("No line of sight!")
 		queue_redraw()
 		return
 
@@ -795,6 +957,12 @@ func attack_enemy() -> void:
 		queue_redraw()
 		return
 
+	if not has_line_of_sight(player_grid_position, enemy["grid_position"]):
+		combat_message = tr("No line of sight!")
+		print("ATTACK FAILED: NO LINE OF SIGHT")
+		queue_redraw()
+		return
+
 	player_attack_used = true
 	var dice_roll: int = randi_range(1, 20)
 	var attack_total: int = dice_roll + player_attack
@@ -841,6 +1009,10 @@ func attack_enemy() -> void:
 
 			if get_living_enemy_count() == 0:
 				end_combat(PHASE_VICTORY)
+			else:
+				# TUTUP KARTU & RING MUSUH YANG BARU MATI
+				enemy_status_visible = false
+				select_living_enemy()
 
 	else:
 		show_floating_text(
@@ -1036,7 +1208,8 @@ func can_attack_enemy(enemy: Dictionary) -> bool:
 	return (
 		not player_attack_used
 		and int(enemy["hp"]) > 0
-		and get_distance_to_player(enemy) <= GameManager.get_player_stat("attack_range"))
+		and get_distance_to_player(enemy) <= GameManager.get_player_stat("attack_range")
+		and has_line_of_sight(player_grid_position, enemy["grid_position"]))
 
 
 func can_attack_any_enemy() -> bool:
@@ -1568,7 +1741,11 @@ func _draw() -> void:
 	draw_move_preview()
 	draw_player_token()
 	for enemy in enemies:
-		if is_enemy_on_map(enemy):
+		if not is_enemy_on_map(enemy):
+			continue
+		if int(enemy["attack_range"]) > 1:
+			draw_archer_token(enemy)
+		else:
 			draw_enemy_token(enemy)
 	draw_selection_rings()
 	draw_attack_target_ring()
@@ -1850,6 +2027,31 @@ func draw_enemy_token(enemy: Dictionary) -> void:
 		-1,
 		16,
 		Color(0.15, 0.08, 0.05))
+
+
+# PLACEHOLDER PEMANAH: TENGKORAK DENGAN BUSUR
+
+func draw_archer_token(enemy: Dictionary) -> void:
+
+	var center: Vector2 = grid_to_pixel(enemy["grid_position"])
+
+	draw_circle(center + Vector2(0, 5), 23, Color(0.05, 0.05, 0.05, 0.45))
+	draw_circle(center, 21, Color(0.82, 0.80, 0.70))
+
+	# MATA DAN GIGI
+	draw_circle(center + Vector2(-7, -4), 4, Color(0.08, 0.06, 0.06))
+	draw_circle(center + Vector2(7, -4), 4, Color(0.08, 0.06, 0.06))
+
+	for x in [-6, -2, 2, 6]:
+		draw_line(center + Vector2(x, 7), center + Vector2(x, 13), Color(0.2, 0.17, 0.12), 2.0)
+
+	# BUSUR DI SISI KIRI
+	draw_arc(center + Vector2(-12, 0), 16, PI * 0.6, PI * 1.4, 20, Color(0.55, 0.35, 0.15), 4.0)
+	draw_line(
+		center + Vector2(-12, 0) + Vector2.from_angle(PI * 0.6) * 16,
+		center + Vector2(-12, 0) + Vector2.from_angle(PI * 1.4) * 16,
+		Color(0.9, 0.9, 0.9),
+		1.0)
 
 
 # HP BAR DI BAWAH TOKEN
@@ -2182,6 +2384,8 @@ func _on_hud_command(command: String) -> void:
 			change_state(CmdState.MOVE_SELECT)
 
 			# TARGET TERPILIH TIDAK BISA DISERANG: PINDAH KE MUSUH LAIN YANG BISA
+
+			select_living_enemy()
 
 			if not can_attack_enemy(get_selected_enemy()):
 				for i in range(enemies.size()):
