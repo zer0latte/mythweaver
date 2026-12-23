@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v33 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v34 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,31 +13,14 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-SELESAI, user-confirmed:
-- A0-A3 (Git, AI musuh, victory/defeat, HUD, state perintah, character creation).
-- A4.1 uji Android; A4.2a-e umpan balik visual; A4.3a; A4.3b tombol X; A4.4a zoom; A4.4b CENTER.
-- sfx.gd + SFX melee/arrow/fire/ray (hit & miss), SFX victory/defeat.
-- U1 Theme + background + cracks (02:21 WITA). Art direction: semi-realistic painterly dark medieval fantasy.
-- Layout UI v1 disetujui. Alur: Race -> Class -> Identity (gender + nama) -> Summary.
-  Mockup 7 layar: https://claude.ai/artifact/GYYHyTuwUVPUcEDuNLaf23
-  (belum ada konfirmasi bahwa alur/layout ini sudah diimplementasikan di game)
-SUDAH DIKIRIM: U2 Style Bible v1.0 (simpan ke res://docs/MYTHWEAVER_STYLE_BIBLE.md; belum dikonfirmasi).
-GIT 23 Des: sudah di-push (f985035 "5.1 visual chatgpt", 22 commit), git status bersih. Dikonfirmasi user: "5.1" = pekerjaan visual art (jalur U, lihat v30),
-  BUKAN A5.1 gameplay. A5.1 belum dikerjakan. APK + idsig ikut ter-track (lihat T-001b).
-BELUM: A4.3c (rincian belum tertulis); A5.1; A5.2; A5.4; U3-U5.
-Belum diputuskan: usulan loading screen dan carousel.
-Starter kit: addons/mythweaver_ui/ (mythweaver_theme.tres, mythweaver_atmosphere.gdshader, mythweaver_background.tscn:
-Atmosphere lalu Cracks). Jangan anggap sudah terpasang di semua scene.
-GIT: keluarkan APK/idsig dari tracking; pastikan .gitignore berisi *.apk dan *.idsig.
-
-LOG JAM KERJA
-- Dasar (ketetapan user): 5 jam/hari, 18-22 Des = 25 jam.
-- 23 Des: 00:12-00:28 (16), 00:34-00:40 (6), 00:50-00:59 (9), 01:08-01:16 (8), 01:28-02:27 (59) = 98 menit.
-- TOTAL s.d. 02:27 = 26 jam 38 menit. 02:33-02:50 = 17 menit (sesi PM).
-- TOTAL s.d. 02:50 WITA 23 Des = 26 jam 55 menit. LOGOUT.
-- Rincian 22 Des: 23:11-23:21 A4.2a; 23:00-23:41 A4.2c-d; 23:48-23:57 A4.2e+A4.3a.
-  (tumpang tindih 23:00 vs 23:11 belum dikonfirmasi)
-- Hanya PM yang mencatat lognote, supaya sesi paralel tidak terhitung dobel.
+Per 23 Des 2026, sesi mulai 15:00 WITA. Commit HEAD: 0f4b81c.
+SELESAI (user-confirmed): A0-A3, A4.1, A4.2a-e, A4.3a-b, A4.4a-b, SFX, U1.
+SELESAI: T-001b (APK/idsig tidak di-track; masih ada di riwayat); T-002 audit (laporan di docs/laporan/).
+SEBAGIAN: T-003A brief art dibuat DES-1, belum di-commit; gambar belum ada (T-003B). U2 Style Bible ada di repo.
+BELUM: A4.3c (ditunda), A5.1, A5.2, A5.4, U3-U5.
+PERLU DICEK USER: (1) repo bisa di-clone tanpa login, kemungkinan PUBLIC; (2) lisensi PNG cracks dari Pngtree.
+Bug terbuka: B1 line of sight, B2 range_bonus, B3 tap tile musuh, B4 tombol Back, B5 tap tile tak terjangkau.
+LOG: total s.d. 02:50 = 26 jam 55 menit. Sesi berjalan mulai 15:00 (belum dihitung).
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (7 Claude + 3 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -75,14 +58,16 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 "cast integrasi" (PM gabungkan laporan ke handoff).
 
 ## 0E. ANTREAN TIKET
-T-001 PM/user -> DEV-1: commit + push semua, cek .gitignore, simpan Style Bible. Selesai: git status bersih.
-T-001b user: git rm --cached APK + idsig, commit, push. Selesai: kedua file hilang dari GitHub, file lokal tetap ada.
-T-002 PM -> DEV-4: baca repo, audit main.gd/HUD, daftar bug + utang teknis (tanpa ubah kode). Setelah T-001.
-T-003 PM -> DES-1 + GPT-1: U3, 3-4 kandidat master reference; user pilih master_style.png; catat di ledger.
-T-004 PM -> DEV-1: A5.1 Second Wind dari data (dukungan DEV-3 bila data perlu diubah).
-T-005 PM -> DEV-1: A5.2 musuh ke-2 ranged + targeting + urutan giliran.
-T-006 PM -> DEV-5: A5.4 Credits + SRD, pasang token AI (setelah T-003), build PC + APK Playtest 0.
-A4.3c (kandidat ATK preview): sebaiknya setelah T-005 atau masuk daftar potong; keputusan user.
+| Urutan | Tiket | Akun | File | Selesai bila |
+|---|---|---|---|---|
+| 1 | T-007 B3, B4 (combat), B5 | DEV-1 | main.gd, project.godot | tap pojok tile musuh menyerang; Back tidak menutup game saat combat |
+| 1 paralel | T-009 B2 | DEV-3 | game_manager.gd | Fighter Elf jangkauan 1 (menunggu keputusan user) |
+| 2 | T-008 refactor multi-unit, tanpa ubah perilaku | DEV-1 | main.gd | combat 1 musuh berjalan persis seperti sebelumnya |
+| 3 | T-005 musuh ranged + targeting + giliran + B1 | DEV-1 (+DEV-3 data) | main.gd, data | 2 musuh; batu menghalangi tembakan |
+| 4 | T-004 Second Wind + daftar aksi dari data | DEV-1 + DEV-2 | main.gd, combat_hud.gd | sepakati nama field dulu |
+| 5 | T-006 Credits, token, build | DEV-5 (+DEV-2) | export, menu | APK Playtest 0 |
+| paralel | T-003B kandidat art; T-010 ganti/cek cracks | GPT-1, DES-1 | assets/art, ledger | lisensi tercatat |
+| nanti | T-011 Back di layar menu | DEV-2 | scene menu | Back = kembali |
 
 ## 1. PROJECT
 - Game tactical RPG 2D, D&D-INSPIRED (bukan menyalin seluruh isi D&D WoTC), mencakup mekanisme inti:
@@ -263,7 +248,7 @@ A5  Kedalaman combat (Playtest 0)
     A5.4 Credits + atribusi SRD + token AI (potret bulat) -> build PLAYTEST 0 (PC + APK).
 U   UI VISUAL REFINEMENT (jalur desain paralel; layout v1 tetap)
     U1 Theme + reusable background + cracks layering [CONFIRMED user 23 Des, 02:21 WITA].
-    U2 Style Bible v1.0 [DELIVERED; simpan ke res://docs/MYTHWEAVER_STYLE_BIBLE.md].
+    U2 Style Bible v1.0 [DELIVERED; simpan ke res://docs/Mythweaver_Visual_Style_Bible_v1.0.md].
     U3 Master reference artwork [NEXT setelah resume; buat kandidat, review, pilih master_style.png].
     U4 Asset batches: character / enemy / environment / items / UI decoration [BELUM DIMULAI].
     U5 Integrasi visual penuh ke layar UI v1 dan QC PC/Android [BELUM DIMULAI].
@@ -361,5 +346,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v33. LOGOUT 02:50 WITA, 23 Des 2026.
-NEXT setelah "cast resume": T-001b, lalu T-002 (audit QA) paralel dengan T-003 (master reference art).
+Handoff v34. NEXT: cek visibilitas repo, lalu T-007 dan T-009.
