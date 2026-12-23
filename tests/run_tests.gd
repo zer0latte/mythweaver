@@ -1,0 +1,411 @@
+extends SceneTree
+
+# TES REGRESI COMBAT (T-012). Cara menjalankan: tests/README.md
+# Mengunci perilaku saat ini. Kode produksi tidak diubah.
+
+const MAIN_SCENE: String = "res://scenes/main/main.tscn"
+const TIME_SCALE: float = 10.0 # percepat jeda giliran musuh
+const WATCHDOG_SECONDS: float = 90.0
+
+# Angka CmdState di main.gd (urutan enum)
+const IDLE: int = 0
+const MOVE_SELECT: int = 1
+const ACTION_MENU: int = 2
+const BONUS_MENU: int = 3
+const CONFIRM_ATTACK: int = 4
+const CONFIRM_END_TURN: int = 5
+const MOVING: int = 6
+
+var gm: Node
+var m: Node2D
+var checks: int = 0
+var failures: Array[String] = []
+var current_test: String = ""
+var reached_end: bool = false
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	gm = root.get_node("GameManager")
+	root.size = Vector2i(1280, 720)
+	Engine.time_scale = TIME_SCALE
+	create_timer(WATCHDOG_SECONDS, true, false, true).timeout.connect(_on_watchdog)
+
+	var names: Array[String] = []
+	for method in get_script().get_script_method_list():
+		if str(method["name"]).begins_with("test_"):
+			names.append(method["name"])
+
+	for test_name in names:
+		current_test = test_name
+		reached_end = false
+		var before: int = failures.size()
+		await setup()
+		await call(test_name)
+		if not reached_end:
+			failures.append("%s: berhenti di tengah (lihat SCRIPT ERROR di atas)" % test_name)
+		await teardown()
+		print("[%s] %s" % ["LOLOS" if failures.size() == before else "GAGAL", test_name])
+
+	note_known_behaviour()
+
+	print("\n==== HASIL ====")
+	print("Tes: %d | Pemeriksaan: %d | Gagal: %d" % [names.size(), checks, failures.size()])
+	for failure in failures:
+		print("  GAGAL -> ", failure)
+	quit(0 if failures.is_empty() else 1)
+
+
+func _on_watchdog() -> void:
+	print("\nGAGAL: tes macet di ", current_test)
+	quit(2)
+
+
+# Tiap tes mulai dari scene combat baru: Fighter Human
+func setup(class_id: String = "Fighter", race_id: String = "Human") -> void:
+	gm.reset_game()
+	gm.select_class(class_id)
+	gm.select_race(race_id)
+	m = load(MAIN_SCENE).instantiate()
+	root.add_child(m)
+	current_scene = m
+	await process_frame
+
+
+func teardown() -> void:
+	if is_instance_valid(current_scene):
+		current_scene.queue_free()
+	await process_frame
+	await process_frame
+
+
+# ==================================================
+# ADAPTER: SATU-SATUNYA TEMPAT YANG MENYENTUH DATA MUSUH.
+# Setelah T-008 (multi-unit), cukup bagian ini yang disesuaikan.
+# ==================================================
+
+func enemy_pos() -> Vector2i:
+	return m.enemy_grid_position
+
+func set_enemy_pos(tile: Vector2i) -> void:
+	m.enemy_grid_position = tile
+
+func enemy_hp() -> int:
+	return int(m.enemy_data["hp"])
+
+func set_enemy_stat(key: String, value: int) -> void:
+	m.enemy_data[key] = value
+
+
+# ==================================================
+# PEMBANTU
+# ==================================================
+
+func check(condition: bool, label: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append("%s: %s" % [current_test, label])
+
+func hud() -> Dictionary:
+	return m.build_hud_state()
+
+func place(player: Vector2i, enemy: Vector2i) -> void:
+	m.player_grid_position = player
+	m.player_pixel_position = m.grid_to_pixel(player)
+	set_enemy_pos(enemy)
+
+# corner = geser dari pusat tile (untuk tes tap di pojok)
+func tap(tile: Vector2i, corner: Vector2 = Vector2.ZERO) -> void:
+	m.handle_tap(m.grid_to_pixel(tile) + corner)
+
+func press_key(code: int) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	m._unhandled_input(event)
+
+func back() -> void:
+	m.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+
+func wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+func wait_until_idle() -> void:
+	while m.cmd_state == MOVING or m.current_turn_phase == "ENEMY":
+		await process_frame
+
+
+# ==================================================
+# TES
+# ==================================================
+
+func test_01_data_karakter() -> void:
+	check(gm.get_player_stat("max_hp") == 26, "Fighter Human HP 26")
+	check(gm.get_player_stat("attack") == 7, "Fighter Human ATK 7")
+	check(gm.get_player_stat("attack_range") == 1, "Fighter Human range 1")
+	gm.select_race("Elf")
+	check(gm.get_player_stat("attack_range") == 1, "Fighter Elf range 1 (T-009)")
+	check(gm.get_player_stat("attack") == 8, "Elf tetap +1 attack")
+	gm.select_class("Ranger")
+	check(gm.get_player_stat("attack_range") == 4, "Ranger Elf range 4")
+	reached_end = true
+
+
+func test_02_awal_combat() -> void:
+	check(m.current_turn_phase == "PLAYER", "fase awal PLAYER")
+	check(m.current_turn_number == 1, "turn 1")
+	check(m.cmd_state == MOVE_SELECT, "pemain otomatis terpilih")
+	check(m.movement_remaining == 6, "gerak 6")
+	check(not m.player_attack_used, "serangan masih ada")
+	check(enemy_hp() == 12, "Goblin HP 12")
+	reached_end = true
+
+
+func test_03_pathfinding_dan_rintangan() -> void:
+	check(not m.is_tile_walkable(m.BLOCKED_TILES[0]), "batu tidak bisa dilewati")
+	check(not m.is_tile_walkable(m.WATER_TILES[0]), "air tidak bisa dilewati")
+	check(not m.is_tile_walkable(enemy_pos()), "tile musuh terblokir")
+	check(not m.is_tile_walkable(Vector2i(-1, 0)), "luar grid ditolak")
+	check(m.find_path(m.player_grid_position, m.BLOCKED_TILES[0]).is_empty(), "tidak ada jalur ke batu")
+	for tile in m.get_reachable_tiles():
+		var path: Array = m.find_path(m.player_grid_position, tile)
+		if path.is_empty() or path.size() > m.movement_remaining:
+			check(false, "highlight biru %s tidak cocok dengan find_path" % tile)
+			break
+	reached_end = true
+
+
+func test_04_preview_dan_gerak() -> void:
+	place(Vector2i(3, 5), Vector2i(15, 10))
+	tap(Vector2i(5, 5))
+	check(m.selected_destination == Vector2i(5, 5), "tap memilih tujuan")
+	check(m.player_grid_position == Vector2i(3, 5), "preview belum memindahkan pemain")
+	check(hud()["show_context_buttons"], "tombol CONFIRM muncul")
+	m._on_hud_command("confirm")
+	check(m.cmd_state == MOVING, "state MOVING saat berjalan")
+	await wait_until_idle()
+	check(m.player_grid_position == Vector2i(5, 5), "pemain sampai tujuan")
+	check(m.movement_remaining == 4, "sisa gerak 4")
+	check(m.cmd_state == MOVE_SELECT, "tetap terpilih setelah jalan")
+	reached_end = true
+
+
+func test_05_melebihi_jatah_gerak() -> void:
+	place(Vector2i(3, 5), Vector2i(15, 10))
+	m.movement_remaining = 1
+	tap(Vector2i(6, 5))
+	check(not hud()["confirm_enabled"], "CONFIRM mati bila kejauhan")
+	press_key(KEY_ENTER)
+	check(m.player_grid_position == Vector2i(3, 5) and m.movement_remaining == 1, "Enter tidak memindahkan")
+	reached_end = true
+
+
+func test_06_tile_tak_terjangkau() -> void:
+	for blocked in [m.BLOCKED_TILES[0], m.WATER_TILES[0]]:
+		tap(Vector2i(4, 5))
+		tap(blocked)
+		check(m.proposed_path.is_empty(), "preview lama dibuang (%s)" % blocked)
+		check(hud()["message"] == "Can't reach that tile.", "pesan tampil (%s)" % blocked)
+	reached_end = true
+
+
+func test_07_keyboard() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	press_key(KEY_D)
+	check(m.proposed_path.is_empty(), "kursor tidak masuk tile musuh")
+	press_key(KEY_A)
+	check(m.selected_destination == Vector2i(2, 5), "A memilih tile kiri")
+	press_key(KEY_ESCAPE)
+	check(m.proposed_path.is_empty() and m.cmd_state == MOVE_SELECT, "Esc menghapus preview")
+	press_key(KEY_ESCAPE)
+	check(m.cmd_state == IDLE, "Esc kedua batal pilih")
+	reached_end = true
+
+
+func test_08_pilih_token_dan_kartu_musuh() -> void:
+	tap(m.player_grid_position)
+	check(m.cmd_state == IDLE, "tap token sendiri = batal pilih")
+	tap(enemy_pos())
+	check(hud()["enemy_visible"], "tap musuh saat IDLE = kartu muncul")
+	m._on_hud_command("close_enemy")
+	check(not hud()["enemy_visible"], "tombol X menutup kartu")
+	tap(m.player_grid_position)
+	check(m.cmd_state == MOVE_SELECT, "tap token = terpilih lagi")
+	reached_end = true
+
+
+func test_09_serang_di_luar_jangkauan() -> void:
+	place(Vector2i(3, 5), Vector2i(6, 5))
+	tap(enemy_pos())
+	check(m.cmd_state == MOVE_SELECT, "tidak masuk konfirmasi")
+	check(hud()["message"] == "Target is out of range!", "pesan di luar jangkauan")
+	check(not m.player_attack_used, "serangan tidak terpakai")
+	reached_end = true
+
+
+func test_10_tap_pojok_dan_batal_serang() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	for corner in [Vector2(-31, -31), Vector2(31, -31), Vector2(-31, 31), Vector2(31, 31)]:
+		tap(enemy_pos(), corner)
+		check(m.cmd_state == CONFIRM_ATTACK, "pojok %s membuka konfirmasi (T-007)" % corner)
+		m._on_hud_command("cancel")
+	check(m.cmd_state == MOVE_SELECT and not m.player_attack_used, "batal tidak memakai serangan")
+	reached_end = true
+
+
+func test_11_serangan_kena() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 4)) # diagonal = bersebelahan
+	set_enemy_stat("ac", 1)
+	tap(enemy_pos())
+	m._on_hud_command("confirm")
+	check(enemy_hp() == 6, "damage = ATK 7 - DEF 1")
+	check(m.player_attack_used, "serangan terpakai")
+	check(not hud()["action_enabled"], "tombol ACTION mati")
+	tap(enemy_pos())
+	check(m.cmd_state != CONFIRM_ATTACK and enemy_hp() == 6, "tidak bisa serang dua kali")
+	reached_end = true
+
+
+func test_12_serangan_meleset() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("ac", 100)
+	m._on_hud_command("action")
+	m._on_hud_command("ability_attack")
+	m._on_hud_command("confirm")
+	check(enemy_hp() == 12, "HP musuh tetap")
+	check(m.player_attack_used, "meleset tetap memakai serangan")
+	check(str(hud()["message"]).begins_with("MISS!"), "pesan MISS")
+	reached_end = true
+
+
+func test_13_end_turn_butuh_dua_tekan() -> void:
+	m._on_hud_command("end_turn")
+	check(m.cmd_state == CONFIRM_END_TURN and m.current_turn_phase == "PLAYER", "tekan 1 = konfirmasi")
+	tap(Vector2i(4, 5))
+	check(m.cmd_state == CONFIRM_END_TURN, "tap peta diabaikan")
+	m._on_hud_command("cancel")
+	check(m.cmd_state == MOVE_SELECT, "cancel kembali")
+	reached_end = true
+
+
+func test_14_giliran_musuh_mendekat() -> void:
+	place(Vector2i(3, 5), Vector2i(11, 5))
+	m.movement_remaining = 0
+	m.player_attack_used = true
+	m.end_player_turn()
+	check(m.current_turn_phase == "ENEMY", "fase ENEMY")
+	check(not hud()["commands_visible"], "tombol perintah disembunyikan")
+	m._on_hud_command("move")
+	check(m.cmd_state == IDLE, "perintah diabaikan saat giliran musuh")
+	await wait_until_idle()
+	check(maxi(absi(enemy_pos().x - 3), absi(enemy_pos().y - 5)) == 5, "Goblin maju 3 tile")
+	check(m.current_turn_number == 2 and m.current_turn_phase == "PLAYER", "kembali ke turn 2")
+	check(m.movement_remaining == 6 and not m.player_attack_used, "jatah direset")
+	check(gm.get_player_stat("hp") == 26, "HP utuh")
+	reached_end = true
+
+
+func test_15_musuh_menyerang() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("attack", 100) # pasti kena
+	gm.player_data["max_hp"] = 500
+	gm.player_data["hp"] = 500
+	m.end_player_turn()
+	await wait_until_idle()
+	check(gm.get_player_stat("hp") == 403, "damage = ATK 100 - DEF 3")
+	set_enemy_stat("attack", -100) # pasti meleset
+	m.end_player_turn()
+	await wait_until_idle()
+	check(gm.get_player_stat("hp") == 403, "meleset tidak mengurangi HP")
+	check(str(hud()["message"]).contains("MISSES"), "pesan MISSES")
+	reached_end = true
+
+
+func test_16_back_android() -> void:
+	check(not quit_on_go_back, "Back tidak menutup game saat combat")
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	tap(Vector2i(2, 5))
+	back()
+	check(m.proposed_path.is_empty() and m.cmd_state == MOVE_SELECT, "Back hapus preview")
+	back()
+	check(m.cmd_state == IDLE, "Back batal pilih")
+	for command in ["action", "bonus", "end_turn"]:
+		m._on_hud_command(command)
+		back()
+		check(m.cmd_state == MOVE_SELECT, "Back menutup %s" % command)
+	tap(enemy_pos())
+	back()
+	check(m.cmd_state == MOVE_SELECT, "Back batal serang")
+	m.end_player_turn()
+	back()
+	check(m.current_turn_phase == "ENEMY", "Back diabaikan saat giliran musuh")
+	await wait_until_idle()
+	reached_end = true
+
+
+func test_17_menang_dan_restart() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("ac", 1)
+	set_enemy_stat("hp", 1)
+	gm.take_damage(5)
+	tap(enemy_pos())
+	m._on_hud_command("confirm")
+	check(enemy_hp() == 0 and m.current_turn_phase == "VICTORY", "VICTORY")
+	await wait(2.0)
+	check(m.result_layer != null, "layar hasil tampil")
+	m._on_restart_pressed()
+	await process_frame
+	await process_frame
+	m = current_scene
+	check(m != null and m.current_turn_phase == "PLAYER" and enemy_hp() == 12, "RESTART mengulang combat")
+	check(gm.get_player_stat("hp") == 26, "HP pulih")
+	reached_end = true
+
+
+func test_18_kalah_dan_main_menu() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("attack", 100)
+	m.end_player_turn()
+	await wait_until_idle()
+	check(m.current_turn_phase == "DEFEAT", "DEFEAT")
+	await wait(2.0)
+	check(m.result_layer != null, "layar hasil tampil")
+	m._on_result_menu_pressed()
+	await process_frame
+	await process_frame
+	check(current_scene != null and current_scene.scene_file_path.ends_with("main_menu.tscn"), "pindah ke main menu")
+	check(quit_on_go_back, "Back normal lagi di luar combat")
+	reached_end = true
+
+
+func test_19_tap_vs_geser() -> void:
+	place(Vector2i(3, 5), Vector2i(15, 10))
+	var start: Vector2 = m.to_global(m.grid_to_pixel(Vector2i(5, 5)))
+	var button: InputEventMouseButton = InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.position = start
+	button.pressed = true
+	m._unhandled_input(button)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = start + Vector2(60, 0)
+	motion.relative = Vector2(60, 0)
+	m._unhandled_input(motion)
+	button = button.duplicate()
+	button.pressed = false
+	m._unhandled_input(button)
+	check(m.proposed_path.is_empty(), "geser peta tidak dianggap tap")
+	button.position = m.to_global(m.grid_to_pixel(Vector2i(5, 5)))
+	button.pressed = true
+	m._unhandled_input(button)
+	button.pressed = false
+	m._unhandled_input(button)
+	check(m.selected_destination == Vector2i(5, 5), "klik biasa memilih tujuan")
+	reached_end = true
+
+
+# Perilaku yang memang akan diubah: dicatat, TIDAK dihitung gagal
+func note_known_behaviour() -> void:
+	print("\nCATATAN: B1 (tembak tembus batu) belum diuji di sini; akan ditambah setelah T-005.")
