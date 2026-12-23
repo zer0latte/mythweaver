@@ -96,8 +96,6 @@ const Sfx = preload("res://scripts/main/sfx.gd")
 var player_grid_position: Vector2i = Vector2i(3, 5)
 var player_pixel_position: Vector2 = Vector2.ZERO
 
-var enemy_grid_position: Vector2i = Vector2i(11, 4)
-
 # PAN PETA (GESER DENGAN JARI / MOUSE)
 
 var press_active: bool = false
@@ -109,17 +107,32 @@ var is_dragging: bool = false
 var touches: Dictionary = {} # index jari -> posisi layar
 var pinch_used: bool = false # true = sentuhan ini bukan tap / pan satu jari
 
-# MUSUH PERTAMA (SEMENTARA, AKAN DIPINDAH KE DATA DI FASE C)
+# DAFTAR MUSUH (SEMENTARA DI SINI, AKAN DIPINDAH KE DATA DI FASE C)
 
-var enemy_data: Dictionary = {
-	"name": "Goblin Scout",
-	"max_hp": 12,
-	"hp": 12,
-	"attack": 4,
-	"defense": 1,
-	"ac": 13,
-	"attack_range": 1,
-	"movement": 3}
+var enemies: Array[Dictionary] = [
+	{
+		"name": "Goblin Scout",
+		"max_hp": 12,
+		"hp": 12,
+		"attack": 4,
+		"defense": 1,
+		"ac": 13,
+		"attack_range": 1,
+		"movement": 3,
+		"grid_position": Vector2i(11, 4)}]
+
+# JEMBATAN KE MUSUH PERTAMA (DIPAKAI tests/run_tests.gd BAGIAN ADAPTER)
+# HAPUS SETELAH DEV-4 MENYESUAIKAN TES
+
+var enemy_data: Dictionary:
+	get:
+		return enemies[0]
+
+var enemy_grid_position: Vector2i:
+	get:
+		return enemies[0]["grid_position"]
+	set(value):
+		enemies[0]["grid_position"] = value
 
 # ALUR GILIRAN
 
@@ -153,6 +166,14 @@ var cmd_state: CmdState = CmdState.IDLE
 # PANEL STATUS MUSUH (HANYA INFO TAMPILAN, BUKAN BAGIAN DARI STATE PERINTAH)
 
 var enemy_status_visible: bool = false
+
+# MUSUH YANG SEDANG DIPILIH (KARTU INFO DAN TARGET SERANGAN)
+
+var selected_enemy_index: int = 0
+
+# MUSUH YANG SEDANG BERGILIRAN (DIPAKAI TOMBOL CENTER)
+
+var acting_enemy_index: int = 0
 
 # PREVIEW GERAKAN
 
@@ -347,10 +368,23 @@ func end_player_turn() -> void:
 
 	# ENEMY ACTS ONLY IF STILL ALIVE
 
-	var enemy_summary: String = ""
+	var summaries: Array[String] = []
 
-	if int(enemy_data["hp"]) > 0:
-		enemy_summary = await enemy_take_turn()
+	for i in range(enemies.size()):
+
+		if GameManager.get_player_stat("hp") <= 0:
+			break
+
+		if int(enemies[i]["hp"]) <= 0:
+			continue
+
+		acting_enemy_index = i
+		var result: String = await enemy_take_turn(enemies[i])
+
+		if result != "":
+			summaries.append(result)
+
+	var enemy_summary: String = " | ".join(summaries)
 
 	# DEFEAT CHECK
 
@@ -402,30 +436,64 @@ func begin_player_turn(message: String) -> void:
 # 5. GILIRAN MUSUH
 # ==================================================
 
-func get_enemy_distance_to_player() -> int:
+# PEMBANTU DAFTAR MUSUH
 
-	var distance_x: int = absi(
-		player_grid_position.x - enemy_grid_position.x)
+func get_selected_enemy() -> Dictionary:
 
-	var distance_y: int = absi(
-		player_grid_position.y - enemy_grid_position.y)
-
-	return maxi(distance_x, distance_y)
+	return enemies[selected_enemy_index]
 
 
-func enemy_take_turn() -> String:
+func get_living_enemy_count() -> int:
 
-	var enemy_name: String = str(enemy_data["name"]).to_upper()
-	var enemy_range: int = int(enemy_data.get("attack_range", 1))
-	var enemy_speed: int = int(enemy_data.get("movement", 3))
+	var total: int = 0
+
+	for enemy in enemies:
+		if int(enemy["hp"]) > 0:
+			total += 1
+
+	return total
+
+
+# MUSUH MATI HILANG DARI PETA. PENGECUALIAN: SAAT SEMUA SUDAH MATI,
+# TETAP DIGAMBAR DI BAWAH LAYAR HASIL (SAMA SEPERTI PERILAKU LAMA)
+
+func is_enemy_on_map(enemy: Dictionary) -> bool:
+
+	return int(enemy["hp"]) > 0 or get_living_enemy_count() == 0
+
+
+# INDEKS MUSUH DI TILE INI, -1 JIKA TIDAK ADA
+
+func find_enemy_at(tile: Vector2i) -> int:
+
+	for i in range(enemies.size()):
+		if enemies[i]["grid_position"] == tile and is_enemy_on_map(enemies[i]):
+			return i
+
+	return -1
+
+
+func get_distance_to_player(enemy: Dictionary) -> int:
+
+	var tile: Vector2i = enemy["grid_position"]
+
+	return maxi(
+		absi(player_grid_position.x - tile.x),
+		absi(player_grid_position.y - tile.y))
+
+func enemy_take_turn(enemy: Dictionary) -> String:
+
+	var enemy_name: String = str(enemy["name"]).to_upper()
+	var enemy_range: int = int(enemy.get("attack_range", 1))
+	var enemy_speed: int = int(enemy.get("movement", 3))
 	var summary: String = ""
 
 	# 1. MOVE TOWARD PLAYER IF OUT OF RANGE
 
-	if get_enemy_distance_to_player() > enemy_range:
+	if get_distance_to_player(enemy) > enemy_range:
 
 		var path: Array[Vector2i] = find_path(
-			enemy_grid_position,
+			enemy["grid_position"],
 			player_grid_position)
 
 		# LAST TILE IS THE PLAYER'S TILE, SO DROP IT
@@ -442,29 +510,29 @@ func enemy_take_turn() -> String:
 
 			for i in range(steps):
 
-				enemy_grid_position = path[i]
+				enemy["grid_position"] = path[i]
 				sfx.play("step_heavy")
-				focus_on(grid_to_pixel(enemy_grid_position))
+				focus_on(grid_to_pixel(enemy["grid_position"]))
 
-				print("ENEMY MOVES TO: ", enemy_grid_position)
+				print("ENEMY MOVES TO: ", enemy["grid_position"])
 
 				queue_redraw()
 
 				await get_tree().create_timer(ENEMY_STEP_DELAY).timeout
 
-				if get_enemy_distance_to_player() <= enemy_range:
+				if get_distance_to_player(enemy) <= enemy_range:
 					break
 
 			summary = "%s APPROACHES" % enemy_name
 
 	# 2. ATTACK IF IN RANGE
 
-	if get_enemy_distance_to_player() <= enemy_range:
+	if get_distance_to_player(enemy) <= enemy_range:
 
 		await get_tree().create_timer(0.4).timeout
 
 		var dice_roll: int = randi_range(1, 20)
-		var attack_bonus: int = int(enemy_data.get("attack", 0))
+		var attack_bonus: int = int(enemy.get("attack", 0))
 		var attack_total: int = dice_roll + attack_bonus
 		var player_ac: int = GameManager.get_player_stat("ac")
 
@@ -593,7 +661,10 @@ func show_result_screen(result: String) -> void:
 		sfx.play("victory")
 		title.text = "VICTORY!"
 		title.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
-		subtitle.text = "The %s has been defeated." % str(enemy_data["name"])
+		if enemies.size() == 1:
+			subtitle.text = "The %s has been defeated." % str(enemies[0]["name"])
+		else:
+			subtitle.text = "All enemies have been defeated."
 	else:
 		sfx.play("defeat")
 		title.text = "DEFEAT"
@@ -653,8 +724,10 @@ func request_attack() -> void:
 	if cmd_state == CmdState.MOVING:
 		return
 
-	if int(enemy_data["hp"]) <= 0:
-		combat_message = "%s is defeated!" % str(enemy_data["name"])
+	var enemy: Dictionary = get_selected_enemy()
+
+	if int(enemy["hp"]) <= 0:
+		combat_message = "%s is defeated!" % str(enemy["name"])
 		queue_redraw()
 		return
 
@@ -663,14 +736,14 @@ func request_attack() -> void:
 		queue_redraw()
 		return
 
-	if get_enemy_distance_to_player() > GameManager.get_player_stat("attack_range"):
+	if get_distance_to_player(enemy) > GameManager.get_player_stat("attack_range"):
 		combat_message = "Target is out of range!"
 		queue_redraw()
 		return
 
 	# MENUNGGU KONFIRMASI (change_state OTOMATIS MEMBERSIHKAN PREVIEW GERAK)
 
-	combat_message = "Attack %s? Confirm or Cancel." % str(enemy_data["name"])
+	combat_message = "Attack %s? Confirm or Cancel." % str(enemy["name"])
 	change_state(CmdState.CONFIRM_ATTACK)
 
 
@@ -708,8 +781,10 @@ func attack_enemy() -> void:
 		queue_redraw()
 		return
 
-	if int(enemy_data["hp"]) <= 0:
-		combat_message = "%s is defeated!" % str(enemy_data["name"])
+	var enemy: Dictionary = get_selected_enemy()
+
+	if int(enemy["hp"]) <= 0:
+		combat_message = "%s is defeated!" % str(enemy["name"])
 		queue_redraw()
 		return
 
@@ -722,12 +797,12 @@ func attack_enemy() -> void:
 		player_data.get("attack_range", 1))
 
 	var target_ac: int = int(
-		enemy_data.get("ac", 10))
+		enemy.get("ac", 10))
 
 	var target_defense: int = int(
-		enemy_data.get("defense", 0))
+		enemy.get("defense", 0))
 
-	if get_enemy_distance_to_player() > player_range:
+	if get_distance_to_player(enemy) > player_range:
 		combat_message = "Target is out of range!"
 		print("ATTACK FAILED: OUT OF RANGE")
 		queue_redraw()
@@ -750,14 +825,14 @@ func attack_enemy() -> void:
 		var damage: int = maxi(
 			1,
 			player_attack - target_defense)
-		enemy_data["hp"] = maxi(
+		enemy["hp"] = maxi(
 			0,
-			int(enemy_data["hp"]) - damage)
+			int(enemy["hp"]) - damage)
 
-		show_hit_effect(grid_to_pixel(enemy_grid_position))
+		show_hit_effect(grid_to_pixel(enemy["grid_position"]))
 
 		show_floating_text(
-			grid_to_pixel(enemy_grid_position),
+			grid_to_pixel(enemy["grid_position"]),
 			"-%d" % damage,
 			Color(1.0, 0.9, 0.2))
 
@@ -769,16 +844,20 @@ func attack_enemy() -> void:
 
 		print("ATTACK HIT!")
 		print("DAMAGE: ", damage)
-		print("ENEMY HP: ", enemy_data["hp"])
+		print("ENEMY HP: ", enemy["hp"])
 
-		if int(enemy_data["hp"]) <= 0:
-			combat_message = "%s DEFEATED!" % str(enemy_data["name"]).to_upper()
-			print(str(enemy_data["name"]).to_upper(), " DEFEATED!")
-			end_combat(PHASE_VICTORY)
+		if int(enemy["hp"]) <= 0:
+			combat_message = "%s DEFEATED!" % str(enemy["name"]).to_upper()
+			print(str(enemy["name"]).to_upper(), " DEFEATED!")
+
+			# MENANG HANYA JIKA SEMUA MUSUH SUDAH MATI
+
+			if get_living_enemy_count() == 0:
+				end_combat(PHASE_VICTORY)
 
 	else:
 		show_floating_text(
-			grid_to_pixel(enemy_grid_position),
+			grid_to_pixel(enemy["grid_position"]),
 			tr("MISS"),
 			Color(0.85, 0.85, 0.9))
 
@@ -832,7 +911,7 @@ func is_tile_walkable(tile: Vector2i) -> bool:
 	if BLOCKED_TILES.has(tile) or WATER_TILES.has(tile):
 		return false
 
-	if tile == enemy_grid_position:
+	if find_enemy_at(tile) != -1:
 		return false
 
 	return true
@@ -965,12 +1044,21 @@ func get_reachable_tiles() -> Array[Vector2i]:
 	return reachable
 
 
-func can_attack_enemy() -> bool:
+func can_attack_enemy(enemy: Dictionary) -> bool:
 
 	return (
 		not player_attack_used
-		and int(enemy_data["hp"]) > 0
-		and get_enemy_distance_to_player() <= GameManager.get_player_stat("attack_range"))
+		and int(enemy["hp"]) > 0
+		and get_distance_to_player(enemy) <= GameManager.get_player_stat("attack_range"))
+
+
+func can_attack_any_enemy() -> bool:
+
+	for enemy in enemies:
+		if can_attack_enemy(enemy):
+			return true
+
+	return false
 
 
 # ==================================================
@@ -1437,7 +1525,15 @@ func handle_tap(tap_pos: Vector2) -> void:
 
 	# TAP DI MANA SAJA PADA TILE MUSUH (TERMASUK POJOKNYA)
 
-	if target == enemy_grid_position:
+	var tapped_enemy: int = find_enemy_at(target)
+
+	if tapped_enemy != -1:
+
+		# PINDAH KE MUSUH LAIN: KARTU LANGSUNG TAMPIL, BUKAN DITUTUP
+
+		if tapped_enemy != selected_enemy_index:
+			enemy_status_visible = false
+			selected_enemy_index = tapped_enemy
 
 		if token_is_selected():
 
@@ -1451,7 +1547,7 @@ func handle_tap(tap_pos: Vector2) -> void:
 			enemy_status_visible = not enemy_status_visible
 
 			print(
-				str(enemy_data["name"]).to_upper()
+				str(get_selected_enemy()["name"]).to_upper()
 				+ (" STATUS SHOWN" if enemy_status_visible else " STATUS HIDDEN"))
 
 		queue_redraw()
@@ -1484,7 +1580,9 @@ func _draw() -> void:
 	draw_highlights()
 	draw_move_preview()
 	draw_player_token()
-	draw_enemy_token()
+	for enemy in enemies:
+		if is_enemy_on_map(enemy):
+			draw_enemy_token(enemy)
 	draw_selection_rings()
 	draw_attack_target_ring()
 	draw_token_hp_bars()
@@ -1599,11 +1697,13 @@ func draw_highlights() -> void:
 
 	# MERAH: MUSUH YANG BISA DISERANG SEKARANG
 
-	if can_attack_enemy():
+	for enemy in enemies:
 
-		var target_rect: Rect2 = tile_to_rect(enemy_grid_position).grow(-2.0)
-		draw_rect(target_rect, Color(1.0, 0.2, 0.15, 0.35))
-		draw_rect(target_rect, Color(1.0, 0.3, 0.25), false, 2.0)
+		if can_attack_enemy(enemy):
+
+			var target_rect: Rect2 = tile_to_rect(enemy["grid_position"]).grow(-2.0)
+			draw_rect(target_rect, Color(1.0, 0.2, 0.15, 0.35))
+			draw_rect(target_rect, Color(1.0, 0.3, 0.25), false, 2.0)
 
 
 func draw_move_preview() -> void:
@@ -1702,12 +1802,12 @@ func draw_player_token() -> void:
 		Color(0.65, 0.45, 0.20))
 
 
-func draw_enemy_token() -> void:
+func draw_enemy_token(enemy: Dictionary) -> void:
 
 	# ENEMY TOKEN — GOBLIN SCOUT PLACEHOLDER
 
 	var enemy_pixel_position: Vector2 = grid_to_pixel(
-		enemy_grid_position)
+		enemy["grid_position"])
 
 	# Shadow
 	draw_circle(
@@ -1774,10 +1874,12 @@ func draw_token_hp_bars() -> void:
 		GameManager.get_player_stat("hp"),
 		GameManager.get_player_stat("max_hp"))
 
-	draw_hp_bar(
-		grid_to_pixel(enemy_grid_position),
-		int(enemy_data["hp"]),
-		int(enemy_data["max_hp"]))
+	for enemy in enemies:
+		if is_enemy_on_map(enemy):
+			draw_hp_bar(
+				grid_to_pixel(enemy["grid_position"]),
+				int(enemy["hp"]),
+				int(enemy["max_hp"]))
 
 
 func draw_hp_bar(center: Vector2, hp: int, max_hp: int) -> void:
@@ -1812,7 +1914,7 @@ func draw_selection_rings() -> void:
 	if enemy_status_visible:
 
 		draw_arc(
-			grid_to_pixel(enemy_grid_position),
+			grid_to_pixel(get_selected_enemy()["grid_position"]),
 			29,
 			0,
 			TAU,
@@ -1828,7 +1930,7 @@ func draw_attack_target_ring() -> void:
 	if cmd_state == CmdState.CONFIRM_ATTACK:
 
 		draw_arc(
-			grid_to_pixel(enemy_grid_position),
+			grid_to_pixel(get_selected_enemy()["grid_position"]),
 			29,
 			0,
 			TAU,
@@ -1910,6 +2012,7 @@ func build_hud_state() -> Dictionary:
 	var is_player_phase: bool = current_turn_phase == PHASE_PLAYER
 	var has_path: bool = not proposed_path.is_empty()
 	var over_limit: bool = movement_distance > get_player_movement_limit()
+	var enemy: Dictionary = get_selected_enemy()
 
 	# PANEL KONTEKS: DITURUNKAN DARI cmd_state
 
@@ -1926,9 +2029,9 @@ func build_hud_state() -> Dictionary:
 
 			context_title = "ATTACK"
 			context_info = "%s?  d20 + %d vs AC %d" % [
-				str(enemy_data["name"]),
+				str(enemy["name"]),
 				GameManager.get_player_stat("attack"),
-				int(enemy_data.get("ac", 10))]
+				int(enemy.get("ac", 10))]
 			confirm_text = "ATTACK"
 			confirm_enabled = true
 			show_context_buttons = true
@@ -1956,7 +2059,7 @@ func build_hud_state() -> Dictionary:
 
 			elif token_is_selected() and is_movement_used():
 
-				if can_attack_enemy():
+				if can_attack_any_enemy():
 					context_info = tr("Moved - Attack or End Turn")
 				else:
 					context_info = tr("Movement used - End Turn")
@@ -2010,13 +2113,13 @@ func build_hud_state() -> Dictionary:
 		"confirm_enabled": confirm_enabled,
 
 		"enemy_visible": enemy_status_visible,
-		"enemy_title": "ENEMY: %s" % str(enemy_data["name"]),
-		"enemy_hp": int(enemy_data["hp"]),
-		"enemy_max_hp": int(enemy_data["max_hp"]),
+		"enemy_title": "ENEMY: %s" % str(enemy["name"]),
+		"enemy_hp": int(enemy["hp"]),
+		"enemy_max_hp": int(enemy["max_hp"]),
 		"enemy_stats": "ATK %d  DEF %d  AC %d" % [
-			int(enemy_data["attack"]),
-			int(enemy_data["defense"]),
-			int(enemy_data["ac"])],
+			int(enemy["attack"]),
+			int(enemy["defense"]),
+			int(enemy["ac"])],
 
 		"menu": menu,
 		"move_enabled": not is_movement_used(),
@@ -2032,7 +2135,7 @@ func _on_hud_command(command: String) -> void:
 
 	if command == "center":
 		if current_turn_phase == PHASE_ENEMY:
-			focus_on(grid_to_pixel(enemy_grid_position))
+			focus_on(grid_to_pixel(enemies[acting_enemy_index]["grid_position"]))
 		else:
 			focus_on_player()
 		return
@@ -2090,6 +2193,15 @@ func _on_hud_command(command: String) -> void:
 			# JIKA GAGAL (MIS. DI LUAR JANGKAUAN), PEMAIN KEMBALI KE MOVE_SELECT DENGAN PESAN
 
 			change_state(CmdState.MOVE_SELECT)
+
+			# TARGET TERPILIH TIDAK BISA DISERANG: PINDAH KE MUSUH LAIN YANG BISA
+
+			if not can_attack_enemy(get_selected_enemy()):
+				for i in range(enemies.size()):
+					if can_attack_enemy(enemies[i]):
+						selected_enemy_index = i
+						break
+
 			enemy_status_visible = true
 			request_attack()
 
