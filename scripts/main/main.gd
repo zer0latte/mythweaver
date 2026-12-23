@@ -202,8 +202,31 @@ func _ready() -> void:
 
 	get_viewport().size_changed.connect(focus_on_player)
 
+	# ANDROID BACK SAAT COMBAT TIDAK MENUTUP GAME (LIHAT _notification)
+
+	get_tree().quit_on_go_back = false
+
 	begin_player_turn("Your turn begins!")
 
+
+
+func _exit_tree() -> void:
+
+	# KELUAR DARI COMBAT: LAYAR LAIN KEMBALI KE PERILAKU BACK BAWAAN
+
+	get_tree().quit_on_go_back = true
+
+
+func _notification(what: int) -> void:
+
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+
+	# TOMBOL / GESTUR BACK = MUNDUR SATU LEVEL, HANYA SAAT GILIRAN PEMAIN
+	# (go_back() SUDAH MENGABAIKAN STATE IDLE DAN MOVING)
+
+	if current_turn_phase == PHASE_PLAYER:
+		go_back()
 
 
 func _process(_delta: float) -> void:
@@ -1098,6 +1121,11 @@ func update_destination(target: Vector2i) -> void:
 		target)
 
 	if path.is_empty():
+
+		# TILE TAK TERJANGKAU: BUANG PREVIEW LAMA DAN BERI TAHU PEMAIN
+
+		clear_destination()
+		combat_message = tr("Can't reach that tile.")
 		return
 
 	selected_destination = target
@@ -1140,6 +1168,12 @@ func update_keyboard_destination(direction: Vector2i) -> void:
 	var new_target = current_target + direction
 
 	if not is_inside_grid(new_target):
+		return
+
+	# KEYBOARD: MENABRAK RINTANGAN = KURSOR TETAP DI TEMPAT
+
+	if new_target != player_grid_position and not is_tile_walkable(new_target):
+		combat_message = tr("Can't reach that tile.")
 		return
 
 	update_destination(new_target)
@@ -1395,9 +1429,15 @@ func handle_tap(tap_pos: Vector2) -> void:
 		queue_redraw()
 		return
 
-	# TAP TOKEN MUSUH
+	var target = Vector2i(
+		floori(
+			(tap_pos.x - GRID_ORIGIN.x) / TILE_SIZE),
+		floori(
+			(tap_pos.y - GRID_ORIGIN.y) / TILE_SIZE))
 
-	if tap_pos.distance_to(grid_to_pixel(enemy_grid_position)) <= 30:
+	# TAP DI MANA SAJA PADA TILE MUSUH (TERMASUK POJOKNYA)
+
+	if target == enemy_grid_position:
 
 		if token_is_selected():
 
@@ -1421,12 +1461,6 @@ func handle_tap(tap_pos: Vector2) -> void:
 
 	if not token_is_selected():
 		return
-
-	var target = Vector2i(
-		floori(
-			(tap_pos.x - GRID_ORIGIN.x) / TILE_SIZE),
-		floori(
-			(tap_pos.y - GRID_ORIGIN.y) / TILE_SIZE))
 
 	if not is_inside_grid(target):
 		return

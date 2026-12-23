@@ -97,7 +97,7 @@ const RACE_COMBAT_PROFILES: Dictionary = {
 	},
 	"Elf": {
 		"hp_bonus": 0, "attack_bonus": 1, "defense_bonus": 0,
-		"ac_bonus": 0, "range_bonus": 1,
+		"ac_bonus": 0, "range_bonus": 0,
 		"description": "Agile and naturally gifted."
 	}
 }
