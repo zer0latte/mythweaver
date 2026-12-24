@@ -87,6 +87,7 @@ const CombatHud = preload("res://scripts/main/combat_hud.gd")
 const Sfx = preload("res://scripts/main/sfx.gd")
 const EnemyDatabase = preload("res://scripts/data/enemy_database.gd")
 const Dice = preload("res://scripts/systems/dice.gd")
+const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 
 # TOKEN MUSUH. "center" DAN "radius" = AREA KEPALA PADA GAMBAR (UV 0..1) YANG DIPOTONG BULAT
 const ENEMY_TOKENS: Dictionary = {
@@ -142,6 +143,15 @@ var player_attack_used: bool = false
 var second_wind_used: bool = false
 
 var dice: Dice = Dice.new()
+
+# INITIATIVE PEMAIN (MUSUH MENYIMPAN MILIKNYA DI enemy["initiative"])
+
+var player_initiative: int = 0
+var player_dex_mod: int = 0
+
+# KHUSUS TES: PEMAIN SELALU DULUAN
+
+static var test_player_first: bool = false
 var has_second_wind: bool = false
 
 # STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
@@ -240,7 +250,8 @@ func _ready() -> void:
 		if record.get("id", "") == "second_wind":
 			has_second_wind = true
 
-	begin_player_turn("Your turn begins!")
+	roll_initiative()
+	start_combat()
 
 
 
@@ -368,55 +379,96 @@ func end_player_turn() -> void:
 
 	clear_all_selection()
 
+	# MUSUH SETELAH PEMAIN, LALU RONDE BARU: MUSUH SEBELUM PEMAIN
+
+	var summaries: Array[String] = []
+
+	if not await run_enemy_turns(get_enemies_in_order(false), summaries):
+		return
+
+	current_turn_number += 1
+
+	if not await run_enemy_turns(get_enemies_in_order(true), summaries):
+		return
+
+	var turn_message: String = "Your turn begins!"
+
+	if not summaries.is_empty():
+		turn_message = " | ".join(summaries)
+
+	begin_player_turn(turn_message)
+
+
+# AWAL COMBAT: MUSUH BERINITIATIVE LEBIH TINGGI BERGILIRAN DULU
+
+func start_combat() -> void:
+
+	var message: String = describe_initiative()
+	print(message)
+
+	var first: Array[Dictionary] = get_enemies_in_order(true)
+
+	if first.is_empty():
+		begin_player_turn(message)
+		return
+
+	combat_message = message
+	var summaries: Array[String] = []
+
+	if not await run_enemy_turns(first, summaries):
+		return
+
+	begin_player_turn(" | ".join(summaries) if not summaries.is_empty() else message)
+
+
+# false = PEMAIN KALAH, COMBAT SELESAI
+
+func run_enemy_turns(list: Array[Dictionary], summaries: Array[String]) -> bool:
+
+	if list.is_empty():
+		return true
+
 	current_turn_phase = PHASE_ENEMY
+
+	# UNIT AKTIF SELAMA JEDA = MUSUH PERTAMA YANG AKAN BERGILIRAN
+
+	for enemy in list:
+		if int(enemy["hp"]) > 0 and find_enemy_index(enemy) != -1:
+			acting_enemy_index = find_enemy_index(enemy)
+			break
 
 	print("================================")
 	print("ENEMY TURN")
-	print("TURN: ", current_turn_number)
+	print("ROUND: ", current_turn_number)
 	print("================================")
 
 	queue_redraw()
 
 	await get_tree().create_timer(ENEMY_TURN_DELAY).timeout
 
-	# ENEMY ACTS ONLY IF STILL ALIVE
+	for enemy in list:
 
-	var summaries: Array[String] = []
-
-	for i in range(enemies.size()):
-
-		if GameManager.get_player_stat("hp") <= 0:
-			break
-
-		if int(enemies[i]["hp"]) <= 0:
+		if int(enemy["hp"]) <= 0:
 			continue
 
-		acting_enemy_index = i
-		var result: String = await enemy_take_turn(enemies[i])
+		var index: int = find_enemy_index(enemy)
+
+		if index == -1:
+			continue
+
+		acting_enemy_index = index
+		var result: String = await enemy_take_turn(enemy)
 
 		if result != "":
 			summaries.append(result)
 
-	var enemy_summary: String = " | ".join(summaries)
+		if GameManager.get_player_stat("hp") <= 0:
+			combat_message = "YOU HAVE FALLEN..."
+			print("PLAYER DEFEATED")
+			end_combat(PHASE_DEFEAT)
+			return false
 
-	# DEFEAT CHECK
-
-	if GameManager.get_player_stat("hp") <= 0:
-		combat_message = "YOU HAVE FALLEN..."
-		print("PLAYER DEFEATED")
-		end_combat(PHASE_DEFEAT)
-		return
-
-	# NEW PLAYER TURN
-
-	current_turn_number += 1
-
-	var turn_message: String = "Your turn begins!"
-
-	if enemy_summary != "":
-		turn_message = enemy_summary
-
-	begin_player_turn(turn_message)
+	return true
 
 
 func begin_player_turn(message: String) -> void:
@@ -449,6 +501,144 @@ func begin_player_turn(message: String) -> void:
 # 5. GILIRAN MUSUH
 # ==================================================
 
+# INITIATIVE (T-027 BAGIAN 5): d20 + MOD DEX, SEKALI DI AWAL COMBAT.
+# MUSUH SEJENIS BERBAGI SATU LEMPARAN
+
+func roll_initiative() -> void:
+
+	# DARI GameManager BILA SUDAH DISEDIAKAN; SEKARANG DIHITUNG DARI CLASS + RACE
+
+	var player_data: Dictionary = GameManager.get_player_data()
+
+	if player_data.has("dex_mod"):
+		player_dex_mod = int(player_data["dex_mod"])
+	else:
+		player_dex_mod = int(StatBuilder.build(
+			GameManager.selected_class,
+			GameManager.selected_race)["modifiers"]["dex"])
+
+	player_initiative = dice.roll(1, 20, player_dex_mod)["total"]
+
+	var shared: Dictionary = {}
+
+	for enemy in enemies:
+
+		if not shared.has(enemy["id"]):
+			shared[enemy["id"]] = dice.roll(1, 20, int(enemy["dex_mod"]))["total"]
+
+		enemy["initiative"] = shared[enemy["id"]]
+
+
+# SERI: MOD DEX LEBIH TINGGI DULU; MASIH SERI, PEMAIN DULU
+
+func goes_before_player(enemy: Dictionary) -> bool:
+
+	if test_player_first:
+		return false
+
+	var initiative: int = int(enemy.get("initiative", 0))
+
+	if initiative != player_initiative:
+		return initiative > player_initiative
+
+	return int(enemy.get("dex_mod", 0)) > player_dex_mod
+
+
+# SEMUA MUSUH DARI INITIATIVE TERTINGGI; SERI SESAMA MUSUH = URUTAN DAFTAR
+
+func get_sorted_enemies() -> Array[Dictionary]:
+
+	var sorted: Array[Dictionary] = []
+
+	for enemy in enemies:
+
+		var at: int = sorted.size()
+
+		while at > 0:
+			var other: Dictionary = sorted[at - 1]
+			var mine: Array = [int(enemy.get("initiative", 0)), int(enemy.get("dex_mod", 0))]
+			var theirs: Array = [int(other.get("initiative", 0)), int(other.get("dex_mod", 0))]
+
+			if not (mine[0] > theirs[0] or (mine[0] == theirs[0] and mine[1] > theirs[1])):
+				break
+
+			at -= 1
+
+		sorted.insert(at, enemy)
+
+	return sorted
+
+
+func get_enemies_in_order(before_player: bool) -> Array[Dictionary]:
+
+	var result: Array[Dictionary] = []
+
+	for enemy in get_sorted_enemies():
+		if goes_before_player(enemy) == before_player:
+			result.append(enemy)
+
+	return result
+
+
+# INDEKS DI enemies BERDASARKAN OBJEKNYA (DUA GOBLIN BISA BERISI SAMA)
+
+func find_enemy_index(enemy: Dictionary) -> int:
+
+	for i in range(enemies.size()):
+		if is_same(enemies[i], enemy):
+			return i
+
+	return -1
+
+
+func describe_initiative() -> String:
+
+	var parts: Array[String] = []
+
+	for unit in get_turn_order():
+		parts.append("%s %d" % [unit["name"], unit["initiative"]])
+
+	return "Initiative: " + ", ".join(parts)
+
+
+# DATA UNTUK HUD (CHIP MENYUSUL): HANYA UNIT HIDUP, SESUAI URUTAN
+
+func get_turn_order() -> Array[Dictionary]:
+
+	var player_entry: Dictionary = {
+		"id": "player",
+		"name": GameManager.selected_class,
+		"side": "player",
+		"initiative": player_initiative,
+		"active": current_turn_phase == PHASE_PLAYER}
+
+	var order: Array[Dictionary] = []
+	var player_added: bool = false
+
+	for enemy in get_sorted_enemies():
+
+		if not player_added and not goes_before_player(enemy):
+			order.append(player_entry)
+			player_added = true
+
+		if int(enemy["hp"]) <= 0:
+			continue
+
+		var index: int = find_enemy_index(enemy)
+
+		order.append({
+			"id": "%s#%d" % [enemy.get("id", "enemy"), index],
+			"name": str(enemy["name"]),
+			"side": "enemy",
+			"initiative": int(enemy.get("initiative", 0)),
+			"active": current_turn_phase == PHASE_ENEMY and index == acting_enemy_index})
+
+	if not player_added:
+		order.append(player_entry)
+
+	return order
+
+
 # PEMBANTU DAFTAR MUSUH
 
 # SALINAN, KARENA ISI CONST DATABASE TIDAK BISA DIUBAH
@@ -456,6 +646,7 @@ func begin_player_turn(message: String) -> void:
 func create_enemy(id: String, tile: Vector2i) -> Dictionary:
 
 	var enemy: Dictionary = EnemyDatabase.ENEMY_DATABASE[id].duplicate(true)
+	enemy["id"] = id
 	enemy["grid_position"] = tile
 	enemy["token"] = id.get_slice("_", 0) # "goblin_scout" -> "goblin"
 	return enemy
@@ -573,6 +764,31 @@ func line_crosses_tile(a: Vector2i, d: Vector2i, tile: Vector2i) -> bool:
 			has_right = true
 
 	return has_left and has_right
+
+
+# SRD: SERANGAN JARAK JAUH DENGAN LAWAN DALAM 5 ft (1 TILE) = DISADVANTAGE
+
+func is_player_ranged() -> bool:
+
+	return GameManager.get_player_stat("attack_range") > 1
+
+
+func is_enemy_adjacent_to_player() -> bool:
+
+	for enemy in enemies:
+		if int(enemy["hp"]) > 0 and get_distance_to_player(enemy) <= 1:
+			return true
+
+	return false
+
+
+# SENJATA HEAVY UNTUK SMALL, ATAU SENJATA JARAK JAUH SAAT MUSUH MENEMPEL (TIDAK MENUMPUK)
+
+func has_player_disadvantage() -> bool:
+
+	return (
+		GameManager.player_data["attack_disadvantage"]
+		or (is_player_ranged() and is_enemy_adjacent_to_player()))
 
 
 func can_enemy_hit(enemy: Dictionary) -> bool:
@@ -712,7 +928,8 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 
 		var result: Dictionary = dice.attack_test(
 			int(enemy["attack_bonus"]),
-			GameManager.get_player_stat("ac"))
+			GameManager.get_player_stat("ac"),
+			"disadvantage" if is_ranged and get_distance_to_player(enemy) <= 1 else "normal")
 
 		print("================================")
 		print("ENEMY ATTACK: ", Dice.describe(result))
@@ -976,7 +1193,7 @@ func attack_enemy() -> void:
 	var result: Dictionary = dice.attack_test(
 		int(player_data["attack_bonus"]),
 		int(enemy["ac"]),
-		"disadvantage" if player_data["attack_disadvantage"] else "normal")
+		"disadvantage" if has_player_disadvantage() else "normal")
 
 	print("================================")
 	print("PLAYER ATTACK: ", Dice.describe(result))
@@ -2255,7 +2472,7 @@ func build_hud_state() -> Dictionary:
 				GameManager.get_player_stat("attack_bonus"),
 				int(enemy["ac"])]
 
-			if GameManager.player_data["attack_disadvantage"]:
+			if has_player_disadvantage():
 				context_info += " (disadvantage)"
 			confirm_text = "ATTACK"
 			confirm_enabled = true
@@ -2351,6 +2568,8 @@ func build_hud_state() -> Dictionary:
 		"action_enabled": not player_attack_used,
 		"back_visible": back_visible,
 		"bonus_actions": get_bonus_actions(),
+		"round": current_turn_number,
+		"turn_order": get_turn_order(),
 
 		"message": combat_message}
 
