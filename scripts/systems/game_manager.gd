@@ -137,6 +137,7 @@ func update_character_data() -> void:
 		"attack_disadvantage": size == "Small" and stats["weapon_id"] in HEAVY_WEAPONS,
 		"attack_range": stats["attack_range"],
 		"movement": stats["movement"],
+		"dex_mod": stats["modifiers"]["dex"],
 		# Dipakai layar pilih karakter lama; SRD tidak punya defense.
 		"attack": stats["attack_bonus"],
 		"defense": 0
@@ -254,7 +255,9 @@ func set_character(data: Dictionary, builder: StatBuilder = null) -> String:
 
 
 func get_player_data() -> Dictionary:
-	return player_data.duplicate(true)
+	var data: Dictionary = player_data.duplicate(true)
+	data["dex_mod"] = StatBuilder.modifier(data["abilities"]["dex"])
+	return data
 
 
 func get_player_stat(stat_name: String) -> int:
