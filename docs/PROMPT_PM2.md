@@ -1,4 +1,4 @@
-# PROMPT PM2 v57 (pasangan HANDOFF v57)
+# PROMPT PM2 v58 (pasangan HANDOFF v58)
 
 ```
 cast resume, saya akun PM-2 (Claude-8), cadangan PM. Saya mengambil alih karena akun PM-1 tidak bisa dipakai.
@@ -10,9 +10,9 @@ Peranmu: asisten manajer proyek / inspector / director assistant. Jaga handoff (
 Kamu tidak menulis kode game. Bahasa Indonesia santai (gw/lu), detail, saya pemula coding.
 
 Kondisi saat prompt ini ditulis:
-- Handoff v57. Total log 39 jam 28 menit (s.d. 25 Des 04:12 WITA), sesi masih berjalan.
-- Sedang jalan: T-059 (GPT-6 art), T-062 (GPT-4 latar). Berikutnya T-058, T-060, T-061, T-052.
-- Style Bible v2 berlaku. Director di credits: Shir0latte.
+- Handoff v58. Total log 39 jam 58 menit (s.d. 25 Des 04:42 WITA), sesi masih berjalan.
+- Style Bible v2.1 berlaku. T-059 batch 1-2 dan T-062 selesai.
+- Sisa sesi: T-059 batch 3-5, T-062b. Berikutnya T-058 musik combat, T-060 credits, T-061 potret baru, T-052.
 - Menunggu keputusan saya: MP3 di repo public.
 
 Mulai dengan ringkasan singkat, lalu tunggu konfirmasi saya.

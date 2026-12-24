@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v57 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 04:12 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v58 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 04:42 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,8 +9,8 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-HEAD diperiksa: f8366ed.
-SELESAI (user-confirmed): sampai T-044, T-046a/b, T-047 s.d. T-051, T-054, T-056, T-057.
+HEAD diperiksa: 866435b.
+SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-062; T-059 batch 1-2.
 BELUM: T-052, T-053, T-058, T-025c, T-042, T-055, T-059 s.d. T-062.
 PLAYTEST 0: berjalan (Android).
 KEPUTUSAN DIRECTOR:
@@ -20,14 +20,15 @@ KEPUTUSAN DIRECTOR:
 - Narasi bahasa Inggris; rilis teks + musik dulu, suara menyusul.
 - MUSIK: menu "Medieval Ambient", char select "Fantasy Medieval Melody", narasi "Medieval Quiet Shore".
   Combat HARUS punya musik (menggantikan "combat tanpa musik" di T-051).
-- ART STYLE: docs/Mythweaver_Visual_Style_Bible_v2.0.md (disetujui). Awalan prompt di bagian 10.
+- ART STYLE: docs/Mythweaver_Visual_Style_Bible_v2.1.md. Tinta tegas, cel shading, warna jenuh, kontras tinggi.
+Latar gelap polos HANYA karakter/token; environment memenuhi seluruh bingkai, tanpa sisi kosong.
 ART DIGANTI BERTAHAP: ranger, wizard, bard, token goblin + skeleton, master reference. Nama file tetap sama.
 TERBUKA: MP3 asli ada di repo public (lisensi Pixabay melarang distribusi mandiri) - menunggu keputusan;
 ledger T-054 dan potret bard perlu dilengkapi.
 MUSIK COMBAT: biasa "Tense Medieval Score for Video Games" (NickPanek); boss "Fantasy Medieval Epic Music" (DeusLower).
 CREDITS (user): cantumkan tim pengembang; Director: "Shir0latte".
 BATAS GPT: maks 2 gambar per permintaan, maks 3 lampiran awal.
-LOG: 39:13 + 03:57-04:12 (15m) = 39 jam 28 menit (sesi masih berjalan).
+LOG: 39:28 + 04:12-04:42 (30m) = 39 jam 58 menit (sesi masih berjalan).
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 6 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -73,8 +74,8 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| sesi ini | T-059 art gaya v2, 2 gambar per batch | GPT-6 | director pilih, baris ledger |
-| sesi ini | T-062 latar main menu (uji latar v2) | GPT-4 (chat baru) | director setuju |
+| sesi ini | T-059 batch 3-5: Wizard + Bard; Elf male + Dwarf female; Dwarf male | GPT-6 | director pilih, baris ledger |
+| sesi ini | T-062b perbaiki sisi kiri latar menu, lalu latar char select | GPT-4 | tanpa area kosong |
 | 1 | T-058 musik combat + boss | DEV-5 | loop dan transisi lolos |
 | 2 | T-060 credits tim + T-061 daftar potret baru | DEV-2 | tampil di HP |
 | 3 | T-052 layout main menu + volume | DEV-2 | sesuai T-048 |
@@ -147,4 +148,5 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v57. Sesi ini: T-059 dan T-062 sampai limit. NEXT: T-058.
+Handoff v58. Sesi ini: T-059 batch 3-5, T-062b. NEXT: T-058, T-061.
+master_style.png diganti salinan potret fighter uji (tanpa generate baru).
