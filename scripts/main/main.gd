@@ -124,6 +124,11 @@ var current_turn_number: int = 1
 var movement_remaining: int = 0
 var player_attack_used: bool = false
 
+# SECOND WIND: 1x PER COMBAT (BELUM ADA SISTEM REST; RESTART MEMUAT ULANG SCENE)
+
+var second_wind_used: bool = false
+var has_second_wind: bool = false
+
 # STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
 # Hanya bermakna saat current_turn_phase == PHASE_PLAYER; di fase lain = IDLE.
 #
@@ -209,6 +214,12 @@ func _ready() -> void:
 	# ANDROID BACK SAAT COMBAT TIDAK MENUTUP GAME (LIHAT _notification)
 
 	get_tree().quit_on_go_back = false
+
+	# DARI ability_database (HANYA FIGHTER / WARRIOR YANG PUNYA)
+
+	for record in GameManager.get_ability_metadata(GameManager.selected_class):
+		if record.get("id", "") == "second_wind":
+			has_second_wind = true
 
 	begin_player_turn("Your turn begins!")
 
@@ -1034,6 +1045,84 @@ func attack_enemy() -> void:
 	print("================================")
 	queue_redraw()
 
+
+
+# ==================================================
+# 7B. BONUS ACTION
+# ==================================================
+
+# ALASAN SECOND WIND TIDAK BISA DIPAKAI ("" = BISA)
+
+func get_second_wind_block_reason() -> String:
+
+	if second_wind_used:
+		return tr("Already used this combat")
+
+	if GameManager.get_player_stat("hp") >= GameManager.get_player_stat("max_hp"):
+		return tr("HP is full")
+
+	return ""
+
+
+# DAFTAR UNTUK HUD (KONTRAK T-004)
+
+func get_bonus_actions() -> Array[Dictionary]:
+
+	var actions: Array[Dictionary] = []
+
+	if has_second_wind:
+
+		var reason: String = get_second_wind_block_reason()
+
+		actions.append({
+			"id": "second_wind",
+			"name": tr("Second Wind"),
+			"enabled": reason == "",
+			"reason": reason})
+
+	return actions
+
+
+func use_second_wind() -> void:
+
+	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING:
+		return
+
+	if not has_second_wind:
+		return
+
+	var reason: String = get_second_wind_block_reason()
+
+	if reason != "":
+		combat_message = reason
+		queue_redraw()
+		return
+
+	second_wind_used = true
+
+	var dice_roll: int = randi_range(1, 10)
+	var level: int = GameManager.get_player_stat("level")
+	var hp_before: int = GameManager.get_player_stat("hp")
+
+	GameManager.heal_player(dice_roll + level)
+
+	var healed: int = GameManager.get_player_stat("hp") - hp_before
+
+	show_floating_text(
+		player_pixel_position,
+		"+%d" % healed,
+		Color(0.4, 1.0, 0.5))
+
+	combat_message = tr("Second Wind: roll %d + level %d | +%d HP") % [
+		dice_roll,
+		level,
+		healed]
+
+	print("SECOND WIND: ", dice_roll, " + ", level, " | HEALED: ", healed)
+
+	# TUTUP SUBMENU; ACTION DAN SISA GERAK TIDAK TERPAKAI
+
+	change_state(CmdState.MOVE_SELECT)
 
 
 # ==================================================
@@ -2334,6 +2423,7 @@ func build_hud_state() -> Dictionary:
 		"move_enabled": not is_movement_used(),
 		"action_enabled": not player_attack_used,
 		"back_visible": back_visible,
+		"bonus_actions": get_bonus_actions(),
 
 		"message": combat_message}
 
@@ -2396,6 +2486,9 @@ func _on_hud_command(command: String) -> void:
 				change_state(CmdState.MOVE_SELECT)
 			else:
 				change_state(CmdState.BONUS_MENU)
+
+		"ability:second_wind":
+			use_second_wind()
 
 		"ability_attack":
 
