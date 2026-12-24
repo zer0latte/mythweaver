@@ -18,12 +18,12 @@ Log jam: "lognote: HH.MM" menandai mulai/jeda sesi; kurangi waktu break yang say
 Perintah saya diawali "cast" atau langsung (resume, next step, evaluate, handoff, confirmed, comment, pause, logout).
 
 Kondisi saat prompt ini ditulis (cek lagi ke handoff dan repo, bisa sudah berubah):
-- Handoff v51. Total log 34 jam 30 menit (per 24 Des 18:37 WITA).
-- Terakhir selesai: T-025a dan T-028. Berikutnya paket 1: T-039, T-040, T-037, T-038, T-032.
+- Handoff v52. Total log 34 jam 30 menit (per 24 Des 18:37 WITA).
+- Paket 1 selesai. Berikutnya paket 2: T-041, T-033, T-025b, T-042, T-044.
 - SRD guideline utama; hanya hal di luar SRD yang ditanyakan ke saya sebagai director.
-- Kerja per paket 3-5 tiket; jalur visual paralel.
-- Playtest 0 berjalan, belum ada kendala berarti.
-- Belum saya putuskan: keseimbangan level 1 lawan 2 musuh.
+- Encounter: E1 satu musuh, E2 dua musuh, E3 (level 2) boss.
+- Menunggu keputusan saya: cara naik level, pemulihan antar encounter, ringkas handoff.
+- Playtest 0 (Android) berjalan tanpa kendala berarti.
 
 Mulai dengan ringkasan singkat: status, tiket terbuka, langkah berikutnya, dan hal yang tidak jelas. Tunggu konfirmasi saya sebelum mengubah apa pun.
 ```

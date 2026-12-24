@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v51 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v52 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,17 +13,16 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-Per 24 Des 2026, sesudah 18:37 WITA. HEAD diperiksa: 4ad3a2d.
-SELESAI (user-confirmed): sampai T-024, T-025a-data, T-025a, T-027, T-028, T-030, T-031.
-BELUM: T-032, tes combat lama belum diperbarui sejak T-025a, teks stat character_select usang, token belum dipasang.
-PLAYTEST 0: sedang dijalankan tester, tidak ada kendala berarti sejauh ini (APK sebelum T-025a).
-KEPUTUSAN DIRECTOR:
-- SRD adalah guideline utama. Hanya hal di luar / tidak ada di SRD yang ditanyakan ke user.
-- Penalti heavy weapon (sudah jalan) dan syarat STR 13 Chain Mail ikut SRD.
-- Kerjakan per paket 3-5 tiket tanpa mengorbankan kualitas. Maks 3 tiket kode, file berbeda.
-- Jalur visual (artwork, layout) berjalan sejak sekarang, paralel dengan sistem.
-BELUM DIPUTUSKAN: keseimbangan level 1 lawan 2 musuh (bot: Fighter 12/40, Ranger 14/40, Wizard 1/40).
-LOG: total 34 jam 30 menit (per 18:37).
+Per 24 Des 2026. HEAD diperiksa: e8fc4fc.
+SELESAI (user-confirmed): sampai T-031, paket 1 (T-032, T-037, T-038, T-039, T-040).
+PLAYTEST 0: berjalan di Android, tidak ada kendala berarti sejauh ini.
+KEPUTUSAN DIRECTOR: SRD guideline utama; kerja per paket 3-5 tiket (maks 3 tiket kode, file berbeda); jalur visual
+paralel; tiga encounter: E1 lawan 1 musuh, E2 lawan 2 musuh, E3 (level 2) lawan boss.
+MENUNGGU KEPUTUSAN: (1) naik level 2 milestone atau XP SRD (E1+E2 hanya sekitar 150 dari 300 XP); (2) pemulihan antar
+encounter; (3) ringkas handoff dan arsipkan riwayat.
+TERBUKA: C3 kunci attack/defense lama (DEV-3); C4 disadvantage jarak jauh saat menempel (ikut SRD);
+entri ledger T-028 dan T-038 digabung ke ASSET_LEDGER.md (GPT-1); master_style.png ikut APK (DEV-5); PNG cracks.
+LOG: total 34 jam 30 menit (per 18:37; belum ada lognote sesudahnya).
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -67,14 +66,14 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET (per paket)
 | Paket | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| 1 | T-039 perbarui tes + review T-025a | DEV-4 | Gagal: 0 |
-| 1 | T-040 teks stat character_select | DEV-2 | angka sesuai SRD |
-| 1 | T-037 pasang token Goblin & Skeleton | DEV-1 | tampil bulat di HP |
-| 1 | T-038 potret Fighter, Ranger, Wizard | GPT-1 | user pilih, ledger terisi |
-| 1 | T-032 spesifikasi alur buat karakter | DES-1 | disetujui |
-| 2 | T-033 layar karakter, T-025b initiative, T-035 battle map, T-041 STR 13, tes | DEV-2, DEV-1, GPT-3, DEV-3, DEV-4 | |
-| 3 | T-025c, d, e, pasang potret & map, T-010 cracks | DEV-1, DEV-2, DES-1 | |
-| sesudahnya | T-026 leveling, lalu prolog & interaction, map & exploration | | |
+| 2 | T-041 simpan data karakter, dragon ancestry, STR 13 | DEV-3 | tersedia untuk T-033 |
+| 2 | T-033 layar buat karakter (T-032) | DEV-2 | alur 5 layar jalan di HP |
+| 2 | T-025b logika initiative + turn order + C4 | DEV-1 | urutan sesuai T-027 |
+| 2 | T-042 potret race + gender (mulai Human, Elf, Dwarf) + ledger | GPT-1 | user pilih |
+| 2 | T-044 tes + review paket 2 | DEV-4 | Gagal: 0 |
+| 3 | T-025c/d/e, chip turn order, 12 emblem (GPT-4), battle map (GPT-3), T-010 | | |
+| 4 | encounter E1-E3 + T-026 leveling | | keputusan 1 dan 2 |
+| siap kapan saja | T-045 ekspor Windows (.zip), web menyusul | DEV-5 | jalan di PC lain |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (dikerjakan setelah T-025a dan T-025b)
 T-025c Opportunity attack + aksi:
@@ -367,4 +366,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v51. NEXT: paket 1. Serah terima: docs/PROMPT_PM2.md.
+Handoff v52. NEXT: paket 2. Serah terima: docs/PROMPT_PM2.md.
