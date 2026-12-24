@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v42 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v43 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,16 +13,16 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-Per 24 Des 2026, 15:44 WITA. HEAD diperiksa: e283473.
-SELESAI (user-confirmed): A0-A3, A4.1-A4.4b, A5.1 (T-004a/b), A5.2, SFX, U1, T-001b s.d. T-003C, T-007 s.d. T-009,
-T-011 s.d. T-018.
-BELUM: A4.3c (ditunda), A5.4 (T-006), T-020, U4-U5.
-KEPUTUSAN: Second Wind nonaktif saat HP penuh; batas pakai ikut SRD 5.1 (1x, pulih saat rest; sementara = 1x per combat).
-Database race/class mengikuti docs/RENCANA_DATABASE.md (menggantikan T-015).
+Per 24 Des 2026, 16:57 WITA. HEAD diperiksa: 0d809aa.
+SELESAI (user-confirmed): A0-A5.2 (kecuali A4.3c), SFX, U1, T-001b s.d. T-003C, T-007 s.d. T-009, T-011 s.d. T-018,
+T-020, T-021, T-022.
+BELUM: A4.3c (ditunda), A5.4 (T-006), U4-U5. User sudah mengajak 2 orang tester; APK Playtest 0 belum dibuat.
+RENCANA ATURAN: desain dice roll, ability score, skill check sekarang (T-027); ability score + dice di combat setelah
+Playtest 0; skill check di fase prolog & interaction.
 URUTAN FASE: Playtest 0 -> leveling -> HUD & menu karakter -> prolog & interaction -> map & exploration.
-TERBUKA: komentar usang enemy_database.gd; atribusi 5.1 + 5.2.1 di Credits; PNG cracks (T-010); tests/ jangan ikut APK;
-suara penyembuhan belum ada; repo PUBLIC.
-LOG: 31:55 + 15:17-15:44 (27m) = 32 jam 22 menit.
+TERBUKA: teks bonus Elf di character_select masih menyebut +1 Range; suara heal; atribusi 5.1 + 5.2.1 di Credits;
+PNG cracks (T-010); tests/ jangan ikut APK; repo PUBLIC.
+LOG: 32:22 + 15:44-16:57 dikurangi 30 menit (43m) = 33 jam 05 menit.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -66,12 +66,11 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| 1 | T-020 tes Second Wind + review | DEV-4 | Gagal: 0 |
-| 2 | T-006 Credits, token, suara heal, build (tanpa tests/) | DEV-5 (+DEV-2) | APK Playtest 0 |
-| paralel | T-021 spesifikasi stat | DES-1 | disetujui |
-| paralel | T-022 race_database | DEV-3 | data SRD 5.1 terverifikasi |
-| paralel | T-019 spesifikasi prolog & exploration | DES-1 (+GPT-2) | disetujui |
-| setelah P0 | T-023 s.d. T-026 | lihat RENCANA_DATABASE.md | |
+| 1 | T-006a teks bonus Elf + layar Credits | DEV-2 | atribusi 5.1 + 5.2.1 tampil |
+| 1 paralel | T-006b suara heal, ekspor tanpa tests/, APK | DEV-5 | APK terpasang di HP |
+| 2 | Playtest 0: 2 tester + docs/FORM_TESTER.md | user | dua form terisi |
+| paralel, tanpa kode | T-027 spesifikasi dice, ability score, skill check | DES-1 | disetujui |
+| setelah P0 | T-023 class data -> T-024 stat_builder + ability score -> T-025 dice di combat -> T-026 leveling | DEV-3, DEV-4, DEV-1, DEV-2 | |
 
 ## 1. PROJECT
 - Game tactical RPG 2D, D&D-INSPIRED (bukan menyalin seluruh isi D&D WoTC), mencakup mekanisme inti:
@@ -350,4 +349,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v42. NEXT: T-020 (DEV-4); T-021 (DES-1); T-022 (DEV-3).
+Handoff v43. NEXT: T-006a + T-006b, lalu Playtest 0; T-027 paralel.
