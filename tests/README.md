@@ -5,15 +5,15 @@
 ## Persiapan (sekali saja)
 1. Taruh folder `tests` di folder project, sejajar dengan `project.godot`.
 2. Buka project di Godot editor sekali, tunggu import selesai, lalu tutup.
-3. Cari folder tempat `Godot_v4.8-stable_win64.exe` disimpan. Di paket unduhan Windows biasanya ada juga `Godot_v4.8-stable_win64_console.exe`. Pakai yang **console** supaya hasilnya kelihatan.
+3. Godot ada di `C:\Users\user\Documents\Proyek Game\Godot v4.8\`. Perintah di bawah memakai `Godot_v4.8-stable_win64.exe`; `| Out-Host` membuat PowerShell menunggu dan menampilkan hasilnya.
 
 ## Menjalankan (Windows)
 1. Buka folder project di File Explorer: `C:\Users\user\Documents\Proyek Game\mythweaver`
 2. Klik address bar, ketik `powershell`, tekan Enter.
-3. Ketik perintah ini. Ganti `C:\Godot` dengan folder Godot lu, tanda kutipnya tetap dipakai:
+3. Ketik perintah ini, tanda kutipnya tetap dipakai:
 
 ```
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . -s res://tests/run_tests.gd
+& "C:\Users\user\Documents\Proyek Game\Godot v4.8\Godot_v4.8-stable_win64.exe" --headless --path . -s res://tests/run_tests.gd | Out-Host
 ```
 
 ## Membaca hasil
@@ -30,3 +30,12 @@ Akses ke data musuh ada di bagian `ADAPTER` di `run_tests.gd` (daftar `m.enemies
 
 ## Git
 Godot mungkin membuat `run_tests.gd.uid`. Ikut di-commit saja, seperti `.uid` lain di project.
+
+## Tes stat builder dan data class (T-031)
+File terpisah, jalankan dengan perintah yang sama tapi ganti nama skripnya:
+
+```
+& "C:\Users\user\Documents\Proyek Game\Godot v4.8\Godot_v4.8-stable_win64.exe" --headless --path . -s res://tests/run_stat_tests.gd | Out-Host
+```
+
+Angka harapannya diketik ulang dari spesifikasi T-021/T-027. Kalau tes gagal, cek dulu apakah spesifikasinya berubah; jangan menyalin angka dari database ke tes hanya supaya lolos.
