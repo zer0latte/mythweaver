@@ -39,3 +39,10 @@ Tanggal: ____  Commit: ____  Perangkat: ____
 - [ ] Dipakai sekali saja; RESTART membuatnya tersedia lagi
 - [ ] Wizard: "No bonus actions available."
 - [ ] HP: tombol mudah ditekan, teks dua baris tidak terpotong
+
+## Aturan SRD dan dadu (T-025a)
+- [ ] Fighter Human: HP 12, ATK +5, DMG 1d8+3, AC 18; Goblin: HP 7, AC 15
+- [ ] Ticker: "d20 (..) +5 = .. vs AC .. - HIT/MISS/CRITICAL", terbaca di HP
+- [ ] Halfling Ranger: "(disadvantage)" saat konfirmasi, dua angka d20 di ticker
+- [ ] Second Wind berhenti di HP maksimal
+- [ ] Bard/Cleric/Druid/Rogue: jarak 1, suara melee

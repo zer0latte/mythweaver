@@ -98,6 +98,14 @@ func enemy_hp(index: int = 0) -> int:
 func set_enemy_stat(key: String, value: int, index: int = 0) -> void:
 	m.enemies[index][key] = value
 
+func set_enemy_damage(notation: String, index: int = 0) -> void:
+	m.enemies[index]["damage"] = notation
+
+# Musuh yang pasti kena (selama d20 bukan 1) dengan damage tepat
+func make_enemy_strong(damage: int, index: int = 0) -> void:
+	set_enemy_stat("attack_bonus", 100, index)
+	set_enemy_damage("0d6+%d" % damage, index)
+
 # Tes perilaku dasar memakai Goblin saja supaya hasilnya pasti
 func keep_only_goblin() -> void:
 	m.enemies.resize(1)
@@ -150,6 +158,21 @@ func press_key(code: int) -> void:
 func back() -> void:
 	m.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 
+# Cari seed yang membuat lemparan d20 berikutnya persis seperti yang diminta
+func force_d20(values: Array) -> void:
+	var probe: RandomNumberGenerator = RandomNumberGenerator.new()
+	for candidate in range(1, 200000):
+		probe.seed = candidate
+		var found: bool = true
+		for value in values:
+			if probe.randi_range(1, 20) != value:
+				found = false
+				break
+		if found:
+			m.dice.set_seed(candidate)
+			return
+	check(false, "seed untuk d20 %s tidak ketemu" % [values])
+
 func wait(seconds: float) -> void:
 	await create_timer(seconds).timeout
 
@@ -163,12 +186,14 @@ func wait_until_idle() -> void:
 # ==================================================
 
 func test_01_data_karakter() -> void:
-	check(gm.get_player_stat("max_hp") == 26, "Fighter Human HP 26")
-	check(gm.get_player_stat("attack") == 7, "Fighter Human ATK 7")
+	check(gm.get_player_stat("max_hp") == 12, "Fighter Human HP 12")
+	check(gm.get_player_stat("attack_bonus") == 5, "Fighter Human ATK +5")
+	check(gm.player_data["damage"] == "1d8+3", "damage 1d8+3")
+	check(gm.get_player_stat("ac") == 18, "AC 18")
 	check(gm.get_player_stat("attack_range") == 1, "Fighter Human range 1")
 	gm.select_race("Elf")
 	check(gm.get_player_stat("attack_range") == 1, "Fighter Elf range 1 (T-009)")
-	check(gm.get_player_stat("attack") == 8, "Elf tetap +1 attack")
+	check(gm.get_player_stat("attack_bonus") == 4, "Fighter Elf ATK +4 (tanpa bonus STR)")
 	gm.select_class("Ranger")
 	check(gm.get_player_stat("attack_range") == 4, "Ranger Elf range 4")
 	reached_end = true
@@ -184,7 +209,7 @@ func test_02_awal_combat() -> void:
 	check(m.enemies.size() == 2, "combat mulai dengan 2 musuh")
 	check(m.enemies[1]["name"] == "Skeleton Archer" and enemy_pos(1) == Vector2i(15, 4), "Archer di (15,4)")
 	check(enemy_hp(1) == 13 and int(m.enemies[1]["attack_range"]) == 4, "Archer HP 13, range 4")
-	check(enemy_hp() == 12, "Goblin HP 12")
+	check(enemy_hp() == 7, "Goblin HP 7")
 	reached_end = true
 
 
@@ -282,26 +307,28 @@ func test_10_tap_pojok_dan_batal_serang() -> void:
 
 func test_11_serangan_kena() -> void:
 	place(Vector2i(3, 5), Vector2i(4, 4)) # diagonal = bersebelahan
-	set_enemy_stat("ac", 1)
+	set_enemy_stat("hp", 100)
+	force_d20([10]) # 10 + 5 = 15 vs AC 15
 	tap(enemy_pos())
 	m._on_hud_command("confirm")
-	check(enemy_hp() == 6, "damage = ATK 7 - DEF 1")
+	var left: int = enemy_hp()
+	check(100 - left >= 4 and 100 - left <= 11, "damage 1d8+3 (dapat %d)" % (100 - left))
 	check(m.player_attack_used, "serangan terpakai")
 	check(not hud()["action_enabled"], "tombol ACTION mati")
 	tap(enemy_pos())
-	check(m.cmd_state != CONFIRM_ATTACK and enemy_hp() == 6, "tidak bisa serang dua kali")
+	check(m.cmd_state != CONFIRM_ATTACK and enemy_hp() == left, "tidak bisa serang dua kali")
 	reached_end = true
 
 
 func test_12_serangan_meleset() -> void:
 	place(Vector2i(3, 5), Vector2i(4, 5))
-	set_enemy_stat("ac", 100)
+	force_d20([9]) # 9 + 5 = 14 vs AC 15
 	m._on_hud_command("action")
 	m._on_hud_command("ability_attack")
 	m._on_hud_command("confirm")
-	check(enemy_hp() == 12, "HP musuh tetap")
+	check(enemy_hp() == 7, "HP musuh tetap")
 	check(m.player_attack_used, "meleset tetap memakai serangan")
-	check(str(hud()["message"]).begins_with("MISS!"), "pesan MISS")
+	check(str(hud()["message"]) == "d20 (9) +5 = 14 vs AC 15 - MISS", "pesan MISS lengkap")
 	reached_end = true
 
 
@@ -328,23 +355,25 @@ func test_14_giliran_musuh_mendekat() -> void:
 	check(maxi(absi(enemy_pos().x - 3), absi(enemy_pos().y - 5)) == 5, "Goblin maju 3 tile")
 	check(m.current_turn_number == 2 and m.current_turn_phase == "PLAYER", "kembali ke turn 2")
 	check(m.movement_remaining == 6 and not m.player_attack_used, "jatah direset")
-	check(gm.get_player_stat("hp") == 26, "HP utuh")
+	check(gm.get_player_stat("hp") == 12, "HP utuh")
 	reached_end = true
 
 
 func test_15_musuh_menyerang() -> void:
 	place(Vector2i(3, 5), Vector2i(4, 5))
-	set_enemy_stat("attack", 100) # pasti kena
+	make_enemy_strong(97)
+	force_d20([10])
 	gm.player_data["max_hp"] = 500
 	gm.player_data["hp"] = 500
 	m.end_player_turn()
 	await wait_until_idle()
-	check(gm.get_player_stat("hp") == 403, "damage = ATK 100 - DEF 3")
-	set_enemy_stat("attack", -100) # pasti meleset
+	check(gm.get_player_stat("hp") == 403, "damage diambil dari notasi musuh")
+	set_enemy_stat("attack_bonus", -100)
+	force_d20([10])
 	m.end_player_turn()
 	await wait_until_idle()
 	check(gm.get_player_stat("hp") == 403, "meleset tidak mengurangi HP")
-	check(str(hud()["message"]).contains("MISSES"), "pesan MISSES")
+	check(str(hud()["message"]).contains("- MISS"), "pesan MISS")
 	reached_end = true
 
 
@@ -372,7 +401,7 @@ func test_16_back_android() -> void:
 
 func test_17_menang_dan_restart() -> void:
 	place(Vector2i(3, 5), Vector2i(4, 5))
-	set_enemy_stat("ac", 1)
+	force_d20([15])
 	set_enemy_stat("hp", 1)
 	gm.take_damage(5)
 	tap(enemy_pos())
@@ -384,15 +413,16 @@ func test_17_menang_dan_restart() -> void:
 	await process_frame
 	await process_frame
 	m = current_scene
-	check(m != null and m.current_turn_phase == "PLAYER" and enemy_hp() == 12, "RESTART mengulang combat")
+	check(m != null and m.current_turn_phase == "PLAYER" and enemy_hp() == 7, "RESTART mengulang combat")
 	check(m.enemies.size() == 2 and enemy_hp(1) == 13, "RESTART memunculkan 2 musuh lagi")
-	check(gm.get_player_stat("hp") == 26, "HP pulih")
+	check(gm.get_player_stat("hp") == 12, "HP pulih")
 	reached_end = true
 
 
 func test_18_kalah_dan_main_menu() -> void:
 	place(Vector2i(3, 5), Vector2i(4, 5))
-	set_enemy_stat("attack", 100)
+	make_enemy_strong(97)
+	force_d20([10])
 	m.end_player_turn()
 	await wait_until_idle()
 	check(m.current_turn_phase == "DEFEAT", "DEFEAT")
@@ -461,11 +491,13 @@ func test_22_menang_setelah_semua_mati() -> void:
 	for i in [0, 1]:
 		set_enemy_stat("ac", 1, i)
 		set_enemy_stat("hp", 1, i)
+	force_d20([10])
 	tap(enemy_pos(0))
 	m._on_hud_command("confirm")
 	check(m.current_turn_phase == "PLAYER", "1 musuh mati belum menang")
 	check(m.is_tile_walkable(enemy_pos(0)), "tile musuh mati bisa dilewati")
 	m.player_attack_used = false # anggap giliran baru
+	force_d20([10])
 	tap(enemy_pos(1))
 	m._on_hud_command("confirm")
 	check(m.current_turn_phase == "VICTORY", "semua mati = VICTORY")
@@ -479,9 +511,10 @@ func test_23_semua_musuh_hidup_bergiliran() -> void:
 	add_enemy("Goblin Mati", Vector2i(3, 4))
 	set_enemy_stat("hp", 0, 2)
 	for i in [0, 1, 2]:
-		set_enemy_stat("attack", 100, i)
+		make_enemy_strong(97, i)
 	gm.player_data["max_hp"] = 500
 	gm.player_data["hp"] = 500
+	force_d20([10, 11])
 	m.end_player_turn()
 	await wait_until_idle()
 	check(gm.get_player_stat("hp") == 306, "2 serangan x 97, musuh mati tidak ikut")
@@ -520,7 +553,7 @@ func test_25_b1_pemain_tidak_tembus_batu() -> void:
 	tap(enemy_pos())
 	check(m.cmd_state == MOVE_SELECT and hud()["message"] == "No line of sight!", "pesan No line of sight")
 	m.attack_enemy()
-	check(not m.player_attack_used and enemy_hp() == 12, "attack_enemy juga menolak")
+	check(not m.player_attack_used and enemy_hp() == 7, "attack_enemy juga menolak")
 	place(Vector2i(4, 5), Vector2i(6, 5))
 	tap(enemy_pos())
 	check(m.cmd_state == CONFIRM_ATTACK, "tanpa batu bisa menyerang")
@@ -531,12 +564,13 @@ func test_26_archer_tidak_menembak_tembus_batu() -> void:
 	await setup_full()
 	m.enemies.remove_at(0) # tinggal Archer
 	place(Vector2i(4, 2), Vector2i(6, 2))
-	set_enemy_stat("attack", 100)
+	make_enemy_strong(3)
+	force_d20([10])
 	check(not m.can_enemy_hit(m.enemies[0]), "Archer terhalang batu")
 	m.end_player_turn()
 	await wait_until_idle()
 	check(enemy_pos() != Vector2i(6, 2), "Archer pindah dulu")
-	check(gm.get_player_stat("hp") < 26, "lalu menembak")
+	check(gm.get_player_stat("hp") < 12, "lalu menembak")
 	check(m.has_line_of_sight(enemy_pos(), Vector2i(4, 2)), "dari tile yang punya LoS")
 	reached_end = true
 
@@ -545,18 +579,19 @@ func test_27_archer_diam_bila_sudah_bisa_menembak() -> void:
 	await setup_full()
 	m.enemies.remove_at(0)
 	place(Vector2i(4, 7), Vector2i(8, 7))
-	set_enemy_stat("attack", 100)
+	make_enemy_strong(3)
+	force_d20([10])
 	m.end_player_turn()
 	await wait_until_idle()
 	check(enemy_pos() == Vector2i(8, 7), "tidak bergerak")
-	check(gm.get_player_stat("hp") < 26, "menembak dari jarak 4")
+	check(gm.get_player_stat("hp") < 12, "menembak dari jarak 4")
 	reached_end = true
 
 
 func test_28_r1_musuh_terpilih_mati() -> void:
 	await setup_full()
 	place(Vector2i(3, 5), Vector2i(4, 5))
-	set_enemy_stat("ac", 1)
+	force_d20([10])
 	set_enemy_stat("hp", 1)
 	tap(enemy_pos())
 	m._on_hud_command("confirm")
@@ -614,10 +649,10 @@ func test_30_second_wind_kontrak_dan_kelas() -> void:
 
 
 func test_31_second_wind_dipakai() -> void:
-	set_hp(3)
+	set_hp(1)
 	await open_bonus_menu()
 	use_wind()
-	var healed: int = gm.get_player_stat("hp") - 3
+	var healed: int = gm.get_player_stat("hp") - 1
 	check(healed >= 2 and healed <= 11, "pulih 1d10+1 (dapat %d)" % healed)
 	check(m.cmd_state == MOVE_SELECT, "submenu tertutup")
 	check(not m.player_attack_used and m.movement_remaining == 6, "Action dan gerak utuh")
@@ -633,9 +668,9 @@ func test_31_second_wind_dipakai() -> void:
 
 
 func test_32_second_wind_batas_hp() -> void:
-	set_hp(25)
+	set_hp(11)
 	use_wind()
-	check(gm.get_player_stat("hp") == 26, "tidak melebihi max_hp")
+	check(gm.get_player_stat("hp") == 12, "tidak melebihi max_hp")
 	check(str(hud()["message"]).contains("+1 HP"), "pesan menyebut HP yang benar-benar pulih")
 	reached_end = true
 
@@ -696,5 +731,143 @@ func test_36_second_wind_restart() -> void:
 	await process_frame
 	await process_frame
 	m = current_scene
-	check(not m.second_wind_used and gm.get_player_stat("hp") == 26, "RESTART mereset jatah dan HP")
+	check(not m.second_wind_used and gm.get_player_stat("hp") == 12, "RESTART mereset jatah dan HP")
+	reached_end = true
+
+
+# ---------- T-025a: DADU DAN ATURAN SRD ----------
+
+const DiceScript: GDScript = preload("res://scripts/systems/dice.gd")
+const Builder: GDScript = preload("res://scripts/systems/stat_builder.gd")
+
+
+func rolls_of(values: Array) -> Array[int]:
+	var result: Array[int] = []
+	result.assign(values)
+	return result
+
+
+func test_37_dadu_notasi() -> void:
+	check(DiceScript.parse("1d6+2") == {"count": 1, "sides": 6, "bonus": 2}, "1d6+2")
+	check(DiceScript.parse("1d8-1") == {"count": 1, "sides": 8, "bonus": -1}, "1d8-1")
+	check(DiceScript.parse(" 2d10+0 ") == {"count": 2, "sides": 10, "bonus": 0}, "spasi di tepi")
+	check(DiceScript.parse("1d10") == {"count": 1, "sides": 10, "bonus": 0}, "tanpa bonus")
+	for bad in ["", "d6", "1d", "abc", "1d6++2", "1d6+2x"]:
+		check(DiceScript.parse(bad).is_empty(), "ditolak: '%s'" % bad)
+	reached_end = true
+
+
+func test_38_dadu_lemparan() -> void:
+	var dice: RefCounted = DiceScript.new()
+	dice.set_seed(1)
+	for sides in [4, 6, 8, 10, 12, 20, 100]:
+		var seen: Dictionary = {}
+		for i in 3000:
+			seen[dice.roll(1, sides)["total"]] = true
+		check(seen.size() == sides and seen.has(1) and seen.has(sides), "d%d mencakup 1-%d" % [sides, sides])
+	var result: Dictionary = dice.roll(3, 6, 2)
+	var total: int = 2
+	for value in result["rolls"]:
+		total += value
+	check(result["rolls"].size() == 3 and result["total"] == total, "total = dadu + bonus")
+	check(dice.roll(1, 4, -10)["total"] == 0, "damage minimal 0")
+	check(dice.damage("2d6+3")["rolls"].size() == 2, "2 dadu")
+	var critical: Dictionary = dice.damage("2d6+3", true)
+	check(critical["rolls"].size() == 4, "critical = dadu 2x")
+	var sum: int = 3
+	for value in critical["rolls"]:
+		sum += value
+	check(critical["total"] == sum, "critical: modifier sekali")
+	var other: RefCounted = DiceScript.new()
+	dice.set_seed(5)
+	other.set_seed(5)
+	check(dice.roll(5, 20) == other.roll(5, 20), "seed sama = hasil sama")
+	check(dice.attack_test(0, 10)["rolls"].size() == 1, "normal = 1 d20")
+	check(dice.attack_test(0, 10, "advantage")["rolls"].size() == 2, "advantage = 2 d20")
+	reached_end = true
+
+
+func test_39_aturan_serangan() -> void:
+	var r: Dictionary = DiceScript.resolve_attack(rolls_of([10]), 5, 15)
+	check(r["success"] and not r["critical"] and r["total"] == 15, "sama dengan AC = kena")
+	check(not DiceScript.resolve_attack(rolls_of([9]), 5, 15)["success"], "di bawah AC = meleset")
+	r = DiceScript.resolve_attack(rolls_of([20]), -5, 100)
+	check(r["success"] and r["critical"], "natural 20 selalu kena dan critical")
+	check(not DiceScript.resolve_attack(rolls_of([1]), 100, 2)["success"], "natural 1 selalu meleset")
+	check(DiceScript.resolve_attack(rolls_of([4, 17]), 0, 10, "advantage")["chosen"] == 17, "advantage ambil tinggi")
+	r = DiceScript.resolve_attack(rolls_of([20, 3]), 5, 10, "disadvantage")
+	check(r["chosen"] == 3 and not r["critical"], "disadvantage ambil rendah")
+	check(DiceScript.describe(r) == "d20 (20,3 > 3) +5 = 8 vs AC 10 - MISS", "teks disadvantage")
+	check(DiceScript.describe(DiceScript.resolve_attack(rolls_of([14]), -1, 13)) == "d20 (14) -1 = 13 vs AC 13 - HIT", "teks bonus negatif")
+	reached_end = true
+
+
+func test_40_critical_dan_natural_1_di_combat() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("hp", 100)
+	set_enemy_stat("ac", 100)
+	force_d20([20])
+	tap(enemy_pos())
+	m._on_hud_command("confirm")
+	var damage: int = 100 - enemy_hp()
+	check(damage >= 5 and damage <= 19, "critical 2d8+3 (dapat %d)" % damage)
+	check(str(hud()["message"]).contains("CRITICAL"), "pesan CRITICAL")
+	m.player_attack_used = false
+	set_enemy_stat("ac", 1)
+	var before: int = enemy_hp()
+	force_d20([1])
+	tap(enemy_pos())
+	m._on_hud_command("confirm")
+	check(enemy_hp() == before, "natural 1 meleset walau AC 1")
+	reached_end = true
+
+
+func test_41_disadvantage_small_heavy() -> void:
+	var cases: Array = [["Ranger", "Halfling", true], ["Ranger", "Gnome", true], ["Barbarian", "Halfling", true],
+		["Ranger", "Human", false], ["Fighter", "Halfling", false]]
+	for case in cases:
+		await teardown()
+		await setup(case[0], case[1])
+		check(gm.player_data["attack_disadvantage"] == case[2], "%s %s" % [case[1], case[0]])
+	await teardown()
+	await setup("Ranger", "Halfling")
+	place(Vector2i(3, 7), Vector2i(6, 7))
+	tap(enemy_pos())
+	check(str(hud()["context_info"]).ends_with("(disadvantage)"), "konfirmasi menyebut disadvantage")
+	force_d20([18, 2])
+	m._on_hud_command("confirm")
+	check(str(hud()["message"]).begins_with("d20 (18,2 > 2)"), "dua angka, ambil rendah")
+	reached_end = true
+
+
+func test_42_teks_kartu_hud() -> void:
+	check(hud()["player_stats"] == "ATK +5  DMG 1d8+3  AC 18  RNG 1", "kartu pemain")
+	check(hud()["enemy_stats"] == "ATK +4  DMG 1d6+2  AC 15", "kartu Goblin")
+	reached_end = true
+
+
+func test_43_damage_musuh_dari_database() -> void:
+	place(Vector2i(3, 5), Vector2i(4, 5))
+	set_enemy_stat("attack_bonus", 100)
+	for case in [[10, 3, 8], [20, 4, 14]]:
+		gm.player_data["hp"] = 100
+		gm.player_data["max_hp"] = 100
+		force_d20([case[0]])
+		m.end_player_turn()
+		await wait_until_idle()
+		var damage: int = 100 - gm.get_player_stat("hp")
+		check(damage >= case[1] and damage <= case[2], "d20 %d: damage %d-%d (dapat %d)" % [case[0], case[1], case[2], damage])
+	reached_end = true
+
+
+func test_44_game_manager_sama_dengan_stat_builder() -> void:
+	for class_id in gm.CLASS_METADATA:
+		for race_id in gm.RACE_METADATA:
+			gm.select_class(class_id)
+			gm.select_race(race_id)
+			var want: Dictionary = Builder.build(class_id, race_id, 1)
+			var same: bool = true
+			for key in ["max_hp", "ac", "attack_bonus", "attack_range", "movement"]:
+				same = same and gm.get_player_stat(key) == want[key]
+			check(same and gm.get_player_stat("hp") == want["max_hp"], "%s %s" % [race_id, class_id])
 	reached_end = true
