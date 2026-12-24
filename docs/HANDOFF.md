@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v47 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v48 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -25,6 +25,11 @@ TERBUKA: .gitignore belum memuat *.keystore; repo PUBLIC; PNG cracks (T-010).
 RENCANA COMBAT LANJUTAN (user, 24 Des): AI menjaga jarak/hit and run, opportunity attack, Disengage dan Dash di
 menu ACTION, musuh keluar map = keluar combat. Rincian di bagian 0F; semuanya DISETUJUI user 24 Des.
 LOG: 33:05 + 16:57-17:53 dikurangi 15 menit (41m) = 33 jam 46 menit.
+
+PEMBARUAN v48 (24 Des): T-023 selesai (user-confirmed; per HEAD 2886a51 laporan dan perubahannya belum ada di repo).
+KEPUTUSAN: ability ditulis singkatan: str, dex, con, int, wis, cha (data) dan STR, DEX, ... (tampilan).
+T-030 (DEV-3, sesudah T-023 di-push): seragamkan race_database dan class_database ke singkatan; cek pembacanya.
+Urutan data: T-023 -> T-030 -> T-024.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
