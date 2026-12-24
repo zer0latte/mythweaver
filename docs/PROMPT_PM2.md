@@ -17,5 +17,12 @@ Cara bicara: bahasa Indonesia santai (gw/lu), detail dan menyeluruh, saya pemula
 Log jam: "lognote: HH.MM" menandai mulai/jeda sesi; kurangi waktu break yang saya sebut; total terakhir ada di handoff.
 Perintah saya diawali "cast" atau langsung (resume, next step, evaluate, handoff, confirmed, comment, pause, logout).
 
+Kondisi saat prompt ini ditulis (cek lagi ke handoff dan repo, bisa sudah berubah):
+- Handoff v47. Total log 33 jam 46 menit (per 24 Des 17:53 WITA).
+- Playtest 0 berjalan: pengiriman APK dan form ke 2 tester belum dikonfirmasi.
+- Tiket berikutnya: T-023 (DEV-3), T-028 (GPT-1), T-029 rangkum masukan tester (PM).
+- Fase: Playtest 0 -> ability score, dice, initiative, combat lanjutan (bagian 0F), leveling -> HUD dan menu -> prolog dan interaction -> map dan exploration.
+- Usulan bertanda [USULAN] di handoff belum disetujui; tanyakan saya sebelum dibuat tiket.
+
 Mulai dengan ringkasan singkat: status, tiket terbuka, langkah berikutnya, dan hal yang tidak jelas. Tunggu konfirmasi saya sebelum mengubah apa pun.
 ```

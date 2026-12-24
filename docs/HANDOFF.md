@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v43 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v47 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,16 +13,18 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-Per 24 Des 2026, 16:57 WITA. HEAD diperiksa: 0d809aa.
-SELESAI (user-confirmed): A0-A5.2 (kecuali A4.3c), SFX, U1, T-001b s.d. T-003C, T-007 s.d. T-009, T-011 s.d. T-018,
-T-020, T-021, T-022.
-BELUM: A4.3c (ditunda), A5.4 (T-006), U4-U5. User sudah mengajak 2 orang tester; APK Playtest 0 belum dibuat.
-RENCANA ATURAN: desain dice roll, ability score, skill check sekarang (T-027); ability score + dice di combat setelah
-Playtest 0; skill check di fase prolog & interaction.
-URUTAN FASE: Playtest 0 -> leveling -> HUD & menu karakter -> prolog & interaction -> map & exploration.
-TERBUKA: teks bonus Elf di character_select masih menyebut +1 Range; suara heal; atribusi 5.1 + 5.2.1 di Credits;
-PNG cracks (T-010); tests/ jangan ikut APK; repo PUBLIC.
-LOG: 32:22 + 15:44-16:57 dikurangi 30 menit (43m) = 33 jam 05 menit.
+Per 24 Des 2026, 17:53 WITA. HEAD diperiksa: d05b52d.
+SELESAI (user-confirmed): A0-A5.4 (kecuali A4.3c), SFX, U1, T-001b s.d. T-022 yang pernah dibuka, T-006a/b, T-027.
+BERJALAN: Playtest 0 (2 tester diajak; pengiriman APK dan form belum dikonfirmasi).
+BELUM: A4.3c (ditunda), ability score di game, dice damage, initiative, leveling, alur menu 4 layar, skill check,
+interaction, exploration, artwork karakter/lingkungan (U4-U5).
+SPESIFIKASI DISETUJUI: T-021 (perlengkapan), T-027 (dice, ability score, skill check, initiative).
+[USULAN PM] Playtest 1: combat dipicu otomatis dari adegan, tanpa tombol roll initiative; layar ability score dibuat
+sekalian dengan alur menu di fase 3 (fase 2 pakai standard array otomatis); T-023 dan art token boleh paralel.
+TERBUKA: .gitignore belum memuat *.keystore; repo PUBLIC; PNG cracks (T-010).
+RENCANA COMBAT LANJUTAN (user, 24 Des): AI menjaga jarak/hit and run, opportunity attack, Disengage dan Dash di
+menu ACTION, musuh keluar map = keluar combat. Rincian di bagian 0F; semuanya DISETUJUI user 24 Des.
+LOG: 33:05 + 16:57-17:53 dikurangi 15 menit (41m) = 33 jam 46 menit.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -66,11 +68,25 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| 1 | T-006a teks bonus Elf + layar Credits | DEV-2 | atribusi 5.1 + 5.2.1 tampil |
-| 1 paralel | T-006b suara heal, ekspor tanpa tests/, APK | DEV-5 | APK terpasang di HP |
-| 2 | Playtest 0: 2 tester + docs/FORM_TESTER.md | user | dua form terisi |
-| paralel, tanpa kode | T-027 spesifikasi dice, ability score, skill check | DES-1 | disetujui |
-| setelah P0 | T-023 class data -> T-024 stat_builder + ability score -> T-025 dice di combat -> T-026 leveling | DEV-3, DEV-4, DEV-1, DEV-2 | |
+| 1 | Playtest 0: kirim APK + FORM_TESTER | user | dua form terisi |
+| paralel, data saja | T-023 class_database | DEV-3 | data SRD terverifikasi |
+| paralel | T-028 contoh token Goblin & Skeleton (uji gaya) | GPT-1 | user setuju, ledger terisi |
+| 2 | T-029 rangkum masukan, buat tiket perbaikan | PM | daftar prioritas |
+| fase 2 | T-024 -> T-025a -> T-025b -> T-025c -> T-025d -> T-025e -> T-026 | DEV-3, DEV-4, DEV-1, DEV-2 | |
+
+## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (dikerjakan setelah T-025a dan T-025b)
+T-025c Opportunity attack + aksi:
+- Keluar dari jangkauan melee lawan memicu 1 serangan reaction (dua arah, 1 reaction per ronde). SRD 5.1.
+- Disengage (Action): gerak giliran ini tidak memicu opportunity attack. Goblin: bonus action (Nimble Escape).
+- Dash (Action): tambah gerak sebesar movement untuk giliran ini.
+- Menu ACTION diisi dari data: build_hud_state()["actions"] = [{id, name, enabled, reason}] (sepakati di tiket).
+T-025d AI (DISETUJUI user 24 Des):
+- Ranged menjauh dan tetap punya line of sight. Goblin HP <= 30% mundur; Skeleton tidak mundur.
+- Mundur maksimal sekali; bila terpojok, melawan.
+T-025e Kabur dari map (DISETUJUI user 24 Des):
+- Hanya lewat tile keluar yang ditandai di tepi map, hanya musuh yang sedang kabur.
+- Musuh kabur hilang dari turn order; combat menang bila semua musuh mati atau kabur.
+- XP musuh kabur setengah (dipakai saat leveling). Pemain kabur belum dibuat.
 
 ## 1. PROJECT
 - Game tactical RPG 2D, D&D-INSPIRED (bukan menyalin seluruh isi D&D WoTC), mencakup mekanisme inti:
@@ -349,4 +365,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v43. NEXT: T-006a + T-006b, lalu Playtest 0; T-027 paralel.
+Handoff v47. NEXT: jalankan Playtest 0; T-023 dan T-028 paralel. Serah terima: docs/PROMPT_PM2.md.
