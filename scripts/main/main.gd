@@ -1105,6 +1105,7 @@ func use_second_wind() -> void:
 	var hp_before: int = GameManager.get_player_stat("hp")
 
 	GameManager.heal_player(dice_roll + level)
+	sfx.play("heal")
 
 	var healed: int = GameManager.get_player_stat("hp") - hp_before
 

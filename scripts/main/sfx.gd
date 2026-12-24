@@ -66,6 +66,8 @@ func make(sound: String) -> AudioStreamWAV:
 			return make_step(false)
 		"step_heavy":
 			return make_step(true)
+		"heal":
+			return make_heal()
 		"victory":
 			return make_victory()
 		"defeat":
@@ -266,6 +268,26 @@ func make_ray(is_hit: bool) -> AudioStreamWAV:
 
 	fade_end(samples)
 	return to_stream(samples, 0.7)
+
+
+# ---------- PENYEMBUHAN: EMPAT NADA LEMBUT YANG NAIK DAN BERKILAU ----------
+
+func make_heal() -> AudioStreamWAV:
+
+	var samples: PackedFloat32Array = silence(0.75)
+	var notes: Array[float] = [523.25, 659.25, 783.99, 1046.5]
+
+	for n in range(notes.size()):
+		var first: int = int(SFX_RATE * 0.09 * n)
+
+		for i in range(first, samples.size()):
+			var t: float = float(i - first) / SFX_RATE
+			var wave: float = sin(TAU * notes[n] * t) + 0.25 * sin(TAU * notes[n] * 2.0 * t)
+			samples[i] += wave * minf(t / 0.015, 1.0) * exp(-t * 6.0) * 0.4
+
+	add_whoosh(samples, 0.05, 0.6, 1800.0, 4200.0, 3000.0, 0.12)
+	fade_end(samples)
+	return to_stream(samples, 0.6)
 
 
 # ---------- LANGKAH DAN MUSIK (DIPINDAH APA ADANYA) ----------
