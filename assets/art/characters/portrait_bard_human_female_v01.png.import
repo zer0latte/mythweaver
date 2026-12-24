@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvuk8qkfgeoqt"
-path="res://.godot/imported/portrait_fighter_human_v01.png-6c7803b4a29f0c9fe623d0f4e32787e1.ctex"
+uid="uid://blfvo2hje8air"
+path="res://.godot/imported/portrait_bard_human_female_v01.png-517ac9a0bd82512c1b9ea4ce642edbd7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_fighter_human_v01.png"
-dest_files=["res://.godot/imported/portrait_fighter_human_v01.png-6c7803b4a29f0c9fe623d0f4e32787e1.ctex"]
+source_file="res://assets/art/characters/portrait_bard_human_female_v01.png"
+dest_files=["res://.godot/imported/portrait_bard_human_female_v01.png-517ac9a0bd82512c1b9ea4ce642edbd7.ctex"]
 
 [params]
 
