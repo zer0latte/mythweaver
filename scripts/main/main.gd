@@ -2585,6 +2585,17 @@ func _on_hud_command(command: String) -> void:
 			focus_on_player()
 		return
 
+	# TAP CHIP TURN ORDER: KAMERA KE UNIT ITU, BOLEH KAPAN SAJA
+
+	if command.begins_with("focus:"):
+		var unit_id: String = command.trim_prefix("focus:")
+		if unit_id == "player":
+			focus_on_player()
+		else:
+			var index: int = int(unit_id.get_slice("#", 1))
+			focus_on(grid_to_pixel(enemies[index]["grid_position"]))
+		return
+
 	# TOMBOL X DI KARTU MUSUH: BOLEH KAPAN SAJA
 
 	if command == "close_enemy":
