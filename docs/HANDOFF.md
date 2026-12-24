@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v49 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v50 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,16 +13,16 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-Per 24 Des 2026, 18:18 WITA. HEAD diperiksa: f3aa9c5.
-SELESAI (user-confirmed): A0-A5.4 (kecuali A4.3c), SFX, U1, T-001b s.d. T-023 yang pernah dibuka, T-027, T-030.
-BERJALAN: Playtest 0 (2 tester diajak; pengiriman APK dan form belum dikonfirmasi).
-BELUM: T-024, T-028, dice damage, initiative, combat lanjutan (0F), leveling, alur menu, skill check, interaction,
-exploration, artwork (U4-U5), A4.3c (ditunda).
-KEPUTUSAN: ability = str, dex, con, int, wis, cha (tampilan huruf besar).
-CATATAN TIM: DEV-3 sempat limit; T-030 dikerjakan DEV-2 atas keputusan user. Cadangan resmi DEV-3 = DEV-5.
-TERBUKA: .gitignore belum memuat *.keystore (cek); repo PUBLIC; PNG cracks (T-010); teks "Constitution" di summary
-ability_database (hanya teks).
-LOG: 33:46 + 17:53-18:18 (25m) = 34 jam 11 menit.
+Per 24 Des 2026, 18:37 WITA. HEAD diperiksa: 6e28de7.
+SELESAI (user-confirmed): A0-A5.4 (kecuali A4.3c), SFX, U1, T-001b s.d. T-024 yang pernah dibuka, T-027, T-030, T-031.
+BERJALAN: Playtest 0 (pengiriman APK dan form belum dikonfirmasi).
+KEPUTUSAN: level 1-4 dulu (PM mengingatkan kapan 5+); Half-Elf: pemain memilih dua +1 di layar ability score
+(tafsiran PM: CHA +2 tetap); Monk level 2+ +2 tile.
+LEVEL 5+: dibahas setelah level 1-4 dan spell stabil, serta konten fase 5 ada. Level 4 sudah butuh ASI (masuk T-026).
+BELUM DIPUTUSKAN: penalti senjata heavy untuk Halfling/Gnome dan syarat STR 13 Chain Mail.
+JADWAL: sambungan stat_builder ke game = T-025a; tampilan race/class/ability = fase 3 (T-033), spesifikasi T-032 sekarang.
+TERBUKA: .gitignore *.keystore; repo PUBLIC; PNG cracks (T-010); ledger T-003C perlu dipindah ke ASSET_LEDGER.md.
+LOG: 34:11 + 18:18-18:37 (19m) = 34 jam 30 menit.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -66,11 +66,13 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| 1 | T-024 stat_builder + ability score (3 metode), belum disambungkan | DEV-3 (cadangan DEV-5) | 12 class x 9 race terhitung |
-| 2 | T-031 tes stat_builder + data class | DEV-4 | Gagal: 0 |
-| paralel | Playtest 0: APK + FORM_TESTER, lalu T-029 rangkum | user, PM | daftar prioritas |
-| paralel | T-028 contoh token Goblin & Skeleton | GPT-1 | user setuju, ledger terisi |
-| fase 2 | T-025a -> b -> c -> d -> e -> T-026 | DEV-1, DEV-2, DEV-3, DEV-4 | |
+| 1 | T-025a-data: attack_bonus, damage, dex_mod, angka SRD musuh sebagai kunci baru | DEV-3 (cadangan DEV-5) | data lama tidak berubah |
+| 2 | T-025a: dice.gd, sambungkan stat_builder, d20 vs AC, damage dice | DEV-1 | tes diperbarui lolos |
+| 3 | tes T-025a + review | DEV-4 | Gagal: 0 |
+| 4 | T-025b -> c -> d -> e -> T-026 (termasuk ASI level 4) | DEV-1, DEV-2 | |
+| paralel | T-028 token, T-032 spesifikasi alur karakter | GPT-1, DES-1 | user setuju |
+| menyusul | T-019, T-034, T-035, T-036 (docs/PROMPT_DEPARTEMEN.md) | GPT-2, 5, 3, 4 | user setuju |
+| fase 3 | T-033 layar buat karakter | DEV-2 | sesuai T-032 |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (dikerjakan setelah T-025a dan T-025b)
 T-025c Opportunity attack + aksi:
@@ -363,4 +365,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v49. NEXT: T-024. Serah terima: docs/PROMPT_PM2.md.
+Handoff v50. NEXT: T-025a-data; T-028 dan T-032 paralel. Serah terima: docs/PROMPT_PM2.md.

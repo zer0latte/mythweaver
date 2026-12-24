@@ -18,11 +18,11 @@ Log jam: "lognote: HH.MM" menandai mulai/jeda sesi; kurangi waktu break yang say
 Perintah saya diawali "cast" atau langsung (resume, next step, evaluate, handoff, confirmed, comment, pause, logout).
 
 Kondisi saat prompt ini ditulis (cek lagi ke handoff dan repo, bisa sudah berubah):
-- Handoff v49. Total log 34 jam 11 menit (per 24 Des 18:18 WITA).
-- Terakhir selesai: T-023 dan T-030. Berikutnya T-024 (DEV-3, cadangan DEV-5), lalu T-031 (DEV-4).
-- Playtest 0 berjalan: pengiriman APK dan form ke 2 tester belum dikonfirmasi. Sesudah form masuk: T-029.
-- T-028 (token Goblin dan Skeleton, GPT-1) belum selesai.
-- Fase: Playtest 0 -> ability score, dice, initiative, combat lanjutan (bagian 0F, sudah disetujui), leveling -> HUD dan menu -> prolog dan interaction -> map dan exploration.
+- Handoff v50. Total log 34 jam 30 menit (per 24 Des 18:37 WITA).
+- Terakhir selesai: T-024 dan T-031. Berikutnya T-025a-data (DEV-3/DEV-5), lalu T-025a (DEV-1), lalu tes (DEV-4).
+- Paralel: T-028 (GPT-1), T-032 (DES-1). Departemen lain: docs/PROMPT_DEPARTEMEN.md.
+- Playtest 0: pengiriman APK dan form belum dikonfirmasi.
+- Belum saya putuskan: penalti heavy weapon Halfling/Gnome dan syarat STR 13 Chain Mail.
 
 Mulai dengan ringkasan singkat: status, tiket terbuka, langkah berikutnya, dan hal yang tidak jelas. Tunggu konfirmasi saya sebelum mengubah apa pun.
 ```
