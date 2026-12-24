@@ -52,6 +52,8 @@ var submenu_panel: PanelContainer
 var submenu_title: Label
 var attack_button: Button
 var bonus_label: Label
+var bonus_list: VBoxContainer
+var bonus_buttons: Dictionary = {} # id aksi -> Button
 
 var command_grid: GridContainer
 var move_button: Button
@@ -202,6 +204,10 @@ func build_ui() -> void:
 
 	attack_button = make_button("ATTACK (weapon)", "ability_attack", Color(0.50, 0.20, 0.15), 72)
 	submenu_box.add_child(attack_button)
+
+	bonus_list = VBoxContainer.new()
+	bonus_list.add_theme_constant_override("separation", 4)
+	submenu_box.add_child(bonus_list)
 
 	bonus_label = make_label(14, Color(0.7, 0.7, 0.75))
 	bonus_label.text = "No bonus actions available."
@@ -389,6 +395,40 @@ func make_button(
 
 
 # ==================================================
+# TOMBOL BONUS ACTION (DARI DATA bonus_actions)
+# ==================================================
+
+func update_bonus_actions(actions: Array) -> void:
+
+	var ids: Array = []
+	for action in actions:
+		ids.append(str(action["id"]))
+
+	# TOMBOL HANYA DIBUAT ULANG KALAU DAFTAR AKSINYA BERUBAH
+
+	if ids != bonus_buttons.keys():
+		for old_button in bonus_buttons.values():
+			bonus_list.remove_child(old_button)
+			old_button.queue_free()
+		bonus_buttons.clear()
+
+		for id in ids:
+			var new_button: Button = make_button(
+				"", "ability:" + id, Color(0.45, 0.30, 0.55), 72)
+			new_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			bonus_list.add_child(new_button)
+			bonus_buttons[id] = new_button
+
+	for action in actions:
+		var button: Button = bonus_buttons[str(action["id"])]
+		var reason: String = str(action.get("reason", ""))
+		button.text = tr(str(action["name"]))
+		if reason != "":
+			button.text += "\n(%s)" % tr(reason)
+		button.disabled = not action.get("enabled", false)
+
+
+# ==================================================
 # MENAMPILKAN DATA (DIPANGGIL main.gd SETIAP FRAME)
 # ==================================================
 
@@ -436,7 +476,8 @@ func update_state(state: Dictionary) -> void:
 	# MUSUH
 
 	enemy_panel.visible = state.get("enemy_visible", false)
-	enemy_title.text = state.get("enemy_title", "")
+	# TANPA AWALAN "ENEMY: " SUPAYA NAMA PANJANG MUAT SATU BARIS
+	enemy_title.text = str(state.get("enemy_title", "")).trim_prefix("ENEMY: ")
 	enemy_hp_bar.max_value = maxf(1.0, float(state.get("enemy_max_hp", 1)))
 	enemy_hp_bar.value = float(state.get("enemy_hp", 0))
 	enemy_hp_label.text = "HP %d/%d" % [
@@ -452,7 +493,10 @@ func update_state(state: Dictionary) -> void:
 	submenu_title.text = "ACTION" if menu == "action" else "BONUS ACTION"
 	attack_button.visible = menu == "action"
 	attack_button.disabled = not state.get("action_enabled", true)
-	bonus_label.visible = menu == "bonus"
+	var bonus_actions: Array = state.get("bonus_actions", [])
+	update_bonus_actions(bonus_actions)
+	bonus_list.visible = menu == "bonus"
+	bonus_label.visible = menu == "bonus" and bonus_actions.is_empty()
 
 	# PERINTAH
 
