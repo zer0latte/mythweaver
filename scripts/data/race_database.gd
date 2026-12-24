@@ -1,17 +1,24 @@
 extends RefCounted
 
-# Starter race/species data (2014-era SRD/PHB style traits).
-# Racial trait effects are metadata only; implement them as separate mechanics.
-# "movement" = tiles per turn (speed in feet / 5). SRD 5.1: speed 30 ft = 6 tiles,
-# Dwarf / Halfling / Gnome 25 ft = 5 tiles. NOTE: combat prototype still uses the
-# CLASS movement from GameManager.CLASS_COMBAT_PROFILES; this value is metadata for now.
+# Data race sesuai SRD 5.1 (CC-BY-4.0, lihat docs/SRD_ATTRIBUTION.txt).
+# Subrace SRD sudah digabung ke race induknya (lihat "subrace").
+# BELUM dipakai combat: combat masih memakai profil di GameManager.
+# "movement" = tile per giliran (speed_ft / 5).
+# "ability_bonuses" = bonus tetap; "ability_choice" = bonus pilihan (Half-Elf).
+# Kunci opsional (mis. "hp_bonus_per_level") baca dengan .get().
 const RACE_DATABASE: Dictionary = {
 	"Human": {
 		"traits": [
 			"Versatile"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; use project's chosen character creation rules.",
+		"subrace": "",
+		"size": "Medium",
+		"speed_ft": 30,
 		"movement": 6,
+		"ability_bonuses": {"Strength": 1, "Dexterity": 1, "Constitution": 1, "Intelligence": 1, "Wisdom": 1, "Charisma": 1},
+		"darkvision_ft": 0,
+		"languages": ["Common"],
+		"extra_languages": 1,
 		"summary": "Flexible and adaptable."
 	},
 	"Elf": {
@@ -19,10 +26,22 @@ const RACE_DATABASE: Dictionary = {
 			"Darkvision",
 			"Keen Senses",
 			"Fey Ancestry",
-			"Trance"
+			"Trance",
+			"Elf Weapon Training",
+			"Cantrip",
+			"Extra Language"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; subtype (High/Wood/Drow) not modeled yet.",
+		"subrace": "High Elf",
+		"size": "Medium",
+		"speed_ft": 30,
 		"movement": 6,
+		"ability_bonuses": {"Dexterity": 2, "Intelligence": 1},
+		"darkvision_ft": 60,
+		"languages": ["Common", "Elvish"],
+		"extra_languages": 1,
+		"weapon_proficiencies": ["Longsword", "Shortsword", "Shortbow", "Longbow"],
+		"skill_proficiencies": ["Perception"],
+		"bonus_cantrips": 1,
 		"summary": "Agile folk with fey ancestry."
 	},
 	"Dwarf": {
@@ -31,20 +50,37 @@ const RACE_DATABASE: Dictionary = {
 			"Dwarven Resilience",
 			"Dwarven Combat Training",
 			"Tool Proficiency",
-			"Stonecunning"
+			"Stonecunning",
+			"Dwarven Toughness"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; Hill/Mountain subrace not modeled yet.",
+		"subrace": "Hill Dwarf",
+		"size": "Medium",
+		"speed_ft": 25,
 		"movement": 5,
+		"ability_bonuses": {"Constitution": 2, "Wisdom": 1},
+		"darkvision_ft": 60,
+		"languages": ["Common", "Dwarvish"],
+		"extra_languages": 0,
+		"weapon_proficiencies": ["Battleaxe", "Handaxe", "Light Hammer", "Warhammer"],
+		"hp_bonus_per_level": 1,
+		"damage_resistances": ["Poison"],
 		"summary": "Resilient and sturdy."
 	},
 	"Halfling": {
 		"traits": [
 			"Lucky",
 			"Brave",
-			"Halfling Nimbleness"
+			"Halfling Nimbleness",
+			"Naturally Stealthy"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; Lightfoot/Stout subrace not modeled yet.",
+		"subrace": "Lightfoot",
+		"size": "Small",
+		"speed_ft": 25,
 		"movement": 5,
+		"ability_bonuses": {"Dexterity": 2, "Charisma": 1},
+		"darkvision_ft": 0,
+		"languages": ["Common", "Halfling"],
+		"extra_languages": 0,
 		"summary": "Small, nimble and fortunate."
 	},
 	"Dragonborn": {
@@ -53,17 +89,31 @@ const RACE_DATABASE: Dictionary = {
 			"Breath Weapon",
 			"Damage Resistance"
 		],
-		"stat_adjustment_note": "Ancestry color/type must be chosen; ability-score increases configurable.",
+		"subrace": "",
+		"size": "Medium",
+		"speed_ft": 30,
 		"movement": 6,
+		"ability_bonuses": {"Strength": 2, "Charisma": 1},
+		"darkvision_ft": 0,
+		"languages": ["Common", "Draconic"],
+		"extra_languages": 0,
 		"summary": "Draconic heritage with breath power."
 	},
 	"Gnome": {
 		"traits": [
 			"Darkvision",
-			"Gnome Cunning"
+			"Gnome Cunning",
+			"Artificer's Lore",
+			"Tinker"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable; Forest/Rock subrace not modeled yet.",
+		"subrace": "Rock Gnome",
+		"size": "Small",
+		"speed_ft": 25,
 		"movement": 5,
+		"ability_bonuses": {"Intelligence": 2, "Constitution": 1},
+		"darkvision_ft": 60,
+		"languages": ["Common", "Gnomish"],
+		"extra_languages": 0,
 		"summary": "Small folk with clever minds."
 	},
 	"Half-Elf": {
@@ -72,8 +122,16 @@ const RACE_DATABASE: Dictionary = {
 			"Fey Ancestry",
 			"Skill Versatility"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable.",
+		"subrace": "",
+		"size": "Medium",
+		"speed_ft": 30,
 		"movement": 6,
+		"ability_bonuses": {"Charisma": 2},
+		"darkvision_ft": 60,
+		"languages": ["Common", "Elvish"],
+		"extra_languages": 1,
+		"ability_choice": {"count": 2, "amount": 1, "exclude": ["Charisma"]},
+		"skill_choices": 2,
 		"summary": "Blend of human adaptability and elven heritage."
 	},
 	"Half-Orc": {
@@ -83,8 +141,15 @@ const RACE_DATABASE: Dictionary = {
 			"Relentless Endurance",
 			"Savage Attacks"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable.",
+		"subrace": "",
+		"size": "Medium",
+		"speed_ft": 30,
 		"movement": 6,
+		"ability_bonuses": {"Strength": 2, "Constitution": 1},
+		"darkvision_ft": 60,
+		"languages": ["Common", "Orc"],
+		"extra_languages": 0,
+		"skill_proficiencies": ["Intimidation"],
 		"summary": "Powerful and tenacious."
 	},
 	"Tiefling": {
@@ -93,8 +158,15 @@ const RACE_DATABASE: Dictionary = {
 			"Hellish Resistance",
 			"Infernal Legacy"
 		],
-		"stat_adjustment_note": "Legacy 2014 PHB ability-score increases are configurable.",
+		"subrace": "",
+		"size": "Medium",
+		"speed_ft": 30,
 		"movement": 6,
+		"ability_bonuses": {"Charisma": 2, "Intelligence": 1},
+		"darkvision_ft": 60,
+		"languages": ["Common", "Infernal"],
+		"extra_languages": 0,
+		"damage_resistances": ["Fire"],
 		"summary": "Infernal heritage and innate magic."
 	}
 }
