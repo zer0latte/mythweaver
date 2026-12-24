@@ -989,3 +989,25 @@ func test_50_layar_karakter_semua_kombinasi() -> void:
 	screen.draft = {}
 	reached_end = true
 
+
+func test_51_dex_mod_dari_karakter() -> void:
+	gm.player_data["abilities"]["dex"] = 18
+	check(gm.get_player_data().get("dex_mod", null) == 4, "dex_mod dari skor karakter")
+	reached_end = true
+
+
+func test_52_expertise_setelah_ganti_race() -> void:
+	var screen: Control = load("res://scenes/ui/character_select.tscn").instantiate()
+	root.add_child(screen)
+	screen.d = screen.new_draft()
+	screen.choose("Elf")
+	screen.d["step"] = 1
+	screen.choose("Rogue")
+	screen.d["class_skills"] = ["Stealth", "Acrobatics", "Deception", "Insight"]
+	screen.d["expertise"] = ["Perception", "Stealth"] # Perception dari Elf
+	screen.d["step"] = 0
+	screen.choose("Human")
+	check(screen.d["expertise"] == ["Stealth"], "expertise race lama harus dibuang, yang sah tetap")
+	screen.queue_free()
+	screen.draft = {}
+	reached_end = true

@@ -375,7 +375,9 @@ func choose(id: String) -> void:
 		# Skill dari race tidak boleh dobel dengan skill class.
 		for skill in race_data().get("skill_proficiencies", []):
 			d.class_skills.erase(skill)
-			d.expertise.erase(skill)
+		# Expertise dari skill yang tidak lagi dimiliki (skill race lama) dibuang.
+		var owned: Array = all_skills()
+		d.expertise = d.expertise.filter(func(s): return s in owned)
 	elif d.step == 1 and id != d["class"]:
 		d["class"] = id
 		d.class_skills = []
