@@ -17,9 +17,10 @@ const SAMPLE_GENDER: Array[String] = ["Male", "Female", "Male", "Female", "Male"
 const SUBCLASS: Dictionary = {"Cleric": "Life Domain", "Sorcerer": "Draconic Bloodline", "Warlock": "The Fiend"}
 const METHODS: Dictionary = {"standard": "Standard Array", "point_buy": "Point Buy", "random": "Random"}
 const PORTRAITS: Array[Dictionary] = [
-	{"id": "fighter_human_v01", "path": "res://assets/art/characters/portrait_fighter_human_v01.png", "race": "Human", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.46, 0.25)},
-	{"id": "wizard_human_v01", "path": "res://assets/art/characters/portrait_wizard_human_v01.png", "race": "Human", "class": "Wizard", "gender": "Male", "face_center": Vector2(0.49, 0.24)},
-	{"id": "ranger_human_v01", "path": "res://assets/art/characters/portrait_ranger_human_v01.png", "race": "Human", "class": "Ranger", "gender": "Female", "face_center": Vector2(0.5, 0.25)}
+	{"id": "fighter_human_male_v01", "path": "res://assets/art/characters/portrait_fighter_human_male_v01.png", "race": "Human", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.46, 0.25)},
+	{"id": "wizard_human_male_v01", "path": "res://assets/art/characters/portrait_wizard_human_male_v01.png", "race": "Human", "class": "Wizard", "gender": "Male", "face_center": Vector2(0.49, 0.24)},
+	{"id": "ranger_human_female_v01", "path": "res://assets/art/characters/portrait_ranger_human_female_v01.png", "race": "Human", "class": "Ranger", "gender": "Female", "face_center": Vector2(0.5, 0.25)},
+	{"id": "bard_human_female_v01", "path": "res://assets/art/characters/portrait_bard_human_female_v01.png", "race": "Human", "class": "Bard", "gender": "Female", "face_center": Vector2(0.5, 0.25)}
 ]
 const GOLD := Color(0.90, 0.78, 0.53)
 
@@ -96,12 +97,12 @@ func heavy_warning() -> String:
 
 
 func portraits_for(race: String, gender: String) -> Array:
-	return PORTRAITS.filter(func(p): return p.race == race and p.gender == gender)
+	return PORTRAITS.filter(func(p): return p.race == race and p.gender == gender and ResourceLoader.exists(p.path))
 
 
 func current_portrait() -> Dictionary:
 	for p in PORTRAITS:
-		if p.id == d.portrait_id:
+		if p.id == d.portrait_id and ResourceLoader.exists(p.path):
 			return p
 	return {}
 
@@ -134,12 +135,12 @@ func blocker() -> String:
 
 # ---------- KOMPONEN ----------
 
-func label(parent: Node, text: String, size: int = 22, color: Color = Color(0.88, 0.88, 0.88)) -> Label:
+func label(parent: Node, text: String, font_size: int = 22, color: Color = Color(0.88, 0.88, 0.88)) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	parent.add_child(l)
 	return l
@@ -153,44 +154,45 @@ func button(parent: Node, text: String, action: Callable, selected: bool = false
 	b.add_theme_font_size_override("font_size", 22)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	if selected:
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.22, 0.18, 0.10, 0.95)
-		box.border_color = GOLD
-		box.set_border_width_all(4)
-		box.set_corner_radius_all(8)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.22, 0.18, 0.10, 0.95)
+		style.border_color = GOLD
+		style.set_border_width_all(4)
+		style.set_corner_radius_all(8)
 		for state in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(state, box)
+			b.add_theme_stylebox_override(state, style)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
 
 
 func box(parent: Node, vertical: bool, width: float = 0.0, gap: int = 8) -> BoxContainer:
-	var c: BoxContainer = VBoxContainer.new() if vertical else HBoxContainer.new()
+	var c := BoxContainer.new()
+	c.vertical = vertical
 	c.add_theme_constant_override("separation", gap)
 	c.custom_minimum_size.x = width
 	parent.add_child(c)
 	return c
 
 
-func scroller(parent: Node, width: float) -> VBoxContainer:
+func scroller(parent: Node, width: float) -> BoxContainer:
 	var s := ScrollContainer.new()
 	s.custom_minimum_size.x = width
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.scroll_deadzone = 16
 	parent.add_child(s)
-	var v := box(s, true) as VBoxContainer
+	var v := box(s, true)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_scroll = s
 	return v
 
 
 # Potret; bila belum ada, siluet berupa nama race/class.
-func picture(parent: Node, data: Dictionary, size: Vector2, caption: String) -> void:
+func picture(parent: Node, data: Dictionary, area: Vector2, caption: String) -> void:
 	if data.is_empty():
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = size
+		panel.custom_minimum_size = area
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(panel)
 		label(panel, caption, 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -199,7 +201,7 @@ func picture(parent: Node, data: Dictionary, size: Vector2, caption: String) -> 
 	t.texture = load(data.path)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	t.custom_minimum_size = size
+	t.custom_minimum_size = area
 	t.clip_contents = true
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(t)
@@ -220,11 +222,11 @@ func token(parent: Node, data: Dictionary) -> void:
 	c.draw.connect(func():
 		var points := PackedVector2Array()
 		var uvs := PackedVector2Array()
-		var size: Vector2 = texture.get_size()
+		var pixels: Vector2 = texture.get_size()
 		for i in 48:
 			var dir := Vector2.from_angle(TAU * i / 48.0)
 			points.append(Vector2(55, 55) + dir * 55.0)
-			uvs.append(data.face_center + dir * size.x * 0.28 / size)
+			uvs.append(data.face_center + dir * pixels.x * 0.28 / pixels)
 		c.draw_colored_polygon(points, Color.WHITE, uvs, texture)
 		c.draw_arc(Vector2(55, 55), 54, 0, TAU, 48, GOLD, 3))
 	parent.add_child(c)
