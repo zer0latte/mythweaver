@@ -88,6 +88,18 @@ const Sfx = preload("res://scripts/main/sfx.gd")
 const EnemyDatabase = preload("res://scripts/data/enemy_database.gd")
 const Dice = preload("res://scripts/systems/dice.gd")
 
+# TOKEN MUSUH. "center" DAN "radius" = AREA KEPALA PADA GAMBAR (UV 0..1) YANG DIPOTONG BULAT
+const ENEMY_TOKENS: Dictionary = {
+	"goblin": {
+		"texture": preload("res://assets/art/enemies/goblin_token.png"),
+		"center": Vector2(0.53, 0.42),
+		"radius": 0.39},
+	"skeleton": {
+		"texture": preload("res://assets/art/enemies/skeleton_token.png"),
+		"center": Vector2(0.53, 0.38),
+		"radius": 0.36}}
+const ENEMY_TOKEN_RADIUS: float = 25.0
+
 const GOBLIN_START: Vector2i = Vector2i(11, 4)
 const ARCHER_START: Vector2i = Vector2i(15, 4)
 
@@ -217,6 +229,10 @@ func _ready() -> void:
 	# ANDROID BACK SAAT COMBAT TIDAK MENUTUP GAME (LIHAT _notification)
 
 	get_tree().quit_on_go_back = false
+
+	# GAMBAR TOKEN 512 px DIKECILKAN: MIPMAP MENCEGAH BINTIK-BINTIK
+
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	# DARI ability_database (HANYA FIGHTER / WARRIOR YANG PUNYA)
 
@@ -441,6 +457,7 @@ func create_enemy(id: String, tile: Vector2i) -> Dictionary:
 
 	var enemy: Dictionary = EnemyDatabase.ENEMY_DATABASE[id].duplicate(true)
 	enemy["grid_position"] = tile
+	enemy["token"] = id.get_slice("_", 0) # "goblin_scout" -> "goblin"
 	return enemy
 
 
@@ -1826,11 +1843,7 @@ func _draw() -> void:
 	draw_move_preview()
 	draw_player_token()
 	for enemy in enemies:
-		if not is_enemy_on_map(enemy):
-			continue
-		if int(enemy["attack_range"]) > 1:
-			draw_archer_token(enemy)
-		else:
+		if is_enemy_on_map(enemy):
 			draw_enemy_token(enemy)
 	draw_selection_rings()
 	draw_attack_target_ring()
@@ -2053,90 +2066,25 @@ func draw_player_token() -> void:
 
 func draw_enemy_token(enemy: Dictionary) -> void:
 
-	# ENEMY TOKEN — GOBLIN SCOUT PLACEHOLDER
-
-	var enemy_pixel_position: Vector2 = grid_to_pixel(
-		enemy["grid_position"])
-
-	# Shadow
-	draw_circle(
-		enemy_pixel_position + Vector2(0, 5),
-		23,
-		Color(0.05, 0.05, 0.05, 0.45))
-
-	# Goblin body
-	draw_circle(
-		enemy_pixel_position,
-		21,
-		Color(0.25, 0.55, 0.20))
-
-	# Left ear
-	draw_colored_polygon(
-		PackedVector2Array([
-			enemy_pixel_position + Vector2(-13, -8),
-			enemy_pixel_position + Vector2(-23, -17),
-			enemy_pixel_position + Vector2(-18, 1)]),
-		Color(0.30, 0.65, 0.25))
-
-	# Right ear
-	draw_colored_polygon(
-		PackedVector2Array([
-			enemy_pixel_position + Vector2(13, -8),
-			enemy_pixel_position + Vector2(23, -17),
-			enemy_pixel_position + Vector2(18, 1)]),
-		Color(0.30, 0.65, 0.25))
-
-	# Eyes
-	draw_circle(
-		enemy_pixel_position + Vector2(-7, -3),
-		3,
-		Color.RED)
-
-	draw_circle(
-		enemy_pixel_position + Vector2(7, -3),
-		3,
-		Color.RED)
-
-	# Mouth
-	draw_line(
-		enemy_pixel_position + Vector2(-6, 7),
-		enemy_pixel_position + Vector2(6, 7),
-		Color(0.10, 0.08, 0.05),
-		3.0)
-
-	draw_string(
-		ThemeDB.fallback_font,
-		enemy_pixel_position + Vector2(-8, 6),
-		"G",
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		16,
-		Color(0.15, 0.08, 0.05))
-
-
-# PLACEHOLDER PEMANAH: TENGKORAK DENGAN BUSUR
-
-func draw_archer_token(enemy: Dictionary) -> void:
-
 	var center: Vector2 = grid_to_pixel(enemy["grid_position"])
+	var art: Dictionary = ENEMY_TOKENS[enemy["token"]]
 
-	draw_circle(center + Vector2(0, 5), 23, Color(0.05, 0.05, 0.05, 0.45))
-	draw_circle(center, 21, Color(0.82, 0.80, 0.70))
+	# BAYANGAN
+	draw_circle(center + Vector2(0, 4), ENEMY_TOKEN_RADIUS, Color(0.05, 0.05, 0.05, 0.45))
 
-	# MATA DAN GIGI
-	draw_circle(center + Vector2(-7, -4), 4, Color(0.08, 0.06, 0.06))
-	draw_circle(center + Vector2(7, -4), 4, Color(0.08, 0.06, 0.06))
+	# GAMBAR DIPOTONG BULAT: POLIGON LINGKARAN DENGAN UV
+	var points: PackedVector2Array = PackedVector2Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
 
-	for x in [-6, -2, 2, 6]:
-		draw_line(center + Vector2(x, 7), center + Vector2(x, 13), Color(0.2, 0.17, 0.12), 2.0)
+	for i in range(40):
+		var direction: Vector2 = Vector2.from_angle(TAU * i / 40.0)
+		points.append(center + direction * ENEMY_TOKEN_RADIUS)
+		uvs.append(art["center"] + direction * float(art["radius"]))
 
-	# BUSUR DI SISI KIRI
-	draw_arc(center + Vector2(-12, 0), 16, PI * 0.6, PI * 1.4, 20, Color(0.55, 0.35, 0.15), 4.0)
-	draw_line(
-		center + Vector2(-12, 0) + Vector2.from_angle(PI * 0.6) * 16,
-		center + Vector2(-12, 0) + Vector2.from_angle(PI * 1.4) * 16,
-		Color(0.9, 0.9, 0.9),
-		1.0)
+	draw_colored_polygon(points, Color.WHITE, uvs, art["texture"])
+
+	# CINCIN MERAH = MUSUH
+	draw_arc(center, ENEMY_TOKEN_RADIUS, 0, TAU, 48, Color(0.75, 0.22, 0.18), 2.5, true)
 
 
 # HP BAR DI BAWAH TOKEN
