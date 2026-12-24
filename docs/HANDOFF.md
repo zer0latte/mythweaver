@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v56 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 03:57 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v57 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 04:12 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,9 +9,9 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-HEAD diperiksa: 1eb5322.
-SELESAI (user-confirmed): sampai T-044, T-046a/b, T-047, T-048, T-049, T-050, T-051, T-054.
-BELUM: T-052 (layout menu + Settings/slider volume), T-053 (naskah), T-025c, T-042, T-055.
+HEAD diperiksa: f8366ed.
+SELESAI (user-confirmed): sampai T-044, T-046a/b, T-047 s.d. T-051, T-054, T-056, T-057.
+BELUM: T-052, T-053, T-058, T-025c, T-042, T-055, T-059 s.d. T-062.
 PLAYTEST 0: berjalan (Android).
 KEPUTUSAN DIRECTOR:
 - SRD guideline utama. Masalah teknis diselesaikan tim. Alih tugas akun limit diputuskan director. Jam kerja fleksibel.
@@ -20,13 +20,14 @@ KEPUTUSAN DIRECTOR:
 - Narasi bahasa Inggris; rilis teks + musik dulu, suara menyusul.
 - MUSIK: menu "Medieval Ambient", char select "Fantasy Medieval Melody", narasi "Medieval Quiet Shore".
   Combat HARUS punya musik (menggantikan "combat tanpa musik" di T-051).
-- ART STYLE BARU (T-054): garis tinta tegas, cel shading berbatas jelas, warna jenuh, proporsi heroik ringan,
-  latar gelap. Menggantikan gaya painterly. Acuan: potret fighter uji GPT-6. Jangan meniru seniman tertentu.
+- ART STYLE: docs/Mythweaver_Visual_Style_Bible_v2.0.md (disetujui). Awalan prompt di bagian 10.
 ART DIGANTI BERTAHAP: ranger, wizard, bard, token goblin + skeleton, master reference. Nama file tetap sama.
 TERBUKA: MP3 asli ada di repo public (lisensi Pixabay melarang distribusi mandiri) - menunggu keputusan;
 ledger T-054 dan potret bard perlu dilengkapi.
+MUSIK COMBAT: biasa "Tense Medieval Score for Video Games" (NickPanek); boss "Fantasy Medieval Epic Music" (DeusLower).
+CREDITS (user): cantumkan tim pengembang; Director: "Shir0latte".
 BATAS GPT: maks 2 gambar per permintaan, maks 3 lampiran awal.
-LOG: 38:25 + 03:09-03:57 (48m) = 39 jam 13 menit.
+LOG: 39:13 + 03:57-04:12 (15m) = 39 jam 28 menit (sesi masih berjalan).
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 6 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -72,14 +73,13 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| sesi terakhir | T-056 Style Bible v2 sesuai gaya baru | DES-1 | director setuju |
-| sesi terakhir | T-057 pilih trek combat (sumber sama) + ledger | GPT-3 | director pilih |
-| 1 | T-058 musik combat | DEV-5 | loop saat combat |
-| 2 | T-052 layout main menu + Settings volume | DEV-2 | sesuai T-048 |
-| 3 | T-059 ulang art gaya baru (2 gambar per batch), lalu T-042 Elf | GPT-6 / GPT-1 | director pilih, ledger terisi |
+| sesi ini | T-059 art gaya v2, 2 gambar per batch | GPT-6 | director pilih, baris ledger |
+| sesi ini | T-062 latar main menu (uji latar v2) | GPT-4 (chat baru) | director setuju |
+| 1 | T-058 musik combat + boss | DEV-5 | loop dan transisi lolos |
+| 2 | T-060 credits tim + T-061 daftar potret baru | DEV-2 | tampil di HP |
+| 3 | T-052 layout main menu + volume | DEV-2 | sesuai T-048 |
 | 4 | T-053 naskah prolog | DES-1 | director setuju |
-| 5 | T-025c OA, Disengage, Dash | DEV-1 | tes lolos |
-| 6 | T-055 review penutup | DEV-4 | Gagal: 0 |
+| 5 | T-025c, lalu T-055 review | DEV-1, DEV-4 | Gagal: 0 |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (paket 5)
 T-025c Opportunity attack + aksi:
@@ -147,4 +147,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v56. Sesi terakhir: T-056, T-057, lalu logout. NEXT sesudah resume: T-058.
+Handoff v57. Sesi ini: T-059 dan T-062 sampai limit. NEXT: T-058.
