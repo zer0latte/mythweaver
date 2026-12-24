@@ -25,6 +25,8 @@ var reached_end: bool = false
 
 
 func _initialize() -> void:
+	# Pemain selalu duluan supaya tes combat pasti (kait T-025b)
+	load("res://scripts/main/main.gd").test_player_first = true
 	run.call_deferred()
 
 
@@ -871,3 +873,119 @@ func test_44_game_manager_sama_dengan_stat_builder() -> void:
 				same = same and gm.get_player_stat(key) == want[key]
 			check(same and gm.get_player_stat("hp") == want["max_hp"], "%s %s" % [race_id, class_id])
 	reached_end = true
+
+
+# ==================================================
+# T-044: DATA KARAKTER, INITIATIVE, C4, LAYAR BUAT KARAKTER
+# ==================================================
+
+func rogue_data() -> Dictionary:
+	return {"class": "Rogue", "race": "Human", "name": " Dev.2 ", "gender": "Male", "portrait_id": "",
+		"method": "standard", "base_scores": load("res://scripts/systems/stat_builder.gd").standard_scores("Rogue"),
+		"class_skills": ["Stealth", "Perception", "Acrobatics", "Deception"],
+		"expertise": ["Stealth", "Perception"],
+		"race_choices": {"abilities": [], "skills": [], "dragon_ancestry": ""}}
+
+
+func test_45_set_character_tersimpan() -> void:
+	check(gm.set_character(rogue_data()) == "", "karakter sah ditolak")
+	var p: Dictionary = gm.get_player_data()
+	check(p["name"] == "Dev.2", "nama tidak dipangkas")
+	check(p["expertise"].size() == 2 and p["skills"].size() == 4, "skill/expertise")
+	gm.start_new_adventure()
+	check(gm.get_player_data()["name"] == "Dev.2", "hilang saat mulai petualangan")
+	gm.select_class("Fighter")
+	check(gm.get_player_data()["name"] == "Adventurer", "ganti class tidak menghapus karakter")
+	reached_end = true
+
+
+func test_46_set_character_ditolak() -> void:
+	var cases: Array = [["name", "..."], ["name", "a"], ["gender", ""], ["method", "cheat"],
+		["class_skills", ["Stealth"]], ["expertise", ["Stealth", "Stealth"]], ["expertise", ["Arcana", "Stealth"]]]
+	for case in cases:
+		var data: Dictionary = rogue_data()
+		data[case[0]] = case[1]
+		check(gm.set_character(data) != "", "harusnya ditolak: %s %s" % case)
+	var dragon: Dictionary = rogue_data()
+	dragon["race"] = "Dragonborn"
+	check(gm.set_character(dragon) != "", "Dragonborn tanpa ancestry")
+	reached_end = true
+
+
+func test_47_str_13_chain_mail() -> void:
+	var builder = load("res://scripts/systems/stat_builder.gd")
+	var weak: Dictionary = {"str": 8, "dex": 14, "con": 14, "int": 10, "wis": 10, "cha": 10}
+	check(builder.build("Fighter", "Elf", 1, weak)["movement"] == 4, "STR < 13 harus -2 tile")
+	check(builder.build("Fighter", "Dwarf", 1, weak)["movement"] == builder.build("Fighter", "Dwarf")["movement"], "Dwarf kebal")
+	reached_end = true
+
+
+func test_48_turn_order() -> void:
+	var order: Array = m.get_turn_order()
+	check(order.size() == 2, "pemain dan goblin")
+	for unit in order:
+		for key in ["id", "name", "side", "initiative", "active"]:
+			check(unit.has(key), "turn_order tanpa " + key)
+	m.test_player_first = false
+	m.player_initiative = 10
+	m.player_dex_mod = 1
+	m.enemies[0]["initiative"] = 10
+	m.enemies[0]["dex_mod"] = 1
+	check(not m.goes_before_player(m.enemies[0]), "seri penuh: pemain dulu")
+	m.enemies[0]["dex_mod"] = 2
+	check(m.goes_before_player(m.enemies[0]), "seri: DEX lebih tinggi dulu")
+	m.enemies[0]["initiative"] = 9
+	check(not m.goes_before_player(m.enemies[0]), "initiative lebih rendah")
+	check(m.get_turn_order()[0]["side"] == "player", "urutan")
+	m.test_player_first = true
+	reached_end = true
+
+
+func test_49_disadvantage_jarak_jauh() -> void:
+	await teardown()
+	await setup("Ranger", "Human")
+	set_enemy_pos(m.player_grid_position + Vector2i(1, 0))
+	check(m.has_player_disadvantage(), "Ranger menempel harus disadvantage")
+	set_enemy_pos(m.player_grid_position + Vector2i(3, 0))
+	check(not m.has_player_disadvantage(), "Ranger jarak 3 normal")
+	await teardown()
+	await setup()
+	set_enemy_pos(m.player_grid_position + Vector2i(1, 0))
+	check(not m.has_player_disadvantage(), "melee tidak kena C4")
+	reached_end = true
+
+
+func test_50_layar_karakter_semua_kombinasi() -> void:
+	var screen: Control = load("res://scenes/ui/character_select.tscn").instantiate()
+	root.add_child(screen)
+	var saved: int = 0
+	for race in gm.RACE_METADATA:
+		for cls in gm.CLASS_METADATA:
+			var d: Dictionary = screen.new_draft()
+			screen.d = d
+			d["race"] = race
+			d["class"] = cls
+			d["scores"]["standard"] = load("res://scripts/systems/stat_builder.gd").standard_scores(cls)
+			if race == "Half-Elf":
+				d["abilities"] = ["str", "dex"]
+				d["race_skills"] = ["Arcana", "History"]
+			if race == "Dragonborn":
+				d["ancestry"] = "Red"
+			var owned: Array = screen.all_skills()
+			var rule: Dictionary = gm.CLASS_METADATA[cls]["skill_choices"]
+			for skill in rule["options"]:
+				if d["class_skills"].size() < int(rule["count"]) and not skill in owned:
+					d["class_skills"].append(skill)
+			d["expertise"] = d["class_skills"].slice(0, gm.EXPERTISE_COUNT.get(cls, 0))
+			d["gender"] = "Female"
+			d["name"] = "Tes"
+			for step in range(5):
+				d["step"] = step
+				check(screen.blocker() == "", "%s %s langkah %d: %s" % [race, cls, step, screen.blocker()])
+			screen.render()
+			saved += 1
+	check(saved == 108, "kombinasi")
+	screen.queue_free()
+	screen.draft = {}
+	reached_end = true
+
