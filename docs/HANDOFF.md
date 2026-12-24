@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v54 (MASTER, RINGKAS)
-Updated: 24 Des 2026, 20:46 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v55 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 03:09 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,26 +9,22 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-HEAD diperiksa: 85f7c17.
-SELESAI (user-confirmed): sampai T-041, T-025b, T-033, T-044; T-037 s.d. T-040.
-PAUSE: tiket paket 3 belum ada yang dikerjakan. T-042 dialihkan ke GPT-2; GPT-5 memakai chat baru.
-PLAYTEST 0: berjalan (Android). Masukan: tambahkan musik in-game.
+HEAD diperiksa: 27e6bf6.
+SELESAI (user-confirmed): sampai T-044, T-046a, T-046b, T-047, T-048, T-049.
+BELUM: T-042 (potret), T-050 (review DEV-4), unduh dan pasang musik.
+PLAYTEST 0: berjalan (Android). Masukan: musik in-game.
 KEPUTUSAN DIRECTOR:
-- SRD guideline utama; hanya hal di luar SRD yang ditanyakan.
-- Encounter: E1 1 musuh, E2 2 musuh, E3 (level 2) boss. Naik level 2 secara milestone sesudah E2.
-- Long rest antar encounter. Handoff diringkas.
-- Layout, narasi (termasuk suara), dan musik untuk main menu, char select, narasi: petualangan fantasi medieval,
-  lembut dan calming.
-- Alih tugas akun yang limit diputuskan langsung oleh director (lebih cepat, hemat token).
-- Masalah teknis diselesaikan tim; director hanya untuk hal di luar SRD.
-- Jam kerja director fleksibel (mengikuti libur kerja dan istirahat).
-MUSIK (saran PM): pakai trek jadi, bukan produksi sendiri: OpenGameArt filter CC0, lalu Pixabay Music (hindari yang
-terdaftar Content ID), lalu incompetech.com (CC BY 4.0, wajib kredit). Cek halaman lisensi tiap trek; catat di ledger.
-MENUNGGU KEPUTUSAN: bahasa dan sumber suara narasi.
-BUG TERBUKA (T-044): initiative tidak memakai DEX pilihan pemain; expertise lama menggagalkan BEGIN ADVENTURE.
-TERBUKA LAIN: chip turn order; T-025c/d/e; save ke disk; kunci attack/defense lama; master_style.png ikut APK;
-PNG cracks; efek Breath Weapon; daftar potret sebaiknya di scripts/data/.
-LOG: 34:30 + 18:37-20:46 (2j9m) = 36 jam 39 menit.
+- SRD guideline utama. Masalah teknis diselesaikan tim. Alih tugas akun limit diputuskan director. Jam kerja fleksibel.
+- Encounter E1/E2/E3, level 2 milestone sesudah E2, long rest antar encounter.
+- Potret per race + gender dulu; class memakai emblem dulu (tafsiran PM atas "race sementara pakai emblem").
+- Repo tetap PUBLIC sementara, sampai Playtest 2 selesai.
+- Layout/narasi/musik: fantasi medieval, lembut, calming. Narasi bahasa Inggris; rilis teks + musik dulu, suara menyusul.
+- MUSIK FINAL (Pixabay): menu "Medieval Ambient" (DeusLower); char select "Fantasy Medieval Melody"
+  (Forgotten-Hero-Records); narasi "Medieval Quiet Shore" (Forgotten-Hero-Records). File belum diunduh.
+ART: potret yang ada = Human male (fighter, wizard), Human female (ranger, bard).
+MENUNGGU KEPUTUSAN: art style (lihat T-054).
+BATAS GPT: maks 2 gambar per permintaan, maks 3 lampiran per chat (sisanya lewat koneksi repo).
+LOG: 36:39 + 20:46-22:32 (1j46m) = 38 jam 25 menit (pause 22:32). Sesi baru mulai 25 Des 03:09 (belum dihitung).
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -41,11 +37,11 @@ LOG: 34:30 + 18:37-20:46 (2j9m) = 36 jam 39 menit.
 | DEV-4 | Claude | QA & review | tests/ | inti | DEV-5 |
 | DEV-5 | Claude | Audio teknis & build | sfx.gd, export_presets.cfg | per tiket | DEV-3 |
 | DES-1 | Claude | Game design & UI/UX | docs spesifikasi & Style Bible, addons/mythweaver_ui/ | inti | PM |
-| GPT-1 | ChatGPT | Art karakter & musuh, pemegang ledger | assets/art/characters/, enemies/, references/, ASSET_LEDGER.md | aktif | GPT-3 |
-| GPT-2 | ChatGPT | Narasi | docs/narasi/ | belum | DES-1 |
-| GPT-3 | ChatGPT | Art lingkungan & battle map | assets/art/environments/ | mulai U4 | GPT-4 |
-| GPT-4 | ChatGPT | Item, props, dekorasi UI | assets/art/items/, ui/ | per tiket | GPT-1 |
-| GPT-5 | ChatGPT | Musik & SFX (brief, aset) | docs/audio/, assets/audio/ | belum | DES-1 (brief) |
+| GPT-1 | ChatGPT | Art karakter, pemegang ledger | assets/art/, ASSET_LEDGER.md | aktif bila tidak limit | GPT-2 |
+| GPT-2 | ChatGPT | Art karakter (pendamping) | assets/art/ | aktif bila tidak limit | GPT-4 |
+| GPT-3 | ChatGPT | Audio utama | docs/audio/, assets/audio/ | aktif | GPT-5 |
+| GPT-4 | ChatGPT | Item, UI art, lingkungan | assets/art/items/, ui/, environments/ | per tiket (hampir limit) | GPT-1 |
+| GPT-5 | ChatGPT | Cadangan audio | docs/audio/ | cadangan | - |
 
 Kepemilikan file mengikuti PERAN. Bila satu akun kena limit: akun itu (atau user) isi laporan, push, lalu cadangan
 mengambil alih tiket yang sama. Jangan ada dua akun memegang file yang sama.
@@ -70,18 +66,18 @@ LAPORAN: ID | akun | file diubah | hasil tes user (lolos/gagal/belum) | commit |
 Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 "cast integrasi" (PM gabungkan laporan ke handoff).
 
-## 0E. ANTREAN TIKET (per paket)
-| Paket | Tiket | Akun | Selesai bila |
+## 0E. ANTREAN TIKET (paket 4)
+| Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| 3 | T-042 potret race + gender, gabung ledger | GPT-2 | user pilih |
-| 3 | T-046a dex_mod di player_data | DEV-3 | run_known_bugs bagian itu lolos |
-| 3 | T-046b bug expertise + T-047 chip turn order | DEV-2 | lolos di HP |
-| 3 | T-048 spesifikasi layout menu, char select, layar narasi | DES-1 | disetujui |
-| 3 | T-049 brief musik + sumber berlisensi | GPT-5 | user pilih trek |
-| 3 penutup | T-050 review + tes | DEV-4 | Gagal: 0 |
-| 4 | pasang musik (DEV-5), layout baru (DEV-2), naskah dan suara narasi | | sesuai T-048, T-049 |
-| 5 | encounter E1-E3, leveling milestone, long rest, T-025c/d/e | DEV-1, DEV-3 | |
-| 6 | prolog & interaction, lalu map & exploration | | |
+| 1 | T-050 review T-046/T-047 | DEV-4 | Gagal: 0 |
+| 2 | unduh 3 MP3 ke assets/audio/music/ + bukti lisensi | director | file ada di repo |
+| 3 | T-054 uji art style: 1 potret gaya baru | GPT-1 atau GPT-2 | director pilih gaya |
+| 4 | T-051 pemutar musik + volume | DEV-5 | musik loop di HP |
+| 5 | T-052 layout main menu + SETTINGS (T-048) | DEV-2 | sesuai spesifikasi |
+| 6 | T-053 naskah prolog (Inggris) | DES-1 | director setuju |
+| 7 | T-042 potret Elf male + female | GPT | sesudah T-054 |
+| 8 | T-025c opportunity attack, Disengage, Dash | DEV-1 | tes lolos |
+| 9 | T-055 review penutup | DEV-4 | Gagal: 0 |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (paket 5)
 T-025c Opportunity attack + aksi:
@@ -149,4 +145,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v54. NEXT: paket 3. Serah terima: docs/PROMPT_PM2.md.
+Handoff v55. NEXT: paket 3. Serah terima: docs/PROMPT_PM2.md.
