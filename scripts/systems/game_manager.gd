@@ -11,95 +11,32 @@ signal adventure_started
 const ClassData = preload("res://scripts/data/class_database.gd")
 const AbilityData = preload("res://scripts/data/ability_database.gd")
 const RaceData = preload("res://scripts/data/race_database.gd")
+const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
+
+# Senjata SRD berproperti heavy: makhluk Small menyerang dengan disadvantage.
+const HEAVY_WEAPONS: Array[String] = ["greataxe", "longbow"]
 
 # Public metadata DB references for Character Selection / ability UI.
 const CLASS_METADATA: Dictionary = ClassData.CLASS_DATABASE
 const ABILITY_METADATA: Dictionary = AbilityData.ABILITY_DATABASE
 const RACE_METADATA: Dictionary = RaceData.RACE_DATABASE
 
-# Combat profiles remain Mythweaver prototype stats, not D&D stat conversion.
-# Fighter maps to the legacy Warrior combat profile.
+# Angka combat dihitung stat_builder.gd (T-025a). Di sini hanya teks layar pilih karakter.
+# Warrior memakai data Fighter.
 const CLASS_COMBAT_PROFILES: Dictionary = {
-	"Warrior": {
-		"max_hp": 24, "attack": 7, "defense": 3, "ac": 15,
-		"attack_range": 1, "movement": 6,
-		"description": "A powerful frontline fighter."
-	},
-	"Fighter": {
-		"max_hp": 24, "attack": 7, "defense": 3, "ac": 15,
-		"attack_range": 1, "movement": 6,
-		"description": "A trained weapon specialist."
-	},
-	"Barbarian": {
-		"max_hp": 26, "attack": 7, "defense": 2, "ac": 13,
-		"attack_range": 1, "movement": 6,
-		"description": "A fierce frontline combatant."
-	},
-	"Bard": {
-		"max_hp": 18, "attack": 4, "defense": 1, "ac": 12,
-		"attack_range": 2, "movement": 6,
-		"description": "A versatile performer and support adventurer."
-	},
-	"Cleric": {
-		"max_hp": 20, "attack": 5, "defense": 2, "ac": 14,
-		"attack_range": 2, "movement": 6,
-		"description": "A divine support and combatant."
-	},
-	"Druid": {
-		"max_hp": 18, "attack": 4, "defense": 1, "ac": 12,
-		"attack_range": 3, "movement": 6,
-		"description": "A nature-connected spellcaster."
-	},
-	"Monk": {
-		"max_hp": 18, "attack": 6, "defense": 2, "ac": 14,
-		"attack_range": 1, "movement": 7,
-		"description": "A swift martial artist."
-	},
-	"Paladin": {
-		"max_hp": 22, "attack": 6, "defense": 3, "ac": 15,
-		"attack_range": 1, "movement": 6,
-		"description": "A resilient holy warrior."
-	},
-	"Ranger": {
-		"max_hp": 18, "attack": 6, "defense": 1, "ac": 13,
-		"attack_range": 4, "movement": 6,
-		"description": "A ranged fighter skilled with bows."
-	},
-	"Rogue": {
-		"max_hp": 18, "attack": 6, "defense": 1, "ac": 13,
-		"attack_range": 2, "movement": 7,
-		"description": "A nimble specialist in precision attacks."
-	},
-	"Sorcerer": {
-		"max_hp": 16, "attack": 4, "defense": 0, "ac": 11,
-		"attack_range": 4, "movement": 6,
-		"description": "A spellcaster with innate magic."
-	},
-	"Warlock": {
-		"max_hp": 18, "attack": 5, "defense": 1, "ac": 12,
-		"attack_range": 4, "movement": 6,
-		"description": "A spellcaster empowered by a pact."
-	},
-	"Wizard": {
-		"max_hp": 16, "attack": 4, "defense": 0, "ac": 11,
-		"attack_range": 4, "movement": 6,
-		"description": "A scholarly arcane spellcaster."
-	}
-}
-
-# Prototype racial bonuses are retained for Human and Elf.
-# Other race traits are metadata-only for this bridge stage.
-const RACE_COMBAT_PROFILES: Dictionary = {
-	"Human": {
-		"hp_bonus": 2, "attack_bonus": 0, "defense_bonus": 0,
-		"ac_bonus": 0, "range_bonus": 0,
-		"description": "Versatile and adaptable."
-	},
-	"Elf": {
-		"hp_bonus": 0, "attack_bonus": 1, "defense_bonus": 0,
-		"ac_bonus": 0, "range_bonus": 0,
-		"description": "Agile and naturally gifted."
-	}
+	"Warrior": {"description": "A powerful frontline fighter."},
+	"Fighter": {"description": "A trained weapon specialist."},
+	"Barbarian": {"description": "A fierce frontline combatant."},
+	"Bard": {"description": "A versatile performer and support adventurer."},
+	"Cleric": {"description": "A divine support and combatant."},
+	"Druid": {"description": "A nature-connected spellcaster."},
+	"Monk": {"description": "A swift martial artist."},
+	"Paladin": {"description": "A resilient holy warrior."},
+	"Ranger": {"description": "A ranged fighter skilled with bows."},
+	"Rogue": {"description": "A nimble specialist in precision attacks."},
+	"Sorcerer": {"description": "A spellcaster with innate magic."},
+	"Warlock": {"description": "A spellcaster empowered by a pact."},
+	"Wizard": {"description": "A scholarly arcane spellcaster."}
 }
 
 var selected_class: String = "Warrior"
@@ -109,19 +46,11 @@ var adventure_active: bool = false
 var current_scene_name: String = "main_menu"
 var current_turn: int = 1
 
-var player_data: Dictionary = {
-	"name": "Adventurer",
-	"class": "Warrior",
-	"race": "Human",
-	"level": 1,
-	"max_hp": 26,
-	"hp": 26,
-	"attack": 7,
-	"defense": 3,
-	"ac": 15,
-	"attack_range": 1,
-	"movement": 6
-}
+var player_data: Dictionary = {}
+
+
+func _init() -> void:
+	update_character_data()
 
 
 func get_class_metadata(class_id: String) -> Dictionary:
@@ -168,30 +97,29 @@ func select_race(race_name: String) -> void:
 
 
 func update_character_data() -> void:
-	var class_data: Dictionary = CLASS_COMBAT_PROFILES.get(selected_class, CLASS_COMBAT_PROFILES["Warrior"])
-	var race_data: Dictionary = RACE_COMBAT_PROFILES.get(selected_race, {
-		"hp_bonus": 0, "attack_bonus": 0, "defense_bonus": 0,
-		"ac_bonus": 0, "range_bonus": 0
-	})
+	var stats: Dictionary = StatBuilder.build(selected_class, selected_race, 1)
+	if stats.is_empty():
+		push_warning("Stat tidak bisa dihitung: %s %s" % [selected_class, selected_race])
+		return
 
-	var calculated_max_hp: int = int(class_data["max_hp"]) + int(race_data["hp_bonus"])
-	var calculated_attack: int = int(class_data["attack"]) + int(race_data["attack_bonus"])
-	var calculated_defense: int = int(class_data["defense"]) + int(race_data["defense_bonus"])
-	var calculated_ac: int = int(class_data["ac"]) + int(race_data["ac_bonus"])
-	var calculated_range: int = int(class_data["attack_range"]) + int(race_data["range_bonus"])
+	var size: String = RaceData.RACE_DATABASE[selected_race]["size"]
 
 	player_data = {
 		"name": "Adventurer",
 		"class": selected_class,
 		"race": selected_race,
-		"level": 1,
-		"max_hp": calculated_max_hp,
-		"hp": calculated_max_hp,
-		"attack": calculated_attack,
-		"defense": calculated_defense,
-		"ac": calculated_ac,
-		"attack_range": calculated_range,
-		"movement": int(class_data["movement"])
+		"level": stats["level"],
+		"max_hp": stats["max_hp"],
+		"hp": stats["max_hp"],
+		"ac": stats["ac"],
+		"attack_bonus": stats["attack_bonus"],
+		"damage": "%s%+d" % [stats["damage_dice"], stats["damage_bonus"]],
+		"attack_disadvantage": size == "Small" and stats["weapon_id"] in HEAVY_WEAPONS,
+		"attack_range": stats["attack_range"],
+		"movement": stats["movement"],
+		# Dipakai layar pilih karakter lama; SRD tidak punya defense.
+		"attack": stats["attack_bonus"],
+		"defense": 0
 	}
 
 

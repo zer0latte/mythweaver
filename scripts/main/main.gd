@@ -86,6 +86,7 @@ const WATER_TILES = [
 const CombatHud = preload("res://scripts/main/combat_hud.gd")
 const Sfx = preload("res://scripts/main/sfx.gd")
 const EnemyDatabase = preload("res://scripts/data/enemy_database.gd")
+const Dice = preload("res://scripts/systems/dice.gd")
 
 const GOBLIN_START: Vector2i = Vector2i(11, 4)
 const ARCHER_START: Vector2i = Vector2i(15, 4)
@@ -127,6 +128,8 @@ var player_attack_used: bool = false
 # SECOND WIND: 1x PER COMBAT (BELUM ADA SISTEM REST; RESTART MEMUAT ULANG SCENE)
 
 var second_wind_used: bool = false
+
+var dice: Dice = Dice.new()
 var has_second_wind: bool = false
 
 # STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
@@ -690,26 +693,21 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 
 		await get_tree().create_timer(0.4).timeout
 
-		var dice_roll: int = randi_range(1, 20)
-		var attack_bonus: int = int(enemy.get("attack", 0))
-		var attack_total: int = dice_roll + attack_bonus
-		var player_ac: int = GameManager.get_player_stat("ac")
+		var result: Dictionary = dice.attack_test(
+			int(enemy["attack_bonus"]),
+			GameManager.get_player_stat("ac"))
 
 		print("================================")
-		print("ENEMY ATTACK")
-		print("D20 ROLL: ", dice_roll)
-		print("ATK BONUS: ", attack_bonus)
-		print("TOTAL: ", attack_total)
-		print("PLAYER AC: ", player_ac)
+		print("ENEMY ATTACK: ", Dice.describe(result))
 
 		# PEMANAH MEMAKAI SUARA PANAH (SAMA DENGAN RANGER)
-		sfx.play_attack("Ranger" if is_ranged else "", attack_total >= player_ac)
+		sfx.play_attack("Ranger" if is_ranged else "", result["success"])
 
-		if attack_total >= player_ac:
+		summary = "%s %s" % [enemy_name, Dice.describe(result)]
 
-			var damage: int = maxi(
-				1,
-				attack_bonus - GameManager.get_player_stat("defense"))
+		if result["success"]:
+
+			var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
 
 			GameManager.take_damage(damage)
 
@@ -720,11 +718,7 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 				"-%d" % damage,
 				Color(1.0, 0.35, 0.3))
 
-			summary = "%s HIT! -%d HP (%d/%d)" % [
-				enemy_name,
-				damage,
-				GameManager.get_player_stat("hp"),
-				GameManager.get_player_stat("max_hp")]
+			summary += ", -%d HP" % damage
 
 			print("ENEMY HIT! DAMAGE: ", damage)
 
@@ -734,12 +728,6 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 				player_pixel_position,
 				tr("MISS"),
 				Color(0.85, 0.85, 0.9))
-
-			summary = "%s MISSES! %d+%d vs AC %d" % [
-				enemy_name,
-				dice_roll,
-				attack_bonus,
-				player_ac]
 
 			print("ENEMY MISSED!")
 
@@ -953,17 +941,7 @@ func attack_enemy() -> void:
 
 	var player_data: Dictionary = GameManager.get_player_data()
 
-	var player_attack: int = int(
-		player_data.get("attack", 0))
-
-	var player_range: int = int(
-		player_data.get("attack_range", 1))
-
-	var target_ac: int = int(
-		enemy.get("ac", 10))
-
-	var target_defense: int = int(
-		enemy.get("defense", 0))
+	var player_range: int = int(player_data["attack_range"])
 
 	if get_distance_to_player(enemy) > player_range:
 		combat_message = "Target is out of range!"
@@ -978,22 +956,21 @@ func attack_enemy() -> void:
 		return
 
 	player_attack_used = true
-	var dice_roll: int = randi_range(1, 20)
-	var attack_total: int = dice_roll + player_attack
+	var result: Dictionary = dice.attack_test(
+		int(player_data["attack_bonus"]),
+		int(enemy["ac"]),
+		"disadvantage" if player_data["attack_disadvantage"] else "normal")
 
 	print("================================")
-	print("PLAYER ATTACK")
-	print("D20 ROLL: ", dice_roll)
-	print("ATK BONUS: ", player_attack)
-	print("TOTAL: ", attack_total)
-	print("TARGET AC: ", target_ac)
+	print("PLAYER ATTACK: ", Dice.describe(result))
 
-	sfx.play_attack(GameManager.selected_class, attack_total >= target_ac)
+	# SERANGAN JARAK 1 SELALU BERSUARA MELEE (BARD/CLERIC/DRUID KINI MELEE)
+	sfx.play_attack(
+		GameManager.selected_class if player_range > 1 else "",
+		result["success"])
 
-	if attack_total >= target_ac:
-		var damage: int = maxi(
-			1,
-			player_attack - target_defense)
+	if result["success"]:
+		var damage: int = dice.damage(player_data["damage"], result["critical"])["total"]
 		enemy["hp"] = maxi(
 			0,
 			int(enemy["hp"]) - damage)
@@ -1005,10 +982,9 @@ func attack_enemy() -> void:
 			"-%d" % damage,
 			Color(1.0, 0.9, 0.2))
 
-		combat_message = "HIT! Roll %d + ATK %d = %d | Damage: %d" % [
-			dice_roll,
-			player_attack,
-			attack_total,
+		combat_message = "%s | %s = %d damage" % [
+			Dice.describe(result),
+			player_data["damage"],
 			damage]
 
 		print("ATTACK HIT!")
@@ -1016,7 +992,10 @@ func attack_enemy() -> void:
 		print("ENEMY HP: ", enemy["hp"])
 
 		if int(enemy["hp"]) <= 0:
-			combat_message = "%s DEFEATED!" % str(enemy["name"]).to_upper()
+			combat_message = "%s | %d damage | %s DEFEATED!" % [
+				Dice.describe(result),
+				damage,
+				str(enemy["name"]).to_upper()]
 			print(str(enemy["name"]).to_upper(), " DEFEATED!")
 
 			# MENANG HANYA JIKA SEMUA MUSUH SUDAH MATI
@@ -1034,11 +1013,7 @@ func attack_enemy() -> void:
 			tr("MISS"),
 			Color(0.85, 0.85, 0.9))
 
-		combat_message = "MISS! Roll %d + ATK %d = %d vs AC %d" % [
-			dice_roll,
-			player_attack,
-			attack_total,
-			target_ac]
+		combat_message = Dice.describe(result)
 
 		print("ATTACK MISSED!")
 
@@ -1100,7 +1075,7 @@ func use_second_wind() -> void:
 
 	second_wind_used = true
 
-	var dice_roll: int = randi_range(1, 10)
+	var dice_roll: int = dice.roll(1, 10)["total"]
 	var level: int = GameManager.get_player_stat("level")
 	var hp_before: int = GameManager.get_player_stat("hp")
 
@@ -2329,8 +2304,11 @@ func build_hud_state() -> Dictionary:
 			context_title = "ATTACK"
 			context_info = "%s?  d20 + %d vs AC %d" % [
 				str(enemy["name"]),
-				GameManager.get_player_stat("attack"),
-				int(enemy.get("ac", 10))]
+				GameManager.get_player_stat("attack_bonus"),
+				int(enemy["ac"])]
+
+			if GameManager.player_data["attack_disadvantage"]:
+				context_info += " (disadvantage)"
 			confirm_text = "ATTACK"
 			confirm_enabled = true
 			show_context_buttons = true
@@ -2394,9 +2372,9 @@ func build_hud_state() -> Dictionary:
 		"player_title": "%s - %s" % [GameManager.selected_class, GameManager.selected_race],
 		"player_hp": GameManager.get_player_stat("hp"),
 		"player_max_hp": GameManager.get_player_stat("max_hp"),
-		"player_stats": "ATK %d  DEF %d  AC %d  RNG %d" % [
-			GameManager.get_player_stat("attack"),
-			GameManager.get_player_stat("defense"),
+		"player_stats": "ATK +%d  DMG %s  AC %d  RNG %d" % [
+			GameManager.get_player_stat("attack_bonus"),
+			GameManager.player_data["damage"],
 			GameManager.get_player_stat("ac"),
 			GameManager.get_player_stat("attack_range")],
 
@@ -2415,9 +2393,9 @@ func build_hud_state() -> Dictionary:
 		"enemy_title": "ENEMY: %s" % str(enemy["name"]),
 		"enemy_hp": int(enemy["hp"]),
 		"enemy_max_hp": int(enemy["max_hp"]),
-		"enemy_stats": "ATK %d  DEF %d  AC %d" % [
-			int(enemy["attack"]),
-			int(enemy["defense"]),
+		"enemy_stats": "ATK +%d  DMG %s  AC %d" % [
+			int(enemy["attack_bonus"]),
+			enemy["damage"],
 			int(enemy["ac"])],
 
 		"menu": menu,

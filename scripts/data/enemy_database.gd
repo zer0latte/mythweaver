@@ -1,21 +1,21 @@
 extends RefCounted
 
-# Data musuh. BELUM disambungkan ke combat (menunggu T-005).
+# Data musuh. Dipakai combat lewat create_enemy() di main.gd.
 # Musuh ranged diadaptasi dari SRD 5.1 (CC-BY-4.0, lihat docs/SRD_ATTRIBUTION.txt).
 # Kunci combat sama dengan daftar "enemies" di main.gd.
 # "attack_range" dan "movement" dalam satuan tile.
 # Posisi awal (grid_position) bukan bagian database.
-# attack_bonus, damage ("NdX+M"), dex_mod = angka SRD untuk T-025a; belum dipakai combat.
-# Goblin/Skeleton: SRD 5.1. Goblin Boss: SRD 5.2.1. "attack" dan "defense" adalah angka lama.
+# attack_bonus dan damage ("NdX+M") = angka SRD yang dipakai combat (T-025a). dex_mod untuk T-025b.
+# Goblin/Skeleton: SRD 5.1. Goblin Boss: SRD 5.2.1. "attack" dan "defense" angka lama, tidak dipakai.
 const ENEMY_DATABASE: Dictionary = {
-	# Angka sama dengan Goblin Scout yang sekarang di main.gd.
+	# SRD 5.1 Goblin: HP 7, AC 15, Scimitar +4 to hit, 1d6+2.
 	"goblin_scout": {
 		"name": "Goblin Scout",
-		"max_hp": 12,
-		"hp": 12,
+		"max_hp": 7,
+		"hp": 7,
 		"attack": 4,
 		"defense": 1,
-		"ac": 13,
+		"ac": 15,
 		"attack_range": 1,
 		"movement": 3,
 		"attack_bonus": 4,
@@ -41,11 +41,11 @@ const ENEMY_DATABASE: Dictionary = {
 	# Adaptasi game, sumber: SRD 5.1 Goblin.
 	"goblin_archer": {
 		"name": "Goblin Archer",
-		"max_hp": 12,
-		"hp": 12,
+		"max_hp": 7,
+		"hp": 7,
 		"attack": 4,
 		"defense": 1,
-		"ac": 13,
+		"ac": 15,
 		"attack_range": 4,
 		"movement": 3,
 		"attack_bonus": 4,
