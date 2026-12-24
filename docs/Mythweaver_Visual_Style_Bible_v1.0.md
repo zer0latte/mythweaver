@@ -117,7 +117,7 @@ Mythweaver environments may include ancient ruins, forgotten kingdoms, medieval 
 
 Approved flow:
 
-`Race → Class → Identity (gender + name) → Summary`
+`Race → Class → Ability Score → Identity (portrait + gender + name) → Summary`
 
 ### UI principles
 - Dark emerald surfaces with restrained antique-gold accents.
