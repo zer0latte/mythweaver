@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v53 (MASTER, RINGKAS)
+# MYTHWEAVER - PROJECT HANDOFF v54 (MASTER, RINGKAS)
 Updated: 24 Des 2026, 20:46 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
@@ -11,7 +11,7 @@ yang belum di-push dianggap belum ada.
 ## 0A. STATUS TERKINI
 HEAD diperiksa: 85f7c17.
 SELESAI (user-confirmed): sampai T-041, T-025b, T-033, T-044; T-037 s.d. T-040.
-BELUM: T-042 (dialihkan ke GPT-2 karena GPT-1 limit).
+PAUSE: tiket paket 3 belum ada yang dikerjakan. T-042 dialihkan ke GPT-2; GPT-5 memakai chat baru.
 PLAYTEST 0: berjalan (Android). Masukan: tambahkan musik in-game.
 KEPUTUSAN DIRECTOR:
 - SRD guideline utama; hanya hal di luar SRD yang ditanyakan.
@@ -19,6 +19,11 @@ KEPUTUSAN DIRECTOR:
 - Long rest antar encounter. Handoff diringkas.
 - Layout, narasi (termasuk suara), dan musik untuk main menu, char select, narasi: petualangan fantasi medieval,
   lembut dan calming.
+- Alih tugas akun yang limit diputuskan langsung oleh director (lebih cepat, hemat token).
+- Masalah teknis diselesaikan tim; director hanya untuk hal di luar SRD.
+- Jam kerja director fleksibel (mengikuti libur kerja dan istirahat).
+MUSIK (saran PM): pakai trek jadi, bukan produksi sendiri: OpenGameArt filter CC0, lalu Pixabay Music (hindari yang
+terdaftar Content ID), lalu incompetech.com (CC BY 4.0, wajib kredit). Cek halaman lisensi tiap trek; catat di ledger.
 MENUNGGU KEPUTUSAN: bahasa dan sumber suara narasi.
 BUG TERBUKA (T-044): initiative tidak memakai DEX pilihan pemain; expertise lama menggagalkan BEGIN ADVENTURE.
 TERBUKA LAIN: chip turn order; T-025c/d/e; save ke disk; kunci attack/defense lama; master_style.png ikut APK;
@@ -50,7 +55,7 @@ GPT-3/4/5 mengirim entri ledger ke GPT-1. ChatGPT tidak dipakai di development (
 1. Sumber kebenaran: repo + handoff master terbaru. Yang belum di-push dianggap belum ada bagi akun lain.
 2. Satu file satu pemilik. Butuh perubahan di file orang lain = buat tiket ke pemiliknya.
 3. Maksimal 3 tiket kode aktif, di file berbeda (penguji hanya user). Kerja per paket 3-5 tiket.
-   Ambil alih tiket akun yang limit: cek repo dulu dan beri tahu PM.
+   Alih tugas akun yang limit diputuskan director; akun pengganti cek repo dulu dan mencatatnya di LAPORAN.
 4. Antarmuka HUD: data lewat build_hud_state() (DEV-1), perintah lewat command_pressed (DEV-2).
    Nama field/command baru disepakati di tiket sebelum ditulis.
 5. Design -> Dev: spesifikasi tertulis (layar, ukuran, aset/id, kriteria selesai). Dev tidak mengubah desain sendiri;
@@ -96,7 +101,7 @@ T-025e Kabur dari map (DISETUJUI user 24 Des):
 - Game tactical RPG 2D, D&D-INSPIRED (bukan menyalin seluruh isi D&D WoTC), mencakup mekanisme inti:
   interaction, exploration, character development, combat.
 - Mobile-first (Android), landscape, tetap bisa dimainkan di PC. Godot 4.8 stable, GDScript, Compatibility renderer.
-- Developer: pemula coding, laptop low-spec (Windows), 3-4 jam/hari, biaya minimal. Bahasa kerja: Indonesia.
+- Developer: pemula coding, laptop low-spec (Windows), jam fleksibel, biaya minimal. Bahasa kerja: Indonesia.
 - Peran AI: asisten sekaligus developer. AI menulis kode + rencana; user menjalankan dan mengetes.
 - Aturan konten: mekanik "5e-lite" dari SRD 5.1 (CC-BY-4.0, WAJIB atribusi; lihat SRD_ATTRIBUTION.txt).
   Jangan pakai nama/logo D&D di materi publik. Konten WoTC di luar SRD tidak boleh dipakai.
@@ -144,4 +149,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v53. NEXT: paket 3. Serah terima: docs/PROMPT_PM2.md.
+Handoff v54. NEXT: paket 3. Serah terima: docs/PROMPT_PM2.md.
