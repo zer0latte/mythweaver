@@ -29,5 +29,38 @@ const ENEMY_DATABASE: Dictionary = {
 		"ac": 13,
 		"attack_range": 4,
 		"movement": 3
+	},
+	# Adaptasi game, sumber: SRD 5.1 Goblin.
+	"goblin_archer": {
+		"name": "Goblin Archer",
+		"max_hp": 12,
+		"hp": 12,
+		"attack": 4,
+		"defense": 1,
+		"ac": 13,
+		"attack_range": 4,
+		"movement": 3
+	},
+	# Adaptasi game, sumber: SRD 5.1 Skeleton.
+	"skeleton_warrior": {
+		"name": "Skeleton Warrior",
+		"max_hp": 13,
+		"hp": 13,
+		"attack": 4,
+		"defense": 1,
+		"ac": 13,
+		"attack_range": 1,
+		"movement": 3
+	},
+	# Adaptasi game, sumber: SRD 5.2.1 Goblin Boss (HP, AC).
+	"goblin_boss": {
+		"name": "Goblin Boss",
+		"max_hp": 21,
+		"hp": 21,
+		"attack": 6,
+		"defense": 2,
+		"ac": 17,
+		"attack_range": 1,
+		"movement": 3
 	}
 }
