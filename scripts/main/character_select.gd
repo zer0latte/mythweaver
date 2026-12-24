@@ -7,10 +7,6 @@ extends Control
 
 const DUNGEON_SCENE = "res://scenes/main/main.tscn"
 
-# KELAS YANG SUDAH DITUNING UNTUK SLICE COMBAT. KELAS LAIN BOLEH DIPILIH,
-# TETAPI MEMAKAI STAT PROTOTIPE GENERIK (FITUR KELAS BELUM AKTIF).
-const TUNED_CLASSES: Array = ["Fighter", "Warrior", "Ranger"]
-
 var selected_class_id: String = "Fighter"
 var selected_race_id: String = "Human"
 
@@ -218,40 +214,48 @@ func update_selection() -> void:
 	)
 	var features: Array = class_metadata.get("level_1_features", [])
 	var primary_abilities: Array = class_metadata.get("primary_abilities", [])
-	var prototype_note: String = ""
-	if not TUNED_CLASSES.has(selected_class_id):
-		prototype_note = "\nPrototype stats - class features not active yet."
+	# HANYA SECOND WIND (FIGHTER) YANG SUDAH AKTIF DI COMBAT
+	var feature_note: String = "\nClass features not active yet."
+	if selected_class_id == "Fighter":
+		feature_note = "\nOnly Second Wind is active for now."
 	class_info.text = (
 		selected_class_id.to_upper() + "\n\n"
 		+ class_description + "\n"
 		+ "Primary: " + ", ".join(primary_abilities).to_upper() + "\n"
 		+ "Level 1 features: " + ", ".join(features)
-		+ prototype_note
+		+ feature_note
 	)
 
 	var race_summary: String = str(race_metadata.get("summary", ""))
 	var traits: Array = race_metadata.get("traits", [])
-	var legacy_note: String = ""
-	if selected_race_id == "Human":
-		legacy_note = "\nPrototype combat bonus: +2 HP"
-	elif selected_race_id == "Elf":
-		legacy_note = "\nPrototype combat bonus: +1 Attack"
-	else:
-		legacy_note = "\nTraits are currently metadata only."
+	# BONUS ABILITY DIBACA DARI DATA, SAMA DENGAN YANG DIPAKAI stat_builder
+	var bonus_parts: Array = []
+	var bonuses: Dictionary = race_metadata.get("ability_bonuses", {})
+	for ability in bonuses:
+		bonus_parts.append("+%d %s" % [bonuses[ability], str(ability).to_upper()])
+	var race_note: String = "\nAbility bonus: " + ", ".join(bonus_parts)
+	if race_metadata.has("ability_choice"):
+		race_note += "\nExtra ability choices not available yet."
+	race_note += "\nMost racial traits are not active yet."
 	race_info.text = (
 		selected_race_id.to_upper() + "\n\n"
 		+ race_summary + "\n"
 		+ ", ".join(traits)
-		+ legacy_note
+		+ race_note
 	)
+
+	# ATTACK = BONUS d20, BUKAN DAMAGE. SRD TIDAK PUNYA DEFENSE
+	var attack_text: String = "%+d" % int(player.get("attack_bonus", 0))
+	if player.get("attack_disadvantage", false):
+		attack_text += " (disadvantage: heavy weapon)"
 
 	stats_info.text = (
 		"CLASS: " + str(player.get("class", selected_class_id)) + "\n\n"
 		+ "RACE: " + str(player.get("race", selected_race_id)) + "\n\n"
 		+ "LEVEL: " + str(player.get("level", 1)) + "\n\n"
 		+ "HP: " + str(player.get("hp", 0)) + "/" + str(player.get("max_hp", 0)) + "\n\n"
-		+ "ATTACK: " + str(player.get("attack", 0)) + "\n\n"
-		+ "DEFENSE: " + str(player.get("defense", 0)) + "\n\n"
+		+ "ATTACK BONUS: " + attack_text + "\n\n"
+		+ "DAMAGE: " + str(player.get("damage", "-")) + "\n\n"
 		+ "AC: " + str(player.get("ac", 0)) + "\n\n"
 		+ "RANGE: " + str(player.get("attack_range", 0)) + "\n\n"
 		+ "MOVEMENT: " + str(player.get("movement", 0))
