@@ -5,6 +5,8 @@ extends RefCounted
 # Kunci combat sama dengan daftar "enemies" di main.gd.
 # "attack_range" dan "movement" dalam satuan tile.
 # Posisi awal (grid_position) bukan bagian database.
+# attack_bonus, damage ("NdX+M"), dex_mod = angka SRD untuk T-025a; belum dipakai combat.
+# Goblin/Skeleton: SRD 5.1. Goblin Boss: SRD 5.2.1. "attack" dan "defense" adalah angka lama.
 const ENEMY_DATABASE: Dictionary = {
 	# Angka sama dengan Goblin Scout yang sekarang di main.gd.
 	"goblin_scout": {
@@ -15,7 +17,10 @@ const ENEMY_DATABASE: Dictionary = {
 		"defense": 1,
 		"ac": 13,
 		"attack_range": 1,
-		"movement": 3
+		"movement": 3,
+		"attack_bonus": 4,
+		"damage": "1d6+2",
+		"dex_mod": 2
 	},
 	# SRD 5.1 Skeleton: AC 13, HP 13, Shortbow +4 to hit (80/320 ft).
 	# Adaptasi prototipe: defense = 1, attack_range = 4 (bukan 16 tile),
@@ -28,7 +33,10 @@ const ENEMY_DATABASE: Dictionary = {
 		"defense": 1,
 		"ac": 13,
 		"attack_range": 4,
-		"movement": 3
+		"movement": 3,
+		"attack_bonus": 4,
+		"damage": "1d6+2",
+		"dex_mod": 2
 	},
 	# Adaptasi game, sumber: SRD 5.1 Goblin.
 	"goblin_archer": {
@@ -39,7 +47,10 @@ const ENEMY_DATABASE: Dictionary = {
 		"defense": 1,
 		"ac": 13,
 		"attack_range": 4,
-		"movement": 3
+		"movement": 3,
+		"attack_bonus": 4,
+		"damage": "1d6+2",
+		"dex_mod": 2
 	},
 	# Adaptasi game, sumber: SRD 5.1 Skeleton.
 	"skeleton_warrior": {
@@ -50,7 +61,10 @@ const ENEMY_DATABASE: Dictionary = {
 		"defense": 1,
 		"ac": 13,
 		"attack_range": 1,
-		"movement": 3
+		"movement": 3,
+		"attack_bonus": 4,
+		"damage": "1d6+2",
+		"dex_mod": 2
 	},
 	# Adaptasi game, sumber: SRD 5.2.1 Goblin Boss (HP, AC).
 	"goblin_boss": {
@@ -61,6 +75,9 @@ const ENEMY_DATABASE: Dictionary = {
 		"defense": 2,
 		"ac": 17,
 		"attack_range": 1,
-		"movement": 3
+		"movement": 3,
+		"attack_bonus": 4,
+		"damage": "1d6+2",
+		"dex_mod": 2
 	}
 }
