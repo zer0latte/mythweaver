@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v58 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 04:42 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v59 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 05:22 WITA (LOGOUT). Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,9 +9,9 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-HEAD diperiksa: 866435b.
-SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-062; T-059 batch 1-2.
-BELUM: T-052, T-053, T-058, T-025c, T-042, T-055, T-059 s.d. T-062.
+HEAD diperiksa: 648108b.
+SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-062, T-062b; T-059 s.d. batch 4 bagian 1.
+BELUM: T-052, T-053, T-055, T-058, T-025c, T-060, T-061, T-063; sisa art.
 PLAYTEST 0: berjalan (Android).
 KEPUTUSAN DIRECTOR:
 - SRD guideline utama. Masalah teknis diselesaikan tim. Alih tugas akun limit diputuskan director. Jam kerja fleksibel.
@@ -28,7 +28,13 @@ ledger T-054 dan potret bard perlu dilengkapi.
 MUSIK COMBAT: biasa "Tense Medieval Score for Video Games" (NickPanek); boss "Fantasy Medieval Epic Music" (DeusLower).
 CREDITS (user): cantumkan tim pengembang; Director: "Shir0latte".
 BATAS GPT: maks 2 gambar per permintaan, maks 3 lampiran awal.
-LOG: 39:28 + 04:12-04:42 (30m) = 39 jam 58 menit (sesi masih berjalan).
+LOG: 39:58 + 04:42-05:22 (40m) = 40 jam 38 menit. LOGOUT 05:22.
+
+ART ADA: potret gaya baru Human male (fighter v02_uji, wizard), Human female (ranger, bard), Elf female (wizard, cleric),
+Elf male (rogue); token goblin + skeleton (sudah ditimpa); master_style; 2 latar menu; 1 latar char select.
+ART BELUM: potret 14 kombinasi race+gender (mulai Dwarf); 12 emblem class; token Goblin Boss; battle map;
+4 ilustrasi prolog; ikon item; pengganti cracks. Laporan + ledger T-059/T-062 belum ada. GPT-6 limit s.d. 26 Des 03:28.
+BELUM TERPASANG DI GAME: potret baru dan latar baru.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 6 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -71,16 +77,17 @@ LAPORAN: ID | akun | file diubah | hasil tes user (lolos/gagal/belum) | commit |
 Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 "cast integrasi" (PM gabungkan laporan ke handoff).
 
-## 0E. ANTREAN TIKET
+## 0E. ANTREAN TIKET (sesi berikutnya)
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| sesi ini | T-059 batch 3-5: Wizard + Bard; Elf male + Dwarf female; Dwarf male | GPT-6 | director pilih, baris ledger |
-| sesi ini | T-062b perbaiki sisi kiri latar menu, lalu latar char select | GPT-4 | tanpa area kosong |
-| 1 | T-058 musik combat + boss | DEV-5 | loop dan transisi lolos |
-| 2 | T-060 credits tim + T-061 daftar potret baru | DEV-2 | tampil di HP |
-| 3 | T-052 layout main menu + volume | DEV-2 | sesuai T-048 |
-| 4 | T-053 naskah prolog | DES-1 | director setuju |
-| 5 | T-025c, lalu T-055 review | DEV-1, DEV-4 | Gagal: 0 |
+| 1 | T-063 ledger + laporan art T-059/T-062, gabung entri T-057 | GPT-1 | ledger lengkap |
+| 1 paralel | T-058 musik combat + boss | DEV-5 | loop dan transisi lolos |
+| 2 | T-061 pasang potret baru + T-060 credits | DEV-2 | tampil di HP |
+| 3 | T-052 main menu, latar baru, volume | DEV-2 | sesuai T-048 |
+| 4 | T-055 review + APK baru untuk tester | DEV-4, DEV-5 | Gagal: 0, APK jalan |
+| 5 | T-053 naskah prolog | DES-1 | director setuju |
+| 6 | T-025c OA, Disengage, Dash | DEV-1 | tes lolos |
+| art | Dwarf male + female, emblem, token boss | GPT | director pilih |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (paket 5)
 T-025c Opportunity attack + aksi:
@@ -148,5 +155,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v58. Sesi ini: T-059 batch 3-5, T-062b. NEXT: T-058, T-061.
-master_style.png diganti salinan potret fighter uji (tanpa generate baru).
+Handoff v59. LOGOUT 25 Des 05:22 WITA. NEXT: cast resume, lalu T-063 + T-058.
