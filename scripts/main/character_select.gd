@@ -224,7 +224,7 @@ func update_selection() -> void:
 	class_info.text = (
 		selected_class_id.to_upper() + "\n\n"
 		+ class_description + "\n"
-		+ "Primary: " + ", ".join(primary_abilities) + "\n"
+		+ "Primary: " + ", ".join(primary_abilities).to_upper() + "\n"
 		+ "Level 1 features: " + ", ".join(features)
 		+ prototype_note
 	)

@@ -12,11 +12,11 @@ const CLASS_DATABASE: Dictionary = {
 	"Barbarian": {
 		"hit_die": 12,
 		"primary_abilities": [
-			"Strength"
+			"str"
 		],
 		"saving_throws": [
-			"Strength",
-			"Constitution"
+			"str",
+			"con"
 		],
 		"armor": [
 			"Light",
@@ -33,20 +33,20 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": false,
 		"level_2_features": ["Reckless Attack", "Danger Sense"],
-		"standard_array": {"Strength": 15, "Dexterity": 13, "Constitution": 14, "Intelligence": 8, "Wisdom": 12, "Charisma": 10},
+		"standard_array": {"str": 15, "dex": 13, "con": 14, "int": 8, "wis": 12, "cha": 10},
 		"skill_choices": {"count": 2, "options": ["Animal Handling", "Athletics", "Intimidation", "Nature", "Perception", "Survival"]},
 		"starting_equipment": {"weapon_id": "greataxe", "armor_id": "", "shield_id": ""},
-		"attack_abilities": ["Strength"],
-		"unarmored_ac_abilities": ["Dexterity", "Constitution"]
+		"attack_abilities": ["str"],
+		"unarmored_ac_abilities": ["dex", "con"]
 	},
 	"Bard": {
 		"hit_die": 8,
 		"primary_abilities": [
-			"Charisma"
+			"cha"
 		],
 		"saving_throws": [
-			"Dexterity",
-			"Charisma"
+			"dex",
+			"cha"
 		],
 		"armor": [
 			"Light"
@@ -64,11 +64,11 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": true,
 		"level_2_features": ["Jack of All Trades", "Song of Rest"],
-		"standard_array": {"Strength": 8, "Dexterity": 14, "Constitution": 13, "Intelligence": 10, "Wisdom": 12, "Charisma": 15},
+		"standard_array": {"str": 8, "dex": 14, "con": 13, "int": 10, "wis": 12, "cha": 15},
 		"skill_choices": {"count": 3, "options": ["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth", "Survival"]},
 		"starting_equipment": {"weapon_id": "rapier", "armor_id": "leather", "shield_id": ""},
-		"attack_abilities": ["Strength", "Dexterity"],
-		"spellcasting_ability": "Charisma",
+		"attack_abilities": ["str", "dex"],
+		"spellcasting_ability": "cha",
 		"spell_mode": "known",
 		"cantrip_options": {"attack": ["vicious_mockery"], "support": ["true_strike", "minor_illusion"]},
 		"cantrips_known": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
@@ -78,11 +78,11 @@ const CLASS_DATABASE: Dictionary = {
 	"Cleric": {
 		"hit_die": 8,
 		"primary_abilities": [
-			"Wisdom"
+			"wis"
 		],
 		"saving_throws": [
-			"Wisdom",
-			"Charisma"
+			"wis",
+			"cha"
 		],
 		"armor": [
 			"Light",
@@ -98,11 +98,11 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": true,
 		"level_2_features": ["Channel Divinity", "Divine Domain Feature"],
-		"standard_array": {"Strength": 14, "Dexterity": 8, "Constitution": 13, "Intelligence": 10, "Wisdom": 15, "Charisma": 12},
+		"standard_array": {"str": 14, "dex": 8, "con": 13, "int": 10, "wis": 15, "cha": 12},
 		"skill_choices": {"count": 2, "options": ["History", "Insight", "Medicine", "Persuasion", "Religion"]},
 		"starting_equipment": {"weapon_id": "mace", "armor_id": "scale_mail", "shield_id": "shield"},
-		"attack_abilities": ["Strength"],
-		"spellcasting_ability": "Wisdom",
+		"attack_abilities": ["str"],
+		"spellcasting_ability": "wis",
 		"spell_mode": "prepared",
 		"cantrip_options": {"attack": ["sacred_flame"], "support": ["guidance", "spare_the_dying"]},
 		"cantrips_known": [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
@@ -112,11 +112,11 @@ const CLASS_DATABASE: Dictionary = {
 	"Druid": {
 		"hit_die": 8,
 		"primary_abilities": [
-			"Wisdom"
+			"wis"
 		],
 		"saving_throws": [
-			"Intelligence",
-			"Wisdom"
+			"int",
+			"wis"
 		],
 		"armor": [
 			"Light",
@@ -141,11 +141,11 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": true,
 		"level_2_features": ["Wild Shape", "Druid Circle"],
-		"standard_array": {"Strength": 8, "Dexterity": 13, "Constitution": 14, "Intelligence": 12, "Wisdom": 15, "Charisma": 10},
+		"standard_array": {"str": 8, "dex": 13, "con": 14, "int": 12, "wis": 15, "cha": 10},
 		"skill_choices": {"count": 2, "options": ["Arcana", "Animal Handling", "Insight", "Medicine", "Nature", "Perception", "Religion", "Survival"]},
 		"starting_equipment": {"weapon_id": "scimitar", "armor_id": "leather", "shield_id": "shield"},
-		"attack_abilities": ["Strength", "Dexterity"],
-		"spellcasting_ability": "Wisdom",
+		"attack_abilities": ["str", "dex"],
+		"spellcasting_ability": "wis",
 		"spell_mode": "prepared",
 		"cantrip_options": {"attack": ["produce_flame", "poison_spray"], "support": ["guidance", "resistance"]},
 		"cantrips_known": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
@@ -155,12 +155,12 @@ const CLASS_DATABASE: Dictionary = {
 	"Fighter": {
 		"hit_die": 10,
 		"primary_abilities": [
-			"Strength",
-			"Dexterity"
+			"str",
+			"dex"
 		],
 		"saving_throws": [
-			"Strength",
-			"Constitution"
+			"str",
+			"con"
 		],
 		"armor": [
 			"All",
@@ -176,20 +176,20 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": false,
 		"level_2_features": ["Action Surge"],
-		"standard_array": {"Strength": 15, "Dexterity": 13, "Constitution": 14, "Intelligence": 8, "Wisdom": 12, "Charisma": 10},
+		"standard_array": {"str": 15, "dex": 13, "con": 14, "int": 8, "wis": 12, "cha": 10},
 		"skill_choices": {"count": 2, "options": ["Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation", "Perception", "Survival"]},
 		"starting_equipment": {"weapon_id": "longsword", "armor_id": "chain_mail", "shield_id": "shield"},
-		"attack_abilities": ["Strength"]
+		"attack_abilities": ["str"]
 	},
 	"Monk": {
 		"hit_die": 8,
 		"primary_abilities": [
-			"Dexterity",
-			"Wisdom"
+			"dex",
+			"wis"
 		],
 		"saving_throws": [
-			"Strength",
-			"Dexterity"
+			"str",
+			"dex"
 		],
 		"armor": [
 			"None"
@@ -204,21 +204,21 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": false,
 		"level_2_features": ["Ki", "Unarmored Movement"],
-		"standard_array": {"Strength": 10, "Dexterity": 15, "Constitution": 13, "Intelligence": 8, "Wisdom": 14, "Charisma": 12},
+		"standard_array": {"str": 10, "dex": 15, "con": 13, "int": 8, "wis": 14, "cha": 12},
 		"skill_choices": {"count": 2, "options": ["Acrobatics", "Athletics", "History", "Insight", "Religion", "Stealth"]},
 		"starting_equipment": {"weapon_id": "shortsword", "armor_id": "", "shield_id": ""},
-		"attack_abilities": ["Strength", "Dexterity"],
-		"unarmored_ac_abilities": ["Dexterity", "Wisdom"]
+		"attack_abilities": ["str", "dex"],
+		"unarmored_ac_abilities": ["dex", "wis"]
 	},
 	"Paladin": {
 		"hit_die": 10,
 		"primary_abilities": [
-			"Strength",
-			"Charisma"
+			"str",
+			"cha"
 		],
 		"saving_throws": [
-			"Wisdom",
-			"Charisma"
+			"wis",
+			"cha"
 		],
 		"armor": [
 			"All",
@@ -234,11 +234,11 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": false,
 		"level_2_features": ["Fighting Style", "Spellcasting", "Divine Smite"],
-		"standard_array": {"Strength": 15, "Dexterity": 8, "Constitution": 13, "Intelligence": 10, "Wisdom": 12, "Charisma": 14},
+		"standard_array": {"str": 15, "dex": 8, "con": 13, "int": 10, "wis": 12, "cha": 14},
 		"skill_choices": {"count": 2, "options": ["Athletics", "Insight", "Intimidation", "Medicine", "Persuasion", "Religion"]},
 		"starting_equipment": {"weapon_id": "longsword", "armor_id": "chain_mail", "shield_id": "shield"},
-		"attack_abilities": ["Strength"],
-		"spellcasting_ability": "Charisma",
+		"attack_abilities": ["str"],
+		"spellcasting_ability": "cha",
 		"spell_mode": "prepared",
 		"prepared_level_factor": 0.5,
 		"spell_slots": [[], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2]]
@@ -246,12 +246,12 @@ const CLASS_DATABASE: Dictionary = {
 	"Ranger": {
 		"hit_die": 10,
 		"primary_abilities": [
-			"Dexterity",
-			"Wisdom"
+			"dex",
+			"wis"
 		],
 		"saving_throws": [
-			"Strength",
-			"Dexterity"
+			"str",
+			"dex"
 		],
 		"armor": [
 			"Light",
@@ -268,11 +268,11 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": false,
 		"level_2_features": ["Fighting Style", "Spellcasting"],
-		"standard_array": {"Strength": 10, "Dexterity": 15, "Constitution": 13, "Intelligence": 8, "Wisdom": 14, "Charisma": 12},
+		"standard_array": {"str": 10, "dex": 15, "con": 13, "int": 8, "wis": 14, "cha": 12},
 		"skill_choices": {"count": 3, "options": ["Animal Handling", "Athletics", "Insight", "Investigation", "Nature", "Perception", "Stealth", "Survival"]},
 		"starting_equipment": {"weapon_id": "longbow", "armor_id": "scale_mail", "shield_id": ""},
-		"attack_abilities": ["Dexterity"],
-		"spellcasting_ability": "Wisdom",
+		"attack_abilities": ["dex"],
+		"spellcasting_ability": "wis",
 		"spell_mode": "known",
 		"spells_known": [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11],
 		"spell_slots": [[], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2]]
@@ -280,11 +280,11 @@ const CLASS_DATABASE: Dictionary = {
 	"Rogue": {
 		"hit_die": 8,
 		"primary_abilities": [
-			"Dexterity"
+			"dex"
 		],
 		"saving_throws": [
-			"Dexterity",
-			"Intelligence"
+			"dex",
+			"int"
 		],
 		"armor": [
 			"Light"
@@ -303,19 +303,19 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": false,
 		"level_2_features": ["Cunning Action"],
-		"standard_array": {"Strength": 8, "Dexterity": 15, "Constitution": 14, "Intelligence": 13, "Wisdom": 12, "Charisma": 10},
+		"standard_array": {"str": 8, "dex": 15, "con": 14, "int": 13, "wis": 12, "cha": 10},
 		"skill_choices": {"count": 4, "options": ["Acrobatics", "Athletics", "Deception", "Insight", "Intimidation", "Investigation", "Perception", "Performance", "Persuasion", "Sleight of Hand", "Stealth"]},
 		"starting_equipment": {"weapon_id": "rapier", "armor_id": "leather", "shield_id": ""},
-		"attack_abilities": ["Strength", "Dexterity"]
+		"attack_abilities": ["str", "dex"]
 	},
 	"Sorcerer": {
 		"hit_die": 6,
 		"primary_abilities": [
-			"Charisma"
+			"cha"
 		],
 		"saving_throws": [
-			"Constitution",
-			"Charisma"
+			"con",
+			"cha"
 		],
 		"armor": [
 			"None"
@@ -333,12 +333,12 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": true,
 		"level_2_features": ["Font of Magic"],
-		"standard_array": {"Strength": 8, "Dexterity": 13, "Constitution": 14, "Intelligence": 10, "Wisdom": 12, "Charisma": 15},
+		"standard_array": {"str": 8, "dex": 13, "con": 14, "int": 10, "wis": 12, "cha": 15},
 		"skill_choices": {"count": 2, "options": ["Arcana", "Deception", "Insight", "Intimidation", "Persuasion", "Religion"]},
 		"starting_equipment": {"weapon_id": "fire_bolt", "armor_id": "", "shield_id": ""},
-		"attack_abilities": ["Charisma"],
-		"unarmored_ac_abilities": ["Dexterity"],
-		"spellcasting_ability": "Charisma",
+		"attack_abilities": ["cha"],
+		"unarmored_ac_abilities": ["dex"],
+		"spellcasting_ability": "cha",
 		"spell_mode": "known",
 		"cantrip_options": {"attack": ["fire_bolt", "chill_touch"], "support": ["true_strike", "light"]},
 		"cantrips_known": [4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
@@ -348,11 +348,11 @@ const CLASS_DATABASE: Dictionary = {
 	"Warlock": {
 		"hit_die": 8,
 		"primary_abilities": [
-			"Charisma"
+			"cha"
 		],
 		"saving_throws": [
-			"Wisdom",
-			"Charisma"
+			"wis",
+			"cha"
 		],
 		"armor": [
 			"Light"
@@ -366,11 +366,11 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": true,
 		"level_2_features": ["Eldritch Invocations"],
-		"standard_array": {"Strength": 8, "Dexterity": 13, "Constitution": 14, "Intelligence": 12, "Wisdom": 10, "Charisma": 15},
+		"standard_array": {"str": 8, "dex": 13, "con": 14, "int": 12, "wis": 10, "cha": 15},
 		"skill_choices": {"count": 2, "options": ["Arcana", "Deception", "History", "Intimidation", "Investigation", "Nature", "Religion"]},
 		"starting_equipment": {"weapon_id": "eldritch_blast", "armor_id": "leather", "shield_id": ""},
-		"attack_abilities": ["Charisma"],
-		"spellcasting_ability": "Charisma",
+		"attack_abilities": ["cha"],
+		"spellcasting_ability": "cha",
 		"spell_mode": "known",
 		"cantrip_options": {"attack": ["eldritch_blast", "chill_touch"], "support": ["true_strike", "minor_illusion"]},
 		"cantrips_known": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
@@ -380,11 +380,11 @@ const CLASS_DATABASE: Dictionary = {
 	"Wizard": {
 		"hit_die": 6,
 		"primary_abilities": [
-			"Intelligence"
+			"int"
 		],
 		"saving_throws": [
-			"Intelligence",
-			"Wisdom"
+			"int",
+			"wis"
 		],
 		"armor": [
 			"None"
@@ -402,12 +402,12 @@ const CLASS_DATABASE: Dictionary = {
 		],
 		"spellcasting": true,
 		"level_2_features": ["Arcane Tradition"],
-		"standard_array": {"Strength": 8, "Dexterity": 13, "Constitution": 14, "Intelligence": 15, "Wisdom": 12, "Charisma": 10},
+		"standard_array": {"str": 8, "dex": 13, "con": 14, "int": 15, "wis": 12, "cha": 10},
 		"skill_choices": {"count": 2, "options": ["Arcana", "History", "Insight", "Investigation", "Medicine", "Religion"]},
 		"starting_equipment": {"weapon_id": "fire_bolt", "armor_id": "", "shield_id": ""},
-		"attack_abilities": ["Intelligence"],
-		"unarmored_ac_abilities": ["Dexterity"],
-		"spellcasting_ability": "Intelligence",
+		"attack_abilities": ["int"],
+		"unarmored_ac_abilities": ["dex"],
+		"spellcasting_ability": "int",
 		"spell_mode": "prepared",
 		"cantrip_options": {"attack": ["fire_bolt", "ray_of_frost"], "support": ["mage_hand", "light"]},
 		"cantrips_known": [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
@@ -434,9 +434,9 @@ const ITEM_DATABASE: Dictionary = {
 	"ray_of_frost": {"id": "ray_of_frost", "name": "Ray of Frost", "type": "cantrip", "damage_die": 8, "range_tiles": 4, "damage_type": "Cold", "speed_penalty_tiles": 2},
 	"chill_touch": {"id": "chill_touch", "name": "Chill Touch", "type": "cantrip", "damage_die": 8, "range_tiles": 4, "damage_type": "Necrotic"},
 	"produce_flame": {"id": "produce_flame", "name": "Produce Flame", "type": "cantrip", "damage_die": 8, "range_tiles": 4, "damage_type": "Fire"},
-	"poison_spray": {"id": "poison_spray", "name": "Poison Spray", "type": "cantrip", "damage_die": 12, "range_tiles": 2, "damage_type": "Poison", "save_ability": "Constitution"},
-	"sacred_flame": {"id": "sacred_flame", "name": "Sacred Flame", "type": "cantrip", "damage_die": 8, "range_tiles": 4, "damage_type": "Radiant", "save_ability": "Dexterity"},
-	"vicious_mockery": {"id": "vicious_mockery", "name": "Vicious Mockery", "type": "cantrip", "damage_die": 4, "range_tiles": 4, "damage_type": "Psychic", "save_ability": "Wisdom"},
+	"poison_spray": {"id": "poison_spray", "name": "Poison Spray", "type": "cantrip", "damage_die": 12, "range_tiles": 2, "damage_type": "Poison", "save_ability": "con"},
+	"sacred_flame": {"id": "sacred_flame", "name": "Sacred Flame", "type": "cantrip", "damage_die": 8, "range_tiles": 4, "damage_type": "Radiant", "save_ability": "dex"},
+	"vicious_mockery": {"id": "vicious_mockery", "name": "Vicious Mockery", "type": "cantrip", "damage_die": 4, "range_tiles": 4, "damage_type": "Psychic", "save_ability": "wis"},
 	"true_strike": {"id": "true_strike", "name": "True Strike", "type": "cantrip", "damage_die": 0, "range_tiles": 0},
 	"guidance": {"id": "guidance", "name": "Guidance", "type": "cantrip", "damage_die": 0, "range_tiles": 0},
 	"resistance": {"id": "resistance", "name": "Resistance", "type": "cantrip", "damage_die": 0, "range_tiles": 0},
