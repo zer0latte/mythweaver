@@ -32,5 +32,10 @@ Tanggal: ____  Commit: ____  Perangkat: ____
 - [ ] Bunuh satu musuh: kartu dan ring hilang, belum VICTORY
 - [ ] HP: tidak ada jeda mengganggu di giliran Archer; pesan dua musuh terbaca utuh
 
-## Belum dicakup (tambahkan setelah tiketnya selesai)
-- T-004: Second Wind dan daftar aksi
+## Second Wind (T-004)
+- [ ] HP penuh: tombol abu-abu "HP is full"
+- [ ] Terluka: ditekan, HP naik 2-11 (atau sampai penuh), angka hijau terlihat
+- [ ] Sesudahnya masih bisa menyerang dan bergerak
+- [ ] Dipakai sekali saja; RESTART membuatnya tersedia lagi
+- [ ] Wizard: "No bonus actions available."
+- [ ] HP: tombol mudah ditekan, teks dua baris tidak terpotong

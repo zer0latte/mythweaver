@@ -577,3 +577,124 @@ func test_29_r2_pesan_attack() -> void:
 	m._on_hud_command("ability_attack")
 	check(hud()["message"] == "Target is out of range!", "musuh hidup kejauhan")
 	reached_end = true
+
+
+# ---------- T-004: SECOND WIND ----------
+
+func open_bonus_menu() -> void:
+	m._on_hud_command("bonus")
+	await process_frame
+	await process_frame
+
+func second_wind() -> Dictionary:
+	return hud()["bonus_actions"][0]
+
+func use_wind() -> void:
+	m._on_hud_command("ability:second_wind")
+
+func set_hp(value: int) -> void:
+	gm.player_data["hp"] = value
+
+
+func test_30_second_wind_kontrak_dan_kelas() -> void:
+	var actions: Array = hud()["bonus_actions"]
+	check(actions.size() == 1, "Fighter punya 1 bonus action")
+	for key in ["id", "name", "enabled", "reason"]:
+		check(second_wind().has(key), "field %s ada" % key)
+	check(second_wind()["id"] == "second_wind", "id benar")
+	check(not second_wind()["enabled"] and second_wind()["reason"] == "HP is full", "HP penuh = nonaktif")
+	for class_id in ["Wizard", "Rogue", "Ranger", "Cleric"]:
+		await teardown()
+		await setup(class_id)
+		check(hud()["bonus_actions"].is_empty(), "%s tidak punya" % class_id)
+		set_hp(1)
+		use_wind()
+		check(gm.get_player_stat("hp") == 1, "%s: command ditolak" % class_id)
+	reached_end = true
+
+
+func test_31_second_wind_dipakai() -> void:
+	set_hp(3)
+	await open_bonus_menu()
+	use_wind()
+	var healed: int = gm.get_player_stat("hp") - 3
+	check(healed >= 2 and healed <= 11, "pulih 1d10+1 (dapat %d)" % healed)
+	check(m.cmd_state == MOVE_SELECT, "submenu tertutup")
+	check(not m.player_attack_used and m.movement_remaining == 6, "Action dan gerak utuh")
+	check(str(hud()["message"]).contains("+%d HP" % healed), "pesan sesuai HP")
+	check(not second_wind()["enabled"] and second_wind()["reason"] == "Already used this combat", "jadi nonaktif")
+	var hp: int = gm.get_player_stat("hp")
+	use_wind()
+	check(gm.get_player_stat("hp") == hp, "tidak bisa dua kali")
+	m.end_player_turn()
+	await wait_until_idle()
+	check(not second_wind()["enabled"], "tetap terpakai di turn berikutnya")
+	reached_end = true
+
+
+func test_32_second_wind_batas_hp() -> void:
+	set_hp(25)
+	use_wind()
+	check(gm.get_player_stat("hp") == 26, "tidak melebihi max_hp")
+	check(str(hud()["message"]).contains("+1 HP"), "pesan menyebut HP yang benar-benar pulih")
+	reached_end = true
+
+
+func test_33_second_wind_rentang_dadu() -> void:
+	seed(12345)
+	var lowest: int = 999
+	var highest: int = 0
+	for i in 300:
+		m.second_wind_used = false
+		set_hp(1)
+		use_wind()
+		lowest = mini(lowest, gm.get_player_stat("hp") - 1)
+		highest = maxi(highest, gm.get_player_stat("hp") - 1)
+	check(lowest == 2 and highest == 11, "rentang 2-11 (dapat %d-%d)" % [lowest, highest])
+	randomize()
+	reached_end = true
+
+
+func test_34_second_wind_ditolak_tidak_hangus() -> void:
+	use_wind()
+	check(not m.second_wind_used, "HP penuh: jatah tidak hangus")
+	set_hp(10)
+	place(Vector2i(3, 7), Vector2i(15, 10))
+	tap(Vector2i(5, 7))
+	m._on_hud_command("confirm")
+	use_wind()
+	check(gm.get_player_stat("hp") == 10 and not m.second_wind_used, "ditolak saat berjalan")
+	await wait_until_idle()
+	m.end_player_turn()
+	use_wind()
+	check(not m.second_wind_used, "ditolak saat giliran musuh")
+	await wait_until_idle()
+	reached_end = true
+
+
+func test_35_second_wind_tombol_hud() -> void:
+	set_hp(5)
+	await open_bonus_menu()
+	var button: Button = m.hud.bonus_buttons["second_wind"]
+	check(button.is_visible_in_tree() and not button.disabled, "tombol tampil dan aktif")
+	check(not m.hud.bonus_label.visible, "label kosong tersembunyi")
+	button.pressed.emit()
+	check(gm.get_player_stat("hp") > 5, "menekan tombol memulihkan")
+	await open_bonus_menu()
+	check(button.disabled and button.text.contains("Already used"), "abu-abu dengan alasan")
+	await teardown()
+	await setup("Wizard")
+	await open_bonus_menu()
+	check(m.hud.bonus_buttons.is_empty() and m.hud.bonus_label.visible, "Wizard: pesan kosong")
+	reached_end = true
+
+
+func test_36_second_wind_restart() -> void:
+	set_hp(5)
+	use_wind()
+	m._on_restart_pressed()
+	await process_frame
+	await process_frame
+	m = current_scene
+	check(not m.second_wind_used and gm.get_player_stat("hp") == 26, "RESTART mereset jatah dan HP")
+	reached_end = true
