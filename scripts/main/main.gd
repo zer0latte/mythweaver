@@ -87,6 +87,7 @@ const CombatHud = preload("res://scripts/main/combat_hud.gd")
 const Sfx = preload("res://scripts/main/sfx.gd")
 const EnemyDatabase = preload("res://scripts/data/enemy_database.gd")
 
+const GOBLIN_START: Vector2i = Vector2i(11, 4)
 const ARCHER_START: Vector2i = Vector2i(15, 4)
 
 
@@ -110,19 +111,11 @@ var is_dragging: bool = false
 var touches: Dictionary = {} # index jari -> posisi layar
 var pinch_used: bool = false # true = sentuhan ini bukan tap / pan satu jari
 
-# DAFTAR MUSUH (SEMENTARA DI SINI, AKAN DIPINDAH KE DATA DI FASE C)
+# DAFTAR MUSUH (ANGKA DARI enemy_database.gd, POSISI AWAL DARI SINI)
 
 var enemies: Array[Dictionary] = [
-	{
-		"name": "Goblin Scout",
-		"max_hp": 12,
-		"hp": 12,
-		"attack": 4,
-		"defense": 1,
-		"ac": 13,
-		"attack_range": 1,
-		"movement": 3,
-		"grid_position": Vector2i(11, 4)}]
+	create_enemy("goblin_scout", GOBLIN_START),
+	create_enemy("skeleton_archer", ARCHER_START)]
 
 # ALUR GILIRAN
 
@@ -197,12 +190,6 @@ func _ready() -> void:
 
 	if old_ui != null:
 		old_ui.visible = false
-
-	# MUSUH KEDUA (SALINAN, KARENA ISI CONST DATABASE TIDAK BISA DIUBAH)
-
-	var archer: Dictionary = EnemyDatabase.ENEMY_DATABASE["skeleton_archer"].duplicate(true)
-	archer["grid_position"] = ARCHER_START
-	enemies.append(archer)
 
 	# HUD BARU (NODE CONTROL, DIBANGUN LEWAT KODE)
 
@@ -434,6 +421,15 @@ func begin_player_turn(message: String) -> void:
 
 # PEMBANTU DAFTAR MUSUH
 
+# SALINAN, KARENA ISI CONST DATABASE TIDAK BISA DIUBAH
+
+func create_enemy(id: String, tile: Vector2i) -> Dictionary:
+
+	var enemy: Dictionary = EnemyDatabase.ENEMY_DATABASE[id].duplicate(true)
+	enemy["grid_position"] = tile
+	return enemy
+
+
 func get_selected_enemy() -> Dictionary:
 
 	return enemies[selected_enemy_index]
@@ -563,18 +559,25 @@ func find_firing_path(enemy: Dictionary) -> Array[Vector2i]:
 	var best_distance: int = 0
 	var attack_range: int = int(enemy.get("attack_range", 1))
 
+	# SATU KALI BFS DARI MUSUH UNTUK SEMUA TILE KANDIDAT
+
+	var came_from: Dictionary = build_came_from(enemy["grid_position"])
+
 	for x in range(player_grid_position.x - attack_range, player_grid_position.x + attack_range + 1):
 		for y in range(player_grid_position.y - attack_range, player_grid_position.y + attack_range + 1):
 
 			var tile: Vector2i = Vector2i(x, y)
 
-			if tile == player_grid_position or not is_tile_walkable(tile):
+			# came_from HANYA BERISI TILE YANG BISA DILEWATI DAN TERJANGKAU
+			# (PLUS TILE AWAL MUSUH SENDIRI, YANG JALURNYA KOSONG)
+
+			if tile == player_grid_position or not came_from.has(tile):
 				continue
 
 			if not has_line_of_sight(tile, player_grid_position):
 				continue
 
-			var path: Array[Vector2i] = find_path(enemy["grid_position"], tile)
+			var path: Array[Vector2i] = trace_path(came_from, enemy["grid_position"], tile)
 
 			if path.is_empty():
 				continue
@@ -1085,6 +1088,15 @@ func find_path(
 	if not is_tile_walkable(target):
 		return []
 
+	return trace_path(build_came_from(start, target), start, target)
+
+
+# BFS DARI start. BERHENTI DI stop_at; TANPA stop_at = JELAJAHI SEMUA TILE
+
+func build_came_from(
+	start: Vector2i,
+	stop_at: Vector2i = Vector2i(-1, -1)) -> Dictionary:
+
 	var queue: Array[Vector2i] = [start]
 
 	var came_from: Dictionary = {}
@@ -1110,7 +1122,7 @@ func find_path(
 
 		var current = queue.pop_front()
 
-		if current == target:
+		if current == stop_at:
 			break
 
 		for direction in directions:
@@ -1143,6 +1155,14 @@ func find_path(
 
 			came_from[next_position] = current
 			queue.append(next_position)
+
+	return came_from
+
+
+func trace_path(
+	came_from: Dictionary,
+	start: Vector2i,
+	target: Vector2i) -> Array[Vector2i]:
 
 	# CHECK IF DESTINATION IS REACHABLE
 
