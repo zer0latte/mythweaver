@@ -27,6 +27,8 @@ var last_state: Dictionary = {}
 
 var map_label: Label
 var turn_label: Label
+var turn_chips: GridContainer
+var chip_buttons: Dictionary = {} # id unit -> Button
 
 var player_panel: PanelContainer
 var player_title: Label
@@ -107,6 +109,12 @@ func build_ui() -> void:
 	turn_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	turn_label.add_theme_constant_override("outline_size", 6)
 	top_left.add_child(turn_label)
+
+	turn_chips = GridContainer.new()
+	turn_chips.columns = 3
+	turn_chips.add_theme_constant_override("h_separation", 4)
+	turn_chips.add_theme_constant_override("v_separation", 4)
+	top_left.add_child(turn_chips)
 
 	# 2. PANEL PEMAIN
 
@@ -429,6 +437,73 @@ func update_bonus_actions(actions: Array) -> void:
 
 
 # ==================================================
+# CHIP TURN ORDER (T-047, spesifikasi T-027 bagian 5)
+# ==================================================
+
+const MAX_CHIPS: int = 5
+
+
+func update_turn_chips(order: Array) -> void:
+
+	# MAKSIMAL 5; JENDELA DIGESER SUPAYA UNIT AKTIF SELALU TERLIHAT
+
+	var active_at: int = 0
+	for i in order.size():
+		if order[i]["active"]:
+			active_at = i
+	var first: int = clampi(active_at - MAX_CHIPS + 1, 0, maxi(order.size() - MAX_CHIPS, 0))
+	var shown: Array = order.slice(first, first + MAX_CHIPS)
+	var hidden: int = order.size() - shown.size()
+
+	var ids: Array = []
+	for unit in shown:
+		ids.append(str(unit["id"]))
+	if hidden > 0:
+		ids.append("+")
+
+	if ids != chip_buttons.keys():
+		for old_chip in chip_buttons.values():
+			turn_chips.remove_child(old_chip)
+			old_chip.queue_free()
+		chip_buttons.clear()
+
+		for id in ids:
+			var color: Color = Color(0.28, 0.28, 0.34)
+			for unit in shown:
+				if str(unit["id"]) == id:
+					color = Color(0.16, 0.36, 0.60) if unit["side"] == "player" else Color(0.55, 0.18, 0.16)
+			var chip: Button = make_button("", "" if id == "+" else "focus:" + id, color, 88)
+			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			turn_chips.add_child(chip)
+			chip_buttons[id] = chip
+
+	for unit in shown:
+		var chip: Button = chip_buttons[str(unit["id"])]
+		var initials: String = ""
+		for word in str(unit["name"]).split(" ", false):
+			initials += word.left(1)
+		chip.text = "%s\n%d" % [initials, unit["initiative"]]
+		style_chip(chip, unit["active"])
+
+	if hidden > 0:
+		chip_buttons["+"].text = "+%d" % hidden
+		chip_buttons["+"].disabled = true
+
+
+# AKTIF = LEBIH BESAR DENGAN BINGKAI ANTIQUE GOLD
+
+func style_chip(chip: Button, active: bool) -> void:
+
+	chip.custom_minimum_size = Vector2(80, 96) if active else Vector2(72, 88)
+
+	for state in ["normal", "hover", "pressed"]:
+		var style: StyleBoxFlat = chip.get_theme_stylebox(state).duplicate()
+		style.set_border_width_all(4 if active else 2)
+		style.border_color = Color(0.90, 0.78, 0.53) if active else style.bg_color.lightened(0.30)
+		chip.add_theme_stylebox_override(state, style)
+
+
+# ==================================================
 # MENAMPILKAN DATA (DIPANGGIL main.gd SETIAP FRAME)
 # ==================================================
 
@@ -446,7 +521,10 @@ func update_state(state: Dictionary) -> void:
 	# NAMA PETA & GILIRAN
 
 	map_label.text = state.get("map_name", "")
-	turn_label.text = state.get("turn_text", "")
+	var turn_order: Array = state.get("turn_order", [])
+	turn_label.text = state.get("turn_text", "") if turn_order.is_empty() \
+		else "ROUND %d" % state.get("round", 1)
+	update_turn_chips(turn_order)
 
 	# PEMAIN
 
