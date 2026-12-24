@@ -1,299 +1,696 @@
 extends Control
 
 # ==================================================
-# MYTHWEAVER - CHARACTER SELECTION
-# A3c DATA BRIDGE | GODOT 4.8
+# MYTHWEAVER - BUAT KARAKTER (T-033, spesifikasi T-032)
+# Race -> Class -> Ability Score -> Identity -> Summary
+# Angka dari StatBuilder; disimpan lewat GameManager.set_character().
 # ==================================================
 
-const DUNGEON_SCENE = "res://scenes/main/main.tscn"
+const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
+const ClassData = preload("res://scripts/data/class_database.gd")
+const BackgroundScene = preload("res://addons/mythweaver_ui/mythweaver_background.tscn")
 
-var selected_class_id: String = "Fighter"
-var selected_race_id: String = "Human"
+const STEPS: Array[String] = ["Race", "Class", "Ability Score", "Identity", "Summary"]
+const RACES: Array[String] = ["Dragonborn", "Dwarf", "Elf", "Gnome", "Half-Elf", "Half-Orc", "Halfling", "Human", "Tiefling"]
+# Gender contoh potret di layar Race (tidak memilih gender pemain).
+const SAMPLE_GENDER: Array[String] = ["Male", "Female", "Male", "Female", "Male", "Female", "Male", "Female", "Male"]
+const SUBCLASS: Dictionary = {"Cleric": "Life Domain", "Sorcerer": "Draconic Bloodline", "Warlock": "The Fiend"}
+const METHODS: Dictionary = {"standard": "Standard Array", "point_buy": "Point Buy", "random": "Random"}
+const PORTRAITS: Array[Dictionary] = [
+	{"id": "fighter_human_v01", "path": "res://assets/art/characters/portrait_fighter_human_v01.png", "race": "Human", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.46, 0.25)},
+	{"id": "wizard_human_v01", "path": "res://assets/art/characters/portrait_wizard_human_v01.png", "race": "Human", "class": "Wizard", "gender": "Male", "face_center": Vector2(0.49, 0.24)},
+	{"id": "ranger_human_v01", "path": "res://assets/art/characters/portrait_ranger_human_v01.png", "race": "Human", "class": "Ranger", "gender": "Female", "face_center": Vector2(0.5, 0.25)}
+]
+const GOLD := Color(0.90, 0.78, 0.53)
 
-var class_info: Label
-var race_info: Label
-var stats_info: Label
-var confirm_button: Button
+# Pilihan bertahan saat kembali dari prologue.
+static var draft: Dictionary = {}
 
-var class_buttons: Dictionary = {}
-var race_buttons: Dictionary = {}
+var d: Dictionary = {}
+var root: MarginContainer
+var next_button: Button
+var reason_label: Label
+var overlay: Control
+var detail_scroll: ScrollContainer
+var score_labels: Array[Label] = []
+var roll_time: float = 0.0
+var press_x: float = -1.0
+var swiped: bool = false
+
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
-	build_interface()
-	update_selection()
-	_enable_touch_scroll.call_deferred(self)
-
-func build_interface() -> void:
-	var background_scene = preload(
-		"res://addons/mythweaver_ui/mythweaver_background.tscn"
-	)
-	var background = background_scene.instantiate()
-	add_child(background)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 25)
-	margin.add_theme_constant_override("margin_right", 25)
-	margin.add_theme_constant_override("margin_top", 15)
-	margin.add_theme_constant_override("margin_bottom", 15)
-	add_child(margin)
-
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 10)
-	margin.add_child(layout)
-
-	var title := Label.new()
-	title.text = "CREATE YOUR CHARACTER"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color(0.90, 0.78, 0.53))
-	layout.add_child(title)
-
-	var subtitle := Label.new()
-	subtitle.text = "Choose your class and race  |  more coming soon"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 14)
-	layout.add_child(subtitle)
-
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 18)
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_child(columns)
-
-	# CLASS COLUMN: scrollable roster (12 metadata classes).
-	# "Warrior" lama tetap ada di GameManager untuk kompatibilitas, tetapi
-	# tidak ditampilkan lagi karena identik dengan Fighter.
-	var left_panel := VBoxContainer.new()
-	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_child(left_panel)
-	left_panel.add_child(create_section_title("SELECT CLASS"))
-
-	var class_scroll := ScrollContainer.new()
-	class_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	class_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.add_child(class_scroll)
-
-	var class_list := VBoxContainer.new()
-	class_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	class_list.add_theme_constant_override("separation", 5)
-	class_scroll.add_child(class_list)
-
-	var class_ids: Array = []
-	for class_id in GameManager.CLASS_METADATA.keys():
-		class_ids.append(str(class_id))
-	class_ids.sort()
-	# Fighter (default) di paling atas.
-	class_ids.erase("Fighter")
-	class_ids.push_front("Fighter")
-
-	for class_id in class_ids:
-		var class_button := create_option_button(str(class_id).to_upper())
-		class_button.custom_minimum_size = Vector2(0, 42)
-		class_button.pressed.connect(_on_class_selected.bind(str(class_id)))
-		class_list.add_child(class_button)
-		class_buttons[str(class_id)] = class_button
-
-	class_list.add_child(create_coming_soon_label("More classes coming soon..."))
-
-	class_info = create_description_label()
-	class_info.custom_minimum_size = Vector2(0, 100)
-	left_panel.add_child(class_info)
-
-	# RACE COLUMN: scrollable roster.
-	var middle_panel := VBoxContainer.new()
-	middle_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_child(middle_panel)
-	middle_panel.add_child(create_section_title("SELECT RACE"))
-
-	var race_scroll := ScrollContainer.new()
-	race_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	race_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle_panel.add_child(race_scroll)
-
-	var race_list := VBoxContainer.new()
-	race_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	race_list.add_theme_constant_override("separation", 5)
-	race_scroll.add_child(race_list)
-
-	var race_ids: Array = GameManager.RACE_METADATA.keys()
-	race_ids.sort()
-	for race_id in race_ids:
-		var race_button := create_option_button(str(race_id).to_upper())
-		race_button.custom_minimum_size = Vector2(0, 42)
-		race_button.pressed.connect(_on_race_selected.bind(str(race_id)))
-		race_list.add_child(race_button)
-		race_buttons[str(race_id)] = race_button
-
-	race_list.add_child(create_coming_soon_label("More races coming soon..."))
-
-	race_info = create_description_label()
-	race_info.custom_minimum_size = Vector2(0, 100)
-	middle_panel.add_child(race_info)
-
-	# STATS COLUMN.
-	var right_panel := VBoxContainer.new()
-	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_child(right_panel)
-	right_panel.add_child(create_section_title("CHARACTER STATS"))
-
-	stats_info = create_description_label()
-	stats_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.add_child(stats_info)
-
-	var bottom_layout := HBoxContainer.new()
-	bottom_layout.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom_layout.add_theme_constant_override("separation", 20)
-	layout.add_child(bottom_layout)
-
-	var back_button := create_option_button("BACK")
-	back_button.custom_minimum_size = Vector2(140, 45)
-	back_button.pressed.connect(_on_back_pressed)
-	bottom_layout.add_child(back_button)
-
-	confirm_button = create_option_button("CONFIRM CHARACTER")
-	confirm_button.custom_minimum_size = Vector2(240, 45)
-	confirm_button.pressed.connect(_on_confirm_pressed)
-	bottom_layout.add_child(confirm_button)
-
-func create_section_title(text_value: String) -> Label:
-	var label := Label.new()
-	label.text = text_value
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", Color(0.90, 0.78, 0.53))
-	return label
-
-func create_option_button(text_value: String) -> Button:
-	var button := Button.new()
-	button.text = text_value
-	button.custom_minimum_size = Vector2(160, 45)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return button
-
-func create_coming_soon_label(text_value: String) -> Label:
-	var label := Label.new()
-	label.text = text_value
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.custom_minimum_size = Vector2(0, 36)
-	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", Color(0.60, 0.60, 0.65))
-	return label
-
-func create_description_label() -> Label:
-	var label := Label.new()
-	label.custom_minimum_size = Vector2(0, 110)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
-	return label
-
-func _on_class_selected(class_id: String) -> void:
-	selected_class_id = class_id
-	update_selection()
-
-func _on_race_selected(race_id: String) -> void:
-	selected_race_id = race_id
-	update_selection()
-
-func update_selection() -> void:
-	GameManager.select_class(selected_class_id)
-	GameManager.select_race(selected_race_id)
-
-	var player: Dictionary = GameManager.get_player_data()
-	var class_metadata: Dictionary = GameManager.get_class_metadata(selected_class_id)
-	var race_metadata: Dictionary = GameManager.get_race_metadata(selected_race_id)
-
-	var class_description: String = str(
-		GameManager.CLASS_COMBAT_PROFILES.get(selected_class_id, {}).get(
-			"description",
-			"Class profile"
-		)
-	)
-	var features: Array = class_metadata.get("level_1_features", [])
-	var primary_abilities: Array = class_metadata.get("primary_abilities", [])
-	# HANYA SECOND WIND (FIGHTER) YANG SUDAH AKTIF DI COMBAT
-	var feature_note: String = "\nClass features not active yet."
-	if selected_class_id == "Fighter":
-		feature_note = "\nOnly Second Wind is active for now."
-	class_info.text = (
-		selected_class_id.to_upper() + "\n\n"
-		+ class_description + "\n"
-		+ "Primary: " + ", ".join(primary_abilities).to_upper() + "\n"
-		+ "Level 1 features: " + ", ".join(features)
-		+ feature_note
-	)
-
-	var race_summary: String = str(race_metadata.get("summary", ""))
-	var traits: Array = race_metadata.get("traits", [])
-	# BONUS ABILITY DIBACA DARI DATA, SAMA DENGAN YANG DIPAKAI stat_builder
-	var bonus_parts: Array = []
-	var bonuses: Dictionary = race_metadata.get("ability_bonuses", {})
-	for ability in bonuses:
-		bonus_parts.append("+%d %s" % [bonuses[ability], str(ability).to_upper()])
-	var race_note: String = "\nAbility bonus: " + ", ".join(bonus_parts)
-	if race_metadata.has("ability_choice"):
-		race_note += "\nExtra ability choices not available yet."
-	race_note += "\nMost racial traits are not active yet."
-	race_info.text = (
-		selected_race_id.to_upper() + "\n\n"
-		+ race_summary + "\n"
-		+ ", ".join(traits)
-		+ race_note
-	)
-
-	# ATTACK = BONUS d20, BUKAN DAMAGE. SRD TIDAK PUNYA DEFENSE
-	var attack_text: String = "%+d" % int(player.get("attack_bonus", 0))
-	if player.get("attack_disadvantage", false):
-		attack_text += " (disadvantage: heavy weapon)"
-
-	stats_info.text = (
-		"CLASS: " + str(player.get("class", selected_class_id)) + "\n\n"
-		+ "RACE: " + str(player.get("race", selected_race_id)) + "\n\n"
-		+ "LEVEL: " + str(player.get("level", 1)) + "\n\n"
-		+ "HP: " + str(player.get("hp", 0)) + "/" + str(player.get("max_hp", 0)) + "\n\n"
-		+ "ATTACK BONUS: " + attack_text + "\n\n"
-		+ "DAMAGE: " + str(player.get("damage", "-")) + "\n\n"
-		+ "AC: " + str(player.get("ac", 0)) + "\n\n"
-		+ "RANGE: " + str(player.get("attack_range", 0)) + "\n\n"
-		+ "MOVEMENT: " + str(player.get("movement", 0))
-	)
-
-	for class_key in class_buttons.keys():
-		class_buttons[class_key].modulate = (
-			Color.WHITE if class_key == selected_class_id else Color(0.55, 0.55, 0.55)
-		)
-	for race_key in race_buttons.keys():
-		race_buttons[race_key].modulate = (
-			Color.WHITE if race_key == selected_race_id else Color(0.55, 0.55, 0.55)
-		)
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		_on_back_pressed.call_deferred()
+	add_child(BackgroundScene.instantiate())
+	# GameManager.character kosong = permainan baru (reset_game).
+	if not draft.is_empty() and not GameManager.character.is_empty():
+		d = draft
+	else:
+		d = new_draft()
+		draft = {}
+	root = MarginContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	render()
 
 
-func _on_back_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+func new_draft() -> Dictionary:
+	return {"step": 0, "race": "Human", "class": "Fighter", "abilities": [], "race_skills": [],
+		"ancestry": "", "class_skills": [], "expertise": [], "tab": "info", "method": "standard",
+		"scores": {"standard": StatBuilder.standard_scores("Fighter"),
+			"point_buy": StatBuilder.point_buy_start(), "random": {}},
+		"builder": StatBuilder.new(), "swap": "", "gender": "", "portrait_id": "", "name": ""}
 
-func _on_confirm_pressed() -> void:
-	GameManager.select_class(selected_class_id)
-	GameManager.select_race(selected_race_id)
+
+# ---------- DATA BANTU ----------
+
+func race_data() -> Dictionary:
+	return GameManager.RACE_METADATA[d.race]
+
+
+func class_data() -> Dictionary:
+	return GameManager.CLASS_METADATA[d["class"]]
+
+
+func scores() -> Dictionary:
+	return d.scores[d.method]
+
+
+func stats() -> Dictionary:
+	# Random sebelum ROLL: belum ada skor.
+	if scores().is_empty():
+		return {}
+	return StatBuilder.build(d["class"], d.race, 1, scores(), d.abilities)
+
+
+func all_skills() -> Array:
+	var chosen: Array = race_data().get("skill_proficiencies", []).duplicate()
+	chosen.append_array(d.race_skills)
+	chosen.append_array(d.class_skills)
+	return chosen
+
+
+func heavy_warning() -> String:
+	if race_data()["size"] == "Small" and class_data()["starting_equipment"]["weapon_id"] in GameManager.HEAVY_WEAPONS:
+		return tr("Warning: Small race with a heavy weapon attacks with disadvantage.")
+	return ""
+
+
+func portraits_for(race: String, gender: String) -> Array:
+	return PORTRAITS.filter(func(p): return p.race == race and p.gender == gender)
+
+
+func current_portrait() -> Dictionary:
+	for p in PORTRAITS:
+		if p.id == d.portrait_id:
+			return p
+	return {}
+
+
+func blocker() -> String:
+	match int(d.step):
+		0:
+			if d.abilities.size() != int(race_data().get("ability_choice", {}).get("count", 0)):
+				return tr("Choose 2 abilities")
+			if d.race_skills.size() != int(race_data().get("skill_choices", 0)):
+				return tr("Choose 2 race skills")
+			if d.race == "Dragonborn" and d.ancestry == "":
+				return tr("Choose a dragon ancestry")
+		1:
+			var count: int = int(class_data()["skill_choices"]["count"])
+			if d.class_skills.size() != count:
+				return tr("Choose %d skills") % count
+			if d.expertise.size() != GameManager.EXPERTISE_COUNT.get(d["class"], 0):
+				return tr("Choose 2 expertise")
+		2:
+			if roll_time > 0.0:
+				return tr("Rolling...")
+			return tr(d.builder.check_scores(d.method, scores())) if not scores().is_empty() else tr("Roll the dice first")
+		3:
+			if d.gender == "":
+				return tr("Choose a gender")
+			return tr(GameManager.check_name(d.name))
+	return ""
+
+
+# ---------- KOMPONEN ----------
+
+func label(parent: Node, text: String, size: int = 22, color: Color = Color(0.88, 0.88, 0.88)) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	parent.add_child(l)
+	return l
+
+
+func button(parent: Node, text: String, action: Callable, selected: bool = false, min_size := Vector2(88, 88)) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = min_size
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_font_size_override("font_size", 22)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	if selected:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.22, 0.18, 0.10, 0.95)
+		box.border_color = GOLD
+		box.set_border_width_all(4)
+		box.set_corner_radius_all(8)
+		for state in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, box)
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func box(parent: Node, vertical: bool, width: float = 0.0, gap: int = 8) -> BoxContainer:
+	var c: BoxContainer = VBoxContainer.new() if vertical else HBoxContainer.new()
+	c.add_theme_constant_override("separation", gap)
+	c.custom_minimum_size.x = width
+	parent.add_child(c)
+	return c
+
+
+func scroller(parent: Node, width: float) -> VBoxContainer:
+	var s := ScrollContainer.new()
+	s.custom_minimum_size.x = width
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.scroll_deadzone = 16
+	parent.add_child(s)
+	var v := box(s, true) as VBoxContainer
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_scroll = s
+	return v
+
+
+# Potret; bila belum ada, siluet berupa nama race/class.
+func picture(parent: Node, data: Dictionary, size: Vector2, caption: String) -> void:
+	if data.is_empty():
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = size
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(panel)
+		label(panel, caption, 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		return
+	var t := TextureRect.new()
+	t.texture = load(data.path)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.custom_minimum_size = size
+	t.clip_contents = true
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+
+
+func sample_portrait() -> Dictionary:
+	var list := portraits_for(d.race, SAMPLE_GENDER[RACES.find(d.race)])
+	return list[0] if not list.is_empty() else {}
+
+
+# Token bulat dipotong dari potret, berpusat di wajah.
+func token(parent: Node, data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(110, 110)
+	var texture: Texture2D = load(data.path)
+	c.draw.connect(func():
+		var points := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var size: Vector2 = texture.get_size()
+		for i in 48:
+			var dir := Vector2.from_angle(TAU * i / 48.0)
+			points.append(Vector2(55, 55) + dir * 55.0)
+			uvs.append(data.face_center + dir * size.x * 0.28 / size)
+		c.draw_colored_polygon(points, Color.WHITE, uvs, texture)
+		c.draw_arc(Vector2(55, 55), 54, 0, TAU, 48, GOLD, 3))
+	parent.add_child(c)
+
+
+# ---------- KERANGKA ----------
+
+func render() -> void:
+	var keep: int = detail_scroll.scroll_vertical if is_instance_valid(detail_scroll) else 0
+	detail_scroll = null
+	overlay = null
+	score_labels = []
+	for child in root.get_children():
+		root.remove_child(child)
+		child.queue_free()
+	# Ruang tambahan untuk notch.
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var screen := Vector2(DisplayServer.screen_get_size())
+	var extra: float = 0.0
+	if OS.has_feature("mobile") and screen.x > 0:
+		extra = maxf(safe.position.x, screen.x - safe.end.x) * size.x / screen.x
+	root.add_theme_constant_override("margin_left", 32 + int(extra))
+	root.add_theme_constant_override("margin_right", 32 + int(extra))
+
+	var frame := box(root, true, 0, 0)
+	var header := box(frame, false)
+	header.custom_minimum_size.y = 80
+	label(header, tr(STEPS[d.step]), 32, GOLD)
+	for i in STEPS.size():
+		var dot := label(header, "◆" if i == d.step else "◇", 28, GOLD)
+		dot.size_flags_horizontal = 0
+		dot.autowrap_mode = TextServer.AUTOWRAP_OFF
+
+	var content := box(frame, false, 0, 16)
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	[build_race, build_class, build_ability, build_identity, build_summary][d.step].call(content)
+
+	var footer := box(frame, false, 0, 16)
+	footer.custom_minimum_size.y = 100
+	button(footer, tr("BACK"), go_back, false, Vector2(200, 88))
+	reason_label = label(footer, "")
+	reason_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	reason_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	next_button = button(footer, tr("BEGIN ADVENTURE") if d.step == 4 else tr("NEXT"), go_next, false, Vector2(260, 88))
+	refresh_next()
+	if detail_scroll:
+		detail_scroll.set_deferred("scroll_vertical", keep)
+
+
+func refresh_next() -> void:
+	reason_label.text = blocker()
+	next_button.disabled = reason_label.text != ""
+
+
+func go_next() -> void:
+	if blocker() != "":
+		return
+	if d.step < 4:
+		d.step += 1
+		d.swap = ""
+		detail_scroll = null
+		render()
+		return
+	var error: String = GameManager.set_character({"class": d["class"], "race": d.race, "name": d.name,
+		"gender": d.gender, "portrait_id": d.portrait_id, "method": d.method, "base_scores": scores(),
+		"class_skills": d.class_skills, "expertise": d.expertise,
+		"race_choices": {"abilities": d.abilities, "skills": d.race_skills, "dragon_ancestry": d.ancestry}},
+		d.builder)
+	if error != "":
+		reason_label.text = tr(error)
+		return
+	draft = d
 	GameManager.start_new_adventure()
 	get_tree().change_scene_to_file("res://scenes/ui/prologue.tscn")
 
-func _enable_touch_scroll(node: Node) -> void:
-	if node is ScrollContainer:
-		node.scroll_deadzone = 16
-		_pass_touch_to_parent(node)
-		return
-	for child in node.get_children():
-		_enable_touch_scroll(child)
 
-func _pass_touch_to_parent(node: Node) -> void:
-	for child in node.get_children():
-		if child is Control and child.mouse_filter == Control.MOUSE_FILTER_STOP:
-			child.mouse_filter = Control.MOUSE_FILTER_PASS
-		_pass_touch_to_parent(child)
+func go_back() -> void:
+	if is_instance_valid(overlay):
+		overlay.queue_free()
+		overlay = null
+		return
+	if d.step > 0:
+		roll_time = 0.0
+		d.step -= 1
+		d.swap = ""
+		detail_scroll = null
+		render()
+		return
+	overlay = PanelContainer.new()
+	root.add_child(overlay)
+	var v := box(overlay, true, 0, 24)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	label(v, tr("Return to the main menu? Your choices will be lost."), 32, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var row := box(v, false, 0, 24)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	button(row, tr("CANCEL"), go_back, false, Vector2(240, 88))
+	button(row, tr("MAIN MENU"), func():
+		draft = {}
+		GameManager.reset_game()
+		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"), false, Vector2(240, 88))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back.call_deferred()
+
+
+# Geser carousel (sentuhan diteruskan Godot sebagai mouse), dan lewati animasi dadu.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if roll_time > 0.0 and event.pressed:
+		finish_roll()
+		get_viewport().set_input_as_handled()
+	elif d.step <= 1 and not is_instance_valid(overlay):
+		var pos: Vector2 = event.position
+		if event.pressed:
+			swiped = false
+			press_x = pos.x if pos.x < root.get_theme_constant("margin_left") + 820 and pos.y > 80 and pos.y < size.y - 100 else -1.0
+		elif press_x >= 0.0 and absf(pos.x - press_x) > 60.0:
+			swiped = true
+			shift.call_deferred(1 if pos.x < press_x else -1)
+
+
+# ---------- CAROUSEL RACE / CLASS ----------
+
+func items() -> Array:
+	if d.step == 0:
+		return RACES
+	var ids: Array = GameManager.CLASS_METADATA.keys()
+	ids.sort()
+	return ids
+
+
+func shift(direction: int) -> void:
+	var list := items()
+	choose(list[posmod(list.find(d.race if d.step == 0 else d["class"]) + direction, list.size())])
+
+
+func choose(id: String) -> void:
+	if d.step == 0 and id != d.race:
+		d.race = id
+		d.abilities = []
+		d.race_skills = []
+		d.ancestry = ""
+		d.portrait_id = ""
+		# Skill dari race tidak boleh dobel dengan skill class.
+		for skill in race_data().get("skill_proficiencies", []):
+			d.class_skills.erase(skill)
+			d.expertise.erase(skill)
+	elif d.step == 1 and id != d["class"]:
+		d["class"] = id
+		d.class_skills = []
+		d.expertise = []
+		d.scores.standard = StatBuilder.standard_scores(id)
+	detail_scroll = null
+	render()
+
+
+func carousel(parent: Node) -> void:
+	var list := items()
+	var index: int = list.find(d.race if d.step == 0 else d["class"])
+	var column := box(parent, true, 820)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	var row := box(column, false, 820, 6)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	button(row, "<", shift.bind(-1)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for offset in [-1, 0, 1]:
+		var i: int = posmod(index + offset, list.size())
+		var id: String = list[i]
+		var card_size := Vector2(260, 390) if offset == 0 else Vector2(180, 270)
+		var card := button(row, "", func():
+			if not swiped: choose(id), offset == 0, card_size)
+		card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		card.modulate = Color.WHITE if offset == 0 else Color(0.55, 0.55, 0.55)
+		var inner := VBoxContainer.new()
+		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_child(inner)
+		var art := Vector2(card_size.x - 16, card_size.y - 90)
+		var lines: String = tr(id)
+		if d.step == 0:
+			var found := portraits_for(id, SAMPLE_GENDER[i])
+			picture(inner, found[0] if not found.is_empty() else {}, art, "?")
+		else:
+			var emblem: String = "res://assets/art/ui/emblems/emblem_%s.png" % id.to_lower()
+			if ResourceLoader.exists(emblem):
+				picture(inner, {"path": emblem}, Vector2(art.x, art.x), id)
+			else:
+				label(inner, id.left(1), 96, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lines += "\n" + " / ".join(GameManager.CLASS_METADATA[id]["primary_abilities"]).to_upper()
+		label(inner, lines, 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button(row, ">", shift.bind(1)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	label(column, "%d/%d" % [index + 1, list.size()], 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+# Tombol pilih banyak dengan batas; yang terkunci tidak bisa diketuk.
+func picker(parent: Node, options: Array, chosen: Array, limit: int, locked: Array = []) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	parent.add_child(grid)
+	for option in options:
+		var is_locked: bool = option in locked
+		var b := button(grid, tr(str(option).to_upper() if str(option).length() == 3 else str(option)), func():
+			if option in chosen:
+				chosen.erase(option)
+			elif chosen.size() < limit:
+				chosen.append(option)
+			# Skill yang dilepas tidak boleh tetap jadi expertise.
+			for skill in d.expertise.duplicate():
+				if not skill in all_skills():
+					d.expertise.erase(skill)
+			render(), is_locked or option in chosen, Vector2(182, 88))
+		b.disabled = is_locked
+
+
+# ---------- 1. RACE ----------
+
+func build_race(content: Node) -> void:
+	carousel(content)
+	var v := scroller(content, 380)
+	var race := race_data()
+	var bonuses: Array = []
+	for ability in race["ability_bonuses"]:
+		bonuses.append("+%d %s" % [race["ability_bonuses"][ability], ability.to_upper()])
+	label(v, tr(d.race), 32, GOLD)
+	label(v, "%s\n%s: %s\n%s: %d ft\n%s: %s\n%s: %s" % [tr(race["summary"]), tr("Bonus"), ", ".join(bonuses),
+		tr("Speed"), race["speed_ft"], tr("Size"), tr(race["size"]), tr("Traits"), ", ".join(race["traits"])])
+	label(v, tr("Most racial traits are not active yet."))
+	if race.has("ability_choice"):
+		label(v, tr("+1 to two abilities") + " (%d/2)" % d.abilities.size(), 22, GOLD)
+		picker(v, ["str", "dex", "con", "int", "wis"], d.abilities, 2)
+	if race.has("skill_choices"):
+		label(v, tr("Skills") + " %d/2" % d.race_skills.size(), 22, GOLD)
+		# Semua skill = daftar pilihan Bard.
+		picker(v, GameManager.CLASS_METADATA["Bard"]["skill_choices"]["options"], d.race_skills, 2,
+			race.get("skill_proficiencies", []))
+		for skill in d.race_skills:
+			d.class_skills.erase(skill)
+	if d.race == "Dragonborn":
+		label(v, tr("Dragon ancestry"), 22, GOLD)
+		var ancestries := GameManager.get_dragon_ancestries()
+		for kind in ancestries:
+			button(v, "%s (%s)" % [tr(kind), tr(ancestries[kind]["damage_type"])], func():
+				d.ancestry = kind
+				render(), d.ancestry == kind)
+
+
+# ---------- 2. CLASS ----------
+
+func build_class(content: Node) -> void:
+	carousel(content)
+	var side := box(content, true, 380)
+	var record := class_data()
+	var rule: Dictionary = record["skill_choices"]
+	var tabs := box(side, false)
+	for tab in ["info", "skills"]:
+		var text: String = tr("Info") if tab == "info" else tr("Skills") + " %d/%d" % [d.class_skills.size(), rule["count"]]
+		button(tabs, text, func():
+			d.tab = tab
+			detail_scroll = null
+			render(), d.tab == tab, Vector2(186, 88))
+	if heavy_warning() != "":
+		label(side, heavy_warning(), 22, Color(1.0, 0.55, 0.4))
+	var v := scroller(side, 380)
+	if d.tab == "info":
+		var saves: Array = record["saving_throws"].map(func(a): return a.to_upper())
+		label(v, "%s: d%d\n%s: %s\n%s: %s\n%s: %s\n%s: %s" % [tr("Hit die"), record["hit_die"],
+			tr("Saving throws"), ", ".join(saves), tr("Armor"), ", ".join(record["armor"]),
+			tr("Starting gear"), gear_text(), tr("Level 1 features"), ", ".join(record["level_1_features"])])
+		if SUBCLASS.has(d["class"]):
+			label(v, tr("Subclass") + ": " + tr(SUBCLASS[d["class"]]))
+		label(v, tr("Only Second Wind is active for now.") if d["class"] == "Fighter" else tr("Class features not active yet."))
+		return
+	var locked: Array = race_data().get("skill_proficiencies", []) + d.race_skills
+	var options: Array = rule["options"].duplicate()
+	for skill in locked:
+		if not skill in options:
+			options.append(skill)
+	picker(v, options, d.class_skills, int(rule["count"]), locked)
+	if GameManager.EXPERTISE_COUNT.has(d["class"]):
+		label(v, tr("Expertise") + " %d/2" % d.expertise.size(), 22, GOLD)
+		picker(v, all_skills(), d.expertise, 2)
+
+
+func gear_text() -> String:
+	var names: Array = []
+	for item in class_data()["starting_equipment"].values():
+		if item != "":
+			names.append(tr(ClassData.ITEM_DATABASE[item]["name"]))
+	return ", ".join(names)
+
+
+# ---------- 3. ABILITY SCORE ----------
+
+func build_ability(content: Node) -> void:
+	var v := box(content, true, 916)
+	var tabs := box(v, false)
+	for method in METHODS:
+		button(tabs, tr(METHODS[method]), func():
+			d.method = method
+			d.swap = ""
+			render(), d.method == method, Vector2(300, 88))
+	var base := scores()
+	var total: Dictionary = StatBuilder.apply_race(base, d.race, d.abilities) if not base.is_empty() else {}
+	var cards := box(v, false, 0, 10)
+	for ability in StatBuilder.ABILITIES:
+		var card := box(cards, true, 144, 4)
+		var value: String = str(base.get(ability, "-"))
+		var info: String = "-" if total.is_empty() else "+%d = %d (%+d)" % [total[ability] - base[ability],
+			total[ability], StatBuilder.modifier(total[ability])]
+		label(card, tr(ability.to_upper()), 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if d.method == "point_buy":
+			var cost: Dictionary = StatBuilder.POINT_BUY_COST
+			var score: int = base[ability]
+			var plus := button(card, "+", step_score.bind(ability, 1))
+			plus.disabled = not cost.has(score + 1) or cost[score + 1] - cost[score] > StatBuilder.point_buy_remaining(base)
+			score_labels.append(label(card, value, 32))
+			button(card, "-", step_score.bind(ability, -1)).disabled = score <= 8
+		else:
+			var b := button(card, value, swap.bind(ability), d.swap == ability, Vector2(144, 120))
+			b.disabled = base.is_empty()
+			b.add_theme_font_size_override("font_size", 40)
+		if d.method == "point_buy":
+			score_labels[-1].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label(card, info).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if d.method == "point_buy":
+		label(v, tr("Points") + ": %d/27" % StatBuilder.point_buy_remaining(base), 22, GOLD)
+	else:
+		label(v, tr("Tap two abilities to swap their scores."))
+	if d.method == "random":
+		var left: int = d.builder.rerolls_left
+		var first: bool = d.builder.random_scores.is_empty()
+		var roll_button := button(v, tr("ROLL") if first else tr("REROLL (%d left)") % left, roll)
+		roll_button.disabled = not first and left <= 0
+	var s := stats()
+	if not s.is_empty():
+		label(v, "HP %d   AC %d   %s %+d   %s %s%+d" % [s.max_hp, s.ac, tr("Attack"), s.attack_bonus,
+			tr("Damage"), s.damage_dice, s.damage_bonus], 28, GOLD)
+	picture(content, sample_portrait(), Vector2(284, 426), tr(d.race))
+
+
+func step_score(ability: String, change: int) -> void:
+	d.scores.point_buy[ability] += change
+	render()
+
+
+func swap(ability: String) -> void:
+	if d.swap == "":
+		d.swap = ability
+	else:
+		var other: int = scores()[d.swap]
+		scores()[d.swap] = scores()[ability]
+		scores()[ability] = other
+		d.swap = ""
+	render()
+
+
+func roll() -> void:
+	var values: Array[int] = d.builder.roll_scores()
+	for i in values.size():
+		d.scores.random[StatBuilder.ABILITIES[i]] = values[i]
+	d.swap = ""
+	render()
+	roll_time = 1.2
+	refresh_next()
+
+
+func finish_roll() -> void:
+	roll_time = 0.0
+	render()
+
+
+func _process(delta: float) -> void:
+	if roll_time <= 0.0:
+		return
+	roll_time -= delta
+	if roll_time <= 0.0:
+		finish_roll()
+		return
+	# Angka acak hanya tampilan; tidak memakai RNG StatBuilder.
+	var cards := root.find_children("*", "Button", true, false)
+	for b in cards:
+		if b.custom_minimum_size == Vector2(144, 120):
+			b.text = str(randi_range(3, 18))
+
+
+# ---------- 4. IDENTITY ----------
+
+func build_identity(content: Node) -> void:
+	var v := box(content, true, 1200)
+	var field := LineEdit.new()
+	field.custom_minimum_size.y = 88
+	field.placeholder_text = tr("Character name")
+	field.text = d.name
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.add_theme_font_size_override("font_size", 32)
+	field.text_changed.connect(func(text):
+		d.name = text
+		refresh_next())
+	field.text_submitted.connect(func(_text): field.release_focus())
+	v.add_child(field)
+	var halves := box(v, false, 0, 0)
+	for gender in GameManager.GENDERS:
+		var list := portraits_for(d.race, gender)
+		var index: int = 0
+		for i in list.size():
+			if list[i].id == d.portrait_id:
+				index = i
+		var data: Dictionary = list[index] if not list.is_empty() else {}
+		var half := button(halves, "", func():
+			d.gender = gender
+			d.portrait_id = data.get("id", "")
+			render(), d.gender == gender, Vector2(600, 436))
+		half.modulate = Color.WHITE if d.gender == gender else Color(0.5, 0.5, 0.5)
+		var center := CenterContainer.new()
+		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		half.add_child(center)
+		picture(center, data, Vector2(290, 428), "%s\n%s" % [tr(d.race), tr(gender)])
+		var tag := label(half, tr(gender), 28, GOLD)
+		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tag.position = Vector2(16, 8)
+		if list.size() > 1:
+			for side in [-1, 1]:
+				var arrow := button(half, "<" if side < 0 else ">", func():
+					d.gender = gender
+					d.portrait_id = list[posmod(index + side, list.size())].id
+					render())
+				arrow.position = Vector2(60 if side < 0 else 452, 340)
+				arrow.mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+# ---------- 5. SUMMARY ----------
+
+func group(parent: Node, step: int, text: String) -> void:
+	var b := button(parent, text, func():
+		d.step = step
+		detail_scroll = null
+		render())
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+func build_summary(content: Node) -> void:
+	var s := stats()
+	var left := scroller(content, 520)
+	var middle := scroller(content, 380)
+	group(left, 3, "%s (%s)\n%s %s, %s 1" % [d.name.strip_edges(), tr(d.gender), tr(d.race), tr(d["class"]), tr("level")])
+	if d.ancestry != "":
+		group(left, 0, tr("Dragon ancestry") + ": " + tr(d.ancestry))
+	var lines: Array = []
+	for ability in StatBuilder.ABILITIES:
+		lines.append("%s %d (%+d)" % [ability.to_upper(), s.abilities[ability], s.modifiers[ability]])
+	group(left, 2, "   ".join(lines.slice(0, 3)) + "\n" + "   ".join(lines.slice(3)))
+	group(left, 2, "HP %d   AC %d   %s %+d   %s +%d\n%s %+d   %s %s%+d\n%s %d ft (%d %s)" % [s.max_hp, s.ac,
+		tr("Initiative"), s.modifiers.dex, tr("Proficiency"), s.proficiency_bonus, tr("Attack"), s.attack_bonus,
+		tr("Damage"), s.damage_dice, s.damage_bonus, tr("Speed"), s.movement * 5, s.movement, tr("tiles")])
+	var expert: String = "" if d.expertise.is_empty() else "\n" + tr("Expertise") + ": " + ", ".join(d.expertise)
+	group(middle, 1, tr("Skills") + ": " + ", ".join(all_skills()) + expert)
+	var saves: Array = class_data()["saving_throws"].map(func(a): return a.to_upper())
+	group(middle, 1, tr("Saving throws") + ": " + ", ".join(saves))
+	group(middle, 1, tr("Gear") + ": " + gear_text())
+	if heavy_warning() != "":
+		label(middle, heavy_warning(), 22, Color(1.0, 0.55, 0.4))
+	var right := box(content, true, 284)
+	picture(right, current_portrait(), Vector2(284, 390 if not current_portrait().is_empty() else 426), "%s\n%s" % [tr(d.race), tr(d["class"])])
+	token(right, current_portrait())
