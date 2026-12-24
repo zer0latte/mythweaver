@@ -1,4 +1,4 @@
-# MYTHWEAVER - PROJECT HANDOFF v41 (MASTER, MULTI-DEPARTEMEN)
+# MYTHWEAVER - PROJECT HANDOFF v42 (MASTER, MULTI-DEPARTEMEN)
 Updated: 23 December 2026, lognote 02:50 WITA (logout)
 Tagline: Weave Your Own Legend
 Supersedes: v32, v31, v30, v29, dan semua versi sebelumnya.
@@ -13,16 +13,16 @@ akunmu. Repo private zer0latte/mythweaver: hanya bisa dibaca bila GitHub terhubu
 Memori chat tidak ikut pindah antar akun.
 
 ## 0A. STATUS TERKINI (satu-satunya bagian status)
-Per 24 Des 2026, 15:17 WITA. HEAD diperiksa: 4530a4c.
-SELESAI (user-confirmed): A0-A3, A4.1-A4.4b, A5.2, SFX, U1, T-001b s.d. T-003C, T-007, T-008, T-009, T-011 s.d. T-014b,
-T-016, T-017, T-018.
-BELUM: A4.3c (ditunda), A5.1 (T-004), A5.4 (T-006), U4-U5.
-URUTAN FASE (ditetapkan user): 1 Playtest 0 -> 2 leveling -> 3 rapikan HUD & menu karakter -> 4 prolog & interaction
--> 5 map & exploration.
-[USULAN PM] sebelum leveling: rangkum masukan playtest, T-015 (satu sumber angka), damage dice; leveling awal 1->2 saja.
-TERBUKA: komentar usang di enemy_database.gd (ikut T-015); Credits tampilkan atribusi 5.1 + 5.2.1; PNG cracks (T-010);
-tests/ jangan ikut APK; repo PUBLIC.
-LOG: 31:30 + 13:52-15:17 dikurangi 1 jam main game (25m) = 31 jam 55 menit.
+Per 24 Des 2026, 15:44 WITA. HEAD diperiksa: e283473.
+SELESAI (user-confirmed): A0-A3, A4.1-A4.4b, A5.1 (T-004a/b), A5.2, SFX, U1, T-001b s.d. T-003C, T-007 s.d. T-009,
+T-011 s.d. T-018.
+BELUM: A4.3c (ditunda), A5.4 (T-006), T-020, U4-U5.
+KEPUTUSAN: Second Wind nonaktif saat HP penuh; batas pakai ikut SRD 5.1 (1x, pulih saat rest; sementara = 1x per combat).
+Database race/class mengikuti docs/RENCANA_DATABASE.md (menggantikan T-015).
+URUTAN FASE: Playtest 0 -> leveling -> HUD & menu karakter -> prolog & interaction -> map & exploration.
+TERBUKA: komentar usang enemy_database.gd; atribusi 5.1 + 5.2.1 di Credits; PNG cracks (T-010); tests/ jangan ikut APK;
+suara penyembuhan belum ada; repo PUBLIC.
+LOG: 31:55 + 15:17-15:44 (27m) = 32 jam 22 menit.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 5 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -66,17 +66,12 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Urutan | Tiket | Akun | Selesai bila |
 |---|---|---|---|
-| 1 | T-004a Second Wind: logika + data aksi | DEV-1 | tes lolos |
-| 2 | T-004b tombol BONUS ACTION dari data | DEV-2 | bisa dipakai di HP |
-| 3 | T-020 tes Second Wind + review | DEV-4 | Gagal: 0 |
-| 4 | T-006 Credits, token, build (tanpa tests/) | DEV-5 (+DEV-2) | APK Playtest 0 |
-| paralel, tanpa kode | T-019 spesifikasi prolog, interaksi, exploration | DES-1 (+GPT-2) | disetujui |
-| fase 2 | T-015 satukan database, lalu leveling | DEV-3 + DES-1, DEV-1 | spesifikasi dulu |
-
-### Kontrak HUD untuk T-004 (aturan 0C.4)
-build_hud_state()["bonus_actions"] = [ { "id": "second_wind", "name": "Second Wind", "enabled": bool, "reason": String } ]
-command_pressed mengirim "ability:second_wind".
-Aturan: bonus action, pulih 1d10 + level (maks max_hp), 1x per combat (belum ada sistem rest).
+| 1 | T-020 tes Second Wind + review | DEV-4 | Gagal: 0 |
+| 2 | T-006 Credits, token, suara heal, build (tanpa tests/) | DEV-5 (+DEV-2) | APK Playtest 0 |
+| paralel | T-021 spesifikasi stat | DES-1 | disetujui |
+| paralel | T-022 race_database | DEV-3 | data SRD 5.1 terverifikasi |
+| paralel | T-019 spesifikasi prolog & exploration | DES-1 (+GPT-2) | disetujui |
+| setelah P0 | T-023 s.d. T-026 | lihat RENCANA_DATABASE.md | |
 
 ## 1. PROJECT
 - Game tactical RPG 2D, D&D-INSPIRED (bukan menyalin seluruh isi D&D WoTC), mencakup mekanisme inti:
@@ -355,4 +350,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v41. NEXT: T-004a (DEV-1).
+Handoff v42. NEXT: T-020 (DEV-4); T-021 (DES-1); T-022 (DEV-3).
