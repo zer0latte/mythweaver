@@ -10,6 +10,7 @@ extends Control
 const DUNGEON_SCENE = "res://scenes/main/main.tscn"
 
 var start_button: Button
+var credits_button: Button
 var exit_button: Button
 
 
@@ -114,6 +115,16 @@ func build_menu() -> void:
 
 	layout.add_child(start_button)
 
+	# CREDITS BUTTON
+
+	credits_button = Button.new()
+	credits_button.text = "CREDITS"
+	credits_button.custom_minimum_size = Vector2(300, 48)
+	credits_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	credits_button.pressed.connect(_on_credits_pressed)
+
+	layout.add_child(credits_button)
+
 	# EXIT BUTTON
 
 	exit_button = Button.new()
@@ -150,6 +161,10 @@ func _on_start_pressed() -> void:
 
 	if result != OK:
 		push_error("FAILED TO LOAD CHARACTER SELECTION")
+
+
+func _on_credits_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/ui/credits.tscn")
 
 
 func _on_exit_pressed() -> void:

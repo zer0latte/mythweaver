@@ -235,7 +235,7 @@ func update_selection() -> void:
 	if selected_race_id == "Human":
 		legacy_note = "\nPrototype combat bonus: +2 HP"
 	elif selected_race_id == "Elf":
-		legacy_note = "\nPrototype combat bonus: +1 Attack, +1 Range"
+		legacy_note = "\nPrototype combat bonus: +1 Attack"
 	else:
 		legacy_note = "\nTraits are currently metadata only."
 	race_info.text = (
