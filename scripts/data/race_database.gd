@@ -64,6 +64,7 @@ const RACE_DATABASE: Dictionary = {
 		"weapon_proficiencies": ["Battleaxe", "Handaxe", "Light Hammer", "Warhammer"],
 		"hp_bonus_per_level": 1,
 		"damage_resistances": ["Poison"],
+		"ignores_heavy_armor_speed_penalty": true,
 		"summary": "Resilient and sturdy."
 	},
 	"Halfling": {
@@ -169,4 +170,19 @@ const RACE_DATABASE: Dictionary = {
 		"damage_resistances": ["Fire"],
 		"summary": "Infernal heritage and innate magic."
 	}
+}
+
+# Draconic Ancestry SRD 5.1. Jenis naga menentukan resistance dan Breath Weapon.
+# line: 5 x 30 ft (6 tile); cone: 15 ft (3 tile). Breath Weapon belum dipakai combat.
+const DRAGON_ANCESTRY_DATABASE: Dictionary = {
+	"Black": {"damage_type": "Acid", "breath_shape": "line", "breath_length_tiles": 6, "save_ability": "dex"},
+	"Blue": {"damage_type": "Lightning", "breath_shape": "line", "breath_length_tiles": 6, "save_ability": "dex"},
+	"Brass": {"damage_type": "Fire", "breath_shape": "line", "breath_length_tiles": 6, "save_ability": "dex"},
+	"Bronze": {"damage_type": "Lightning", "breath_shape": "line", "breath_length_tiles": 6, "save_ability": "dex"},
+	"Copper": {"damage_type": "Acid", "breath_shape": "line", "breath_length_tiles": 6, "save_ability": "dex"},
+	"Gold": {"damage_type": "Fire", "breath_shape": "cone", "breath_length_tiles": 3, "save_ability": "dex"},
+	"Green": {"damage_type": "Poison", "breath_shape": "cone", "breath_length_tiles": 3, "save_ability": "con"},
+	"Red": {"damage_type": "Fire", "breath_shape": "cone", "breath_length_tiles": 3, "save_ability": "dex"},
+	"Silver": {"damage_type": "Cold", "breath_shape": "cone", "breath_length_tiles": 3, "save_ability": "con"},
+	"White": {"damage_type": "Cold", "breath_shape": "cone", "breath_length_tiles": 3, "save_ability": "con"}
 }

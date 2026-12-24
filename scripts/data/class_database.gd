@@ -427,7 +427,7 @@ const ITEM_DATABASE: Dictionary = {
 	"longbow": {"id": "longbow", "name": "Longbow", "type": "weapon", "damage_die": 8, "range_tiles": 4},
 	"leather": {"id": "leather", "name": "Leather", "type": "armor", "ac_base": 11, "dex_cap": -1, "ac_bonus": 0},
 	"scale_mail": {"id": "scale_mail", "name": "Scale Mail", "type": "armor", "ac_base": 14, "dex_cap": 2, "ac_bonus": 0},
-	"chain_mail": {"id": "chain_mail", "name": "Chain Mail", "type": "armor", "ac_base": 16, "dex_cap": 0, "ac_bonus": 0},
+	"chain_mail": {"id": "chain_mail", "name": "Chain Mail", "type": "armor", "ac_base": 16, "dex_cap": 0, "ac_bonus": 0, "str_min": 13},
 	"shield": {"id": "shield", "name": "Shield", "type": "shield", "ac_base": 0, "dex_cap": 0, "ac_bonus": 2},
 	"fire_bolt": {"id": "fire_bolt", "name": "Fire Bolt", "type": "cantrip", "damage_die": 10, "range_tiles": 4, "damage_type": "Fire"},
 	"eldritch_blast": {"id": "eldritch_blast", "name": "Eldritch Blast", "type": "cantrip", "damage_die": 10, "range_tiles": 4, "damage_type": "Force"},

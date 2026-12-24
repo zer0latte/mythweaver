@@ -238,6 +238,14 @@ static func build(class_id: String, race_id: String, level: int = 1,
 
 	var movement: int = int(race["movement"])
 
+	# SRD: STR DI BAWAH SYARAT HEAVY ARMOR = SPEED -10 ft (2 TILE). DWARF KEBAL
+
+	if equipment["armor_id"] != "":
+		var str_min: int = int(ClassData.ITEM_DATABASE[equipment["armor_id"]].get("str_min", 0))
+
+		if abilities["str"] < str_min and not race.get("ignores_heavy_armor_speed_penalty", false):
+			movement -= 2
+
 	# Unarmored Movement (Monk level 2): +10 ft = 2 TILE
 
 	if level >= 2 and "Unarmored Movement" in record["level_2_features"] and equipment["armor_id"] == "":

@@ -48,6 +48,13 @@ var current_turn: int = 1
 
 var player_data: Dictionary = {}
 
+# Pilihan dari layar buat karakter (diisi set_character). Kosong = bawaan.
+var character: Dictionary = {}
+
+const GENDERS: Array[String] = ["Male", "Female"]
+const EXPERTISE_COUNT: Dictionary = {"Rogue": 2}
+const NAME_PATTERN: String = "^(?=.*[A-Za-z0-9])[A-Za-z0-9 ._-]{2,16}$"
+
 
 func _init() -> void:
 	update_character_data()
@@ -80,6 +87,8 @@ func select_class(class_id: String) -> void:
 	if not CLASS_COMBAT_PROFILES.has(class_id):
 		push_warning("Invalid class: " + class_id)
 		return
+	if class_id != selected_class:
+		character = {}
 	selected_class = class_id
 	update_character_data()
 	character_changed.emit()
@@ -90,6 +99,8 @@ func select_race(race_name: String) -> void:
 	if not RACE_METADATA.has(race_name):
 		push_warning("Invalid race: " + race_name)
 		return
+	if race_name != selected_race:
+		character = {}
 	selected_race = race_name
 	update_character_data()
 	character_changed.emit()
@@ -97,7 +108,9 @@ func select_race(race_name: String) -> void:
 
 
 func update_character_data() -> void:
-	var stats: Dictionary = StatBuilder.build(selected_class, selected_race, 1)
+	var stats: Dictionary = StatBuilder.build(selected_class, selected_race, 1,
+		character.get("base_scores", {}),
+		character.get("race_choices", {}).get("abilities", []))
 	if stats.is_empty():
 		push_warning("Stat tidak bisa dihitung: %s %s" % [selected_class, selected_race])
 		return
@@ -105,7 +118,14 @@ func update_character_data() -> void:
 	var size: String = RaceData.RACE_DATABASE[selected_race]["size"]
 
 	player_data = {
-		"name": "Adventurer",
+		"name": character.get("name", "Adventurer"),
+		"gender": character.get("gender", ""),
+		"portrait_id": character.get("portrait_id", ""),
+		"abilities": stats["abilities"].duplicate(),
+		"skills": character.get("skills", []).duplicate(),
+		"expertise": character.get("expertise", []).duplicate(),
+		"race_choices": character.get("race_choices", {}).duplicate(true),
+		"damage_resistances": get_damage_resistances(),
 		"class": selected_class,
 		"race": selected_race,
 		"level": stats["level"],
@@ -121,6 +141,116 @@ func update_character_data() -> void:
 		"attack": stats["attack_bonus"],
 		"defense": 0
 	}
+
+
+# ---------- DATA KARAKTER (T-041) ----------
+
+# "" = sah.
+func check_name(value: String) -> String:
+	var regex := RegEx.create_from_string(NAME_PATTERN)
+	if regex.search(value.strip_edges()) == null:
+		return "Use 2-16 letters, numbers, spaces, . - _"
+	return ""
+
+
+func get_dragon_ancestries() -> Dictionary:
+	return RaceData.DRAGON_ANCESTRY_DATABASE.duplicate(true)
+
+
+func get_damage_resistances() -> Array:
+	var result: Array = RaceData.RACE_DATABASE[selected_race].get("damage_resistances", []).duplicate()
+	var ancestry: String = character.get("race_choices", {}).get("dragon_ancestry", "")
+	if ancestry != "":
+		result.append(RaceData.DRAGON_ANCESTRY_DATABASE[ancestry]["damage_type"])
+	return result
+
+
+# Menyimpan karakter untuk class dan race di data. "" = tersimpan; selain itu
+# pesan kesalahan dan tidak ada yang berubah.
+# data: class, race, name, gender, portrait_id, method, base_scores,
+#       class_skills, expertise,
+#       race_choices {abilities, skills, dragon_ancestry}
+# builder: instance StatBuilder yang melempar dadu (wajib untuk method "random").
+func set_character(data: Dictionary, builder: StatBuilder = null) -> String:
+	var class_id: String = data.get("class", "")
+	var race_id: String = data.get("race", "")
+	if not CLASS_COMBAT_PROFILES.has(class_id):
+		return "Invalid class"
+	if not RACE_METADATA.has(race_id):
+		return "Invalid race"
+
+	var name_error := check_name(data.get("name", ""))
+	if name_error != "":
+		return name_error
+	if not data.get("gender", "") in GENDERS:
+		return "Choose a gender"
+
+	var base_scores: Dictionary = data.get("base_scores", {})
+	var checker: StatBuilder = builder if builder != null else StatBuilder.new()
+	var score_error := checker.check_scores(data.get("method", ""), base_scores)
+	if score_error != "":
+		return score_error
+
+	var race: Dictionary = RACE_METADATA[race_id]
+	var choices: Dictionary = data.get("race_choices", {})
+	var abilities: Array = choices.get("abilities", [])
+	var ability_count: int = int(race.get("ability_choice", {}).get("count", 0))
+	if abilities.size() != ability_count or StatBuilder.apply_race(base_scores, race_id, abilities).is_empty():
+		return "Choose %d abilities" % ability_count
+
+	var ancestry: String = choices.get("dragon_ancestry", "")
+	if race_id == "Dragonborn":
+		if not RaceData.DRAGON_ANCESTRY_DATABASE.has(ancestry):
+			return "Choose a dragon ancestry"
+	elif ancestry != "":
+		return "Only Dragonborn has a dragon ancestry"
+
+	var class_record: Dictionary = StatBuilder.class_record(class_id)
+	var all_skills: Array = CLASS_METADATA["Bard"]["skill_choices"]["options"]
+	var skills: Array = race.get("skill_proficiencies", []).duplicate()
+
+	var race_skills: Array = choices.get("skills", [])
+	var race_skill_count: int = int(race.get("skill_choices", 0))
+	if race_skills.size() != race_skill_count:
+		return "Choose %d race skills" % race_skill_count
+	for skill in race_skills:
+		if not skill in all_skills or skill in skills:
+			return "Invalid or duplicate skill"
+		skills.append(skill)
+
+	var class_skills: Array = data.get("class_skills", [])
+	var rule: Dictionary = class_record["skill_choices"]
+	if class_skills.size() != int(rule["count"]):
+		return "Choose %d skills" % int(rule["count"])
+	for skill in class_skills:
+		if not skill in rule["options"] or skill in skills:
+			return "Invalid or duplicate skill"
+		skills.append(skill)
+
+	var expertise: Array = data.get("expertise", [])
+	var expertise_count: int = EXPERTISE_COUNT.get(class_id, 0)
+	if expertise.size() != expertise_count:
+		return "Choose %d expertise" % expertise_count
+	var picked: Array = []
+	for skill in expertise:
+		if not skill in skills or skill in picked:
+			return "Invalid expertise"
+		picked.append(skill)
+
+	selected_class = class_id
+	selected_race = race_id
+	character = {
+		"name": str(data["name"]).strip_edges(),
+		"gender": data["gender"],
+		"portrait_id": data.get("portrait_id", ""),
+		"base_scores": base_scores.duplicate(),
+		"skills": skills,
+		"expertise": expertise.duplicate(),
+		"race_choices": choices.duplicate(true)
+	}
+	update_character_data()
+	character_changed.emit()
+	return ""
 
 
 func get_player_data() -> Dictionary:
@@ -165,6 +295,7 @@ func end_adventure() -> void:
 
 
 func reset_game() -> void:
+	character = {}
 	selected_class = "Warrior"
 	selected_race = "Human"
 	adventure_active = false
