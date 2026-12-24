@@ -46,3 +46,9 @@ Tanggal: ____  Commit: ____  Perangkat: ____
 - [ ] Halfling Ranger: "(disadvantage)" saat konfirmasi, dua angka d20 di ticker
 - [ ] Second Wind berhenti di HP maksimal
 - [ ] Bard/Cleric/Druid/Rogue: jarak 1, suara melee
+
+## Chip turn order dan layar karakter (T-046, T-047)
+- [ ] Urutan chip sama dengan ticker "Initiative: ..."; chip aktif mengikuti giliran
+- [ ] Musuh mati hilang dari deretan
+- [ ] Tap chip: kamera fokus; chip mudah diketuk dengan jempol
+- [ ] Elf Rogue, Expertise Perception, ganti ke Human: BEGIN ADVENTURE tidak ditolak

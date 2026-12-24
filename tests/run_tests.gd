@@ -1011,3 +1011,60 @@ func test_52_expertise_setelah_ganti_race() -> void:
 	screen.queue_free()
 	screen.draft = {}
 	reached_end = true
+
+
+# ---------- T-047: CHIP TURN ORDER ----------
+
+func frames() -> void:
+	await process_frame
+	await process_frame
+
+
+func chip_ids() -> Array:
+	return m.hud.chip_buttons.keys()
+
+
+func order_ids() -> Array:
+	return m.get_turn_order().map(func(unit): return unit["id"])
+
+
+func test_53_chip_urutan_dan_teks() -> void:
+	await setup_full()
+	await frames()
+	check(chip_ids() == order_ids() and chip_ids().size() == 3, "3 chip sesuai urutan giliran")
+	for unit in m.get_turn_order():
+		var chip: Button = m.hud.chip_buttons[unit["id"]]
+		check(chip.text.ends_with("\n%d" % unit["initiative"]), "angka initiative %s" % unit["name"])
+		check((chip.custom_minimum_size.y > 88) == unit["active"], "hanya chip aktif yang besar")
+	check(m.hud.turn_label.text == "ROUND %d" % m.current_turn_number, "label ROUND")
+	set_enemy_stat("hp", 0, 0)
+	await frames()
+	check(chip_ids() == order_ids() and chip_ids().size() == 2, "musuh mati hilang dari deretan")
+	reached_end = true
+
+
+func test_54_tap_chip_fokus_kamera() -> void:
+	await setup_full()
+	m.zoom_at(Vector2(640, 360), 1.4)
+	await frames()
+	var state: int = m.cmd_state
+	for id in order_ids():
+		var target: Vector2 = m.player_pixel_position
+		if id != "player":
+			target = m.grid_to_pixel(enemy_pos(int(str(id).get_slice("#", 1))))
+		m.position = Vector2.ZERO
+		m.hud.chip_buttons[id].pressed.emit()
+		var want: Vector2 = m.clamp_pan(m.get_viewport_rect().size * 0.5 - target * m.scale.x).floor()
+		check(m.position.is_equal_approx(want), "kamera ke %s" % id)
+	check(m.cmd_state == state and m.proposed_path.is_empty(), "tap chip tidak mengubah perintah")
+	reached_end = true
+
+
+func test_55_chip_lebih_dari_lima() -> void:
+	for i in 7:
+		add_enemy("Goblin %d" % i, Vector2i(10, i))
+	await frames()
+	check(chip_ids().size() == 6 and chip_ids().has("+"), "5 chip + penanda sisa")
+	check(m.hud.chip_buttons["+"].text == "+%d" % (order_ids().size() - 5), "jumlah sisa benar")
+	check(chip_ids().has("player"), "unit aktif (pemain) terlihat")
+	reached_end = true
