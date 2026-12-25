@@ -16,7 +16,7 @@ T-066: batch 1-4 (per v61); lanjutan s.d. batch 3 (laporan director). Half-Elf b
 T-082: s.d. batch 2 (ilustrasi 1-2 ada); direvisi GPT-5. Ilustrasi 3-4 belum ada.
 T-068: boss + Maren sudah ada di repo, laporan belum. T-080: emblem belum ada di repo.
 T-072: belum (DEV-1 limit s.d. 25 Des 18:30).
-T-083: rename aset + docs/ASET.md (PM). Berlaku setelah patch di-apply dan di-push.
+T-083: SELESAI (user-confirmed): rename aset + docs/ASET.md, sudah di-push; folder kosong lokal dibersihkan.
 KEPUTUSAN: SRD 5.1 dasar utama, 5.2.1 bila perlu. Goblin Boss 5.2.1 tetap dipakai. Level 2 mengikuti SRD
 (HP dan spell dulu, fitur class lain menyusul). Susunan credits disetujui. Paket B memakai prompt yang sudah dibagikan.
 GPT fokus produksi asset; Laporan + Ledger asset dikerjakan PM-2 (cadangan: PM).
@@ -72,7 +72,6 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Paket | Tiket | Akun |
 |---|---|---|
-| sekarang | T-083 apply patch rename, tes F5, push | director |
 | usulan | T-084 pasang 7 potret baru + latar baru di character_select / main_menu | DEV-2 |
 | usulan | T-085 QC T-066/T-082/T-068 + lengkapi ledger | PM-2 |
 | B kode | T-081 HUD submenu ACTION dari state["actions"] | DEV-2 |
@@ -150,4 +149,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v62. NEXT: push T-083, lalu sesi diskusi (pause). Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
+Handoff v62. NEXT: sesi diskusi (pause). Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
