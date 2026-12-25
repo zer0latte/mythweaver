@@ -5,7 +5,7 @@ extends SceneTree
 
 const MAIN_SCENE: String = "res://scenes/main/main.tscn"
 const TIME_SCALE: float = 10.0 # percepat jeda giliran musuh
-const WATCHDOG_SECONDS: float = 90.0
+const WATCHDOG_SECONDS: float = 200.0
 
 # Angka CmdState di main.gd (urutan enum)
 const IDLE: int = 0
@@ -1067,4 +1067,241 @@ func test_55_chip_lebih_dari_lima() -> void:
 	check(chip_ids().size() == 6 and chip_ids().has("+"), "5 chip + penanda sisa")
 	check(m.hud.chip_buttons["+"].text == "+%d" % (order_ids().size() - 5), "jumlah sisa benar")
 	check(chip_ids().has("player"), "unit aktif (pemain) terlihat")
+	reached_end = true
+
+
+# ---------- T-071: ALUR ADVENTURE, OA, DASH, DISENGAGE ----------
+
+const AdventureData: GDScript = preload("res://scripts/data/adventure_database.gd")
+
+
+func current_path() -> String:
+	return "" if current_scene == null else current_scene.scene_file_path
+
+
+func start_adventure(class_id: String = "Fighter") -> void:
+	await teardown()
+	gm.reset_game()
+	gm.select_class(class_id)
+	gm.start_new_adventure()
+	change_scene_to_file("res://scenes/ui/prologue.tscn")
+	await frames()
+	await frames()
+
+
+func open_combat(id: String) -> void:
+	await teardown()
+	gm.adventure_scene_id = id
+	change_scene_to_file("res://scenes/main/main.tscn")
+	await frames()
+	await frames()
+	m = current_scene
+
+
+func close_story() -> void:
+	for button in m.find_children("*", "Button", true, false):
+		if m.story_active and button.text == "CONTINUE":
+			button.pressed.emit()
+	await frames()
+
+
+func win_combat() -> void:
+	await wait_until_idle()
+	for enemy in m.enemies:
+		enemy["hp"] = 0
+	m.end_combat("VICTORY")
+	await wait(2.0)
+
+
+func test_56_alur_s2_sampai_s6() -> void:
+	await start_adventure()
+	var visited: Array = []
+	var enemy_counts: Array = []
+	for step in 60:
+		if current_path().ends_with("main_menu.tscn"):
+			break
+		var id: String = gm.adventure_scene_id
+		if not visited.has(id):
+			visited.append(id)
+		if current_path().ends_with("main.tscn"):
+			m = current_scene
+			enemy_counts.append(m.enemies.size())
+			await close_story()
+			await win_combat()
+			m._on_continue_pressed()
+		else:
+			current_scene._on_continue_pressed()
+		await frames()
+		await frames()
+		if id == "S5" and gm.adventure_scene_id == "E3":
+			check(gm.player_data["level"] == 2, "level 2 sesudah istirahat")
+			check(gm.get_player_stat("max_hp") == 20 and gm.get_player_stat("hp") == 20, "HP 20/20")
+	check(visited == ["S2", "S3", "E1", "S4", "E2", "S5", "E3", "S6"], "urutan scene %s" % [visited])
+	check(enemy_counts == [1, 2, 1], "jumlah musuh E1-E3 %s" % [enemy_counts])
+	check(current_path().ends_with("main_menu.tscn") and gm.adventure_scene_id == "", "selesai di main menu")
+	check(gm.player_data["level"] == 1, "level direset")
+	reached_end = true
+
+
+func test_57_skill_check_s4() -> void:
+	var seen: Dictionary = {}
+	for i in 60:
+		await start_adventure()
+		var screen: Node = current_scene
+		screen.open_scene("S4")
+		screen._on_continue_pressed()
+		var passed: bool = screen.check_result["success"]
+		check(gm.player_first == passed, "player_first mengikuti hasil")
+		check(screen.lines == (["YARD_OK"] if passed else ["YARD_FAIL"]), "naskah sesuai hasil")
+		seen[passed] = true
+		if seen.size() == 2:
+			break
+	check(seen.size() == 2, "berhasil dan gagal sama-sama muncul")
+	reached_end = true
+
+
+func test_58_player_first_di_e2() -> void:
+	await start_adventure()
+	gm.player_first = true
+	var script: GDScript = load("res://scripts/main/main.gd")
+	script.test_player_first = false # setup() menyalakannya; matikan supaya teruji
+	await open_combat("E2")
+	for enemy in m.enemies:
+		enemy["initiative"] = 99
+		check(not m.goes_before_player(enemy), "%s tidak mendahului" % enemy["name"])
+	check(m.current_turn_phase == "PLAYER", "pemain mulai")
+	script.test_player_first = true
+	await win_combat()
+	m._on_continue_pressed()
+	check(not gm.player_first, "player_first direset sesudah menang")
+	await frames()
+	reached_end = true
+
+
+func test_59_retry_dan_kalah_di_e3() -> void:
+	await start_adventure()
+	gm.level_up_to(2)
+	await open_combat("E3")
+	check(m.story_active, "naskah boss sebelum combat")
+	await close_story()
+	await wait_until_idle()
+	gm.player_data["hp"] = 0
+	m.end_combat("DEFEAT")
+	await wait(2.0)
+	var texts: Array = m.result_layer.find_children("*", "Label", true, false).map(func(label): return label.text)
+	check(texts.has(AdventureData.LINES["DEFEAT_01"]["text"]), "naskah kalah tampil")
+	m._on_restart_pressed()
+	await frames()
+	await frames()
+	m = current_scene
+	check(gm.adventure_scene_id == "E3" and m.enemies[0]["id"] == "goblin_boss", "RETRY mengulang E3")
+	check(gm.player_data["level"] == 2 and gm.get_player_stat("hp") == 20, "level 2 dan HP penuh")
+	await close_story()
+	await wait_until_idle()
+	m._on_result_menu_pressed()
+	await frames()
+	check(gm.adventure_scene_id == "" and not gm.player_first, "main menu mereset alur")
+	reached_end = true
+
+
+func test_60_second_wind_antar_encounter() -> void:
+	await start_adventure()
+	await open_combat("E1")
+	await wait_until_idle()
+	m.second_wind_used = true
+	await win_combat()
+	m._on_continue_pressed()
+	await open_combat("E2")
+	check(m.second_wind_used, "tetap terpakai di E2")
+	await win_combat()
+	m._on_continue_pressed()
+	await open_combat("E3")
+	check(not m.second_wind_used, "tersedia lagi sesudah istirahat")
+	await close_story()
+	await wait_until_idle()
+	reached_end = true
+
+
+func walk_to(tile: Vector2i) -> void:
+	tap(tile)
+	m._on_hud_command("confirm")
+	await wait_until_idle()
+
+
+func test_61_opportunity_attack_musuh() -> void:
+	place(Vector2i(3, 7), Vector2i(4, 7))
+	gm.player_data["hp"] = 500
+	gm.player_data["max_hp"] = 500
+	make_enemy_strong(7)
+	force_d20([10])
+	await walk_to(Vector2i(2, 7))
+	check(gm.get_player_stat("hp") == 493, "keluar jangkauan = diserang")
+	check(m.player_grid_position == Vector2i(2, 7), "tetap sampai tujuan")
+	place(Vector2i(3, 7), Vector2i(4, 7))
+	await walk_to(Vector2i(2, 7))
+	check(gm.get_player_stat("hp") == 493, "reaction hanya sekali per giliran")
+	m.enemies[0]["reaction_used"] = false
+	set_enemy_stat("attack_range", 4)
+	place(Vector2i(3, 7), Vector2i(4, 7))
+	await walk_to(Vector2i(2, 7))
+	check(gm.get_player_stat("hp") == 493, "musuh ranged tidak OA")
+	reached_end = true
+
+
+func test_62_disengage_dan_dash() -> void:
+	place(Vector2i(3, 7), Vector2i(4, 7))
+	make_enemy_strong(7)
+	m._on_hud_command("ability:disengage")
+	check(m.player_attack_used and m.player_disengaged, "Disengage memakai Action")
+	await walk_to(Vector2i(2, 7))
+	check(gm.get_player_stat("hp") == 12, "tidak kena OA")
+	m.end_player_turn()
+	await wait_until_idle()
+	check(not m.player_disengaged, "Disengage hilang di giliran berikutnya")
+	m.begin_player_turn("tes")
+	m._on_hud_command("ability:dash")
+	check(m.movement_remaining == 12 and m.player_attack_used, "Dash: gerak 12, Action terpakai")
+	m._on_hud_command("ability:dash")
+	check(m.movement_remaining == 12, "tidak bisa Dash dua kali")
+	reached_end = true
+
+
+func test_63_opportunity_attack_mematikan() -> void:
+	place(Vector2i(3, 7), Vector2i(4, 7))
+	make_enemy_strong(97)
+	force_d20([10])
+	await walk_to(Vector2i(1, 7))
+	check(m.current_turn_phase == "DEFEAT", "DEFEAT")
+	check(m.player_grid_position == Vector2i(3, 7), "pemain berhenti di tempat")
+	await wait(2.0)
+	reached_end = true
+
+
+func test_64_opportunity_attack_pemain() -> void:
+	m.enemies.clear()
+	m.enemies.append(m.create_enemy("skeleton_warrior", Vector2i(4, 7)))
+	m.player_grid_position = Vector2i(3, 7)
+	set_enemy_stat("hp", 100)
+	force_d20([10])
+	var path: Array[Vector2i] = [Vector2i(5, 7)]
+	await m.move_enemy(m.enemies[0], path, false)
+	check(m.player_reaction_used and enemy_hp() < 100, "musuh pergi = diserang")
+	m.player_reaction_used = false
+	m.enemies[0] = m.create_enemy("goblin_scout", Vector2i(4, 7))
+	await m.move_enemy(m.enemies[0], path, false)
+	check(not m.player_reaction_used, "Nimble Escape menghindari OA")
+	reached_end = true
+
+
+func test_65_boss_menyerang_dua_kali() -> void:
+	m.enemies.clear()
+	m.enemies.append(m.create_enemy("goblin_boss", Vector2i(4, 7)))
+	m.player_grid_position = Vector2i(3, 7)
+	make_enemy_strong(5)
+	gm.player_data["hp"] = 100
+	gm.player_data["max_hp"] = 100
+	force_d20([10, 11])
+	m.end_player_turn()
+	await wait_until_idle()
+	check(gm.get_player_stat("hp") == 90, "2 serangan x 5")
 	reached_end = true

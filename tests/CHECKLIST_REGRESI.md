@@ -52,3 +52,13 @@ Tanggal: ____  Commit: ____  Perangkat: ____
 - [ ] Musuh mati hilang dari deretan
 - [ ] Tap chip: kamera fokus; chip mudah diketuk dengan jempol
 - [ ] Elf Rogue, Expertise Perception, ganti ke Human: BEGIN ADVENTURE tidak ditolak
+
+## Alur adventure, OA, Dash, Disengage (T-071)
+- [ ] New Game -> buat karakter -> S2, S3, E1, S4, E2, S5, E3, S6 -> main menu
+- [ ] Ilustrasi dan potret Maren tampil; teks tidak terpotong di HP
+- [ ] S4: tombol Perception DC 12, angka dadu terbaca; jika berhasil pemain jalan duluan di E2
+- [ ] S5: level 2 dan HP penuh
+- [ ] E3: naskah boss tampil; kalah -> naskah kalah, RETRY
+- [ ] Keluar dari sebelah Goblin Scout/Skeleton = diserang (musuh jarak dekat); DISENGAGE mencegahnya
+- [ ] DASH menambah gerak; setelah Dash tidak bisa menyerang
+- [ ] Back di layar narasi: mundur satu baris, lalu konfirmasi keluar
