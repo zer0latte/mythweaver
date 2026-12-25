@@ -254,6 +254,78 @@ func set_character(data: Dictionary, builder: StatBuilder = null) -> String:
 	return ""
 
 
+# ---------- SKILL CHECK SRD (T-074) ----------
+
+const SkillDice := preload("res://scripts/systems/dice.gd")
+
+const SKILL_ABILITIES: Dictionary = {
+	"Acrobatics": "dex", "Animal Handling": "wis", "Arcana": "int",
+	"Athletics": "str", "Deception": "cha", "History": "int",
+	"Insight": "wis", "Intimidation": "cha", "Investigation": "int",
+	"Medicine": "wis", "Nature": "int", "Perception": "wis",
+	"Performance": "cha", "Persuasion": "cha", "Religion": "int",
+	"Sleight of Hand": "dex", "Stealth": "dex", "Survival": "wis"
+}
+
+# SRD: armor ini memberi disadvantage pada Stealth.
+const STEALTH_DISADVANTAGE_ARMOR: Array[String] = ["scale_mail", "chain_mail"]
+
+
+# Modifier ability + proficiency (dua kali bila expertise).
+func get_skill_bonus(skill: String) -> int:
+	var data: Dictionary = get_player_data()
+	var bonus: int = StatBuilder.modifier(data["abilities"][SKILL_ABILITIES[skill]])
+	var proficiency: int = StatBuilder.proficiency_bonus(data["level"])
+	if skill in data["expertise"]:
+		bonus += proficiency * 2
+	elif skill in data["skills"]:
+		bonus += proficiency
+	return bonus
+
+
+# mode: "normal" | "advantage" | "disadvantage". Berbeda dari serangan,
+# natural 20 / 1 pada ability check TIDAK otomatis berhasil / gagal.
+static func resolve_check(rolls: Array, bonus: int, dc: int, mode: String = "normal") -> Dictionary:
+	var chosen: int = rolls[0]
+	if mode == "advantage":
+		chosen = maxi(rolls[0], rolls[1])
+	elif mode == "disadvantage":
+		chosen = mini(rolls[0], rolls[1])
+	return {
+		"rolls": rolls,
+		"chosen": chosen,
+		"bonus": bonus,
+		"total": chosen + bonus,
+		"dc": dc,
+		"success": chosen + bonus >= dc
+	}
+
+
+func skill_check(skill: String, dc: int, mode: String = "normal", dice: RefCounted = null) -> Dictionary:
+	if not SKILL_ABILITIES.has(skill):
+		push_error("Skill tidak dikenal: " + skill)
+		return {}
+	var roller: RefCounted = dice if dice != null else SkillDice.new()
+
+	# Disadvantage armor saling meniadakan dengan advantage.
+	var armor_id: String = CLASS_METADATA[selected_class]["starting_equipment"]["armor_id"]
+	if skill == "Stealth" and armor_id in STEALTH_DISADVANTAGE_ARMOR:
+		mode = "normal" if mode == "advantage" else "disadvantage"
+
+	var rolls: Array = []
+	for i in (1 if mode == "normal" else 2):
+		var value: int = roller.roll(1, 20)["total"]
+		# Halfling Lucky: natural 1 dilempar ulang sekali.
+		if value == 1 and selected_race == "Halfling":
+			value = roller.roll(1, 20)["total"]
+		rolls.append(value)
+
+	var result: Dictionary = resolve_check(rolls, get_skill_bonus(skill), dc, mode)
+	result["skill"] = skill
+	result["ability"] = SKILL_ABILITIES[skill]
+	return result
+
+
 func get_player_data() -> Dictionary:
 	var data: Dictionary = player_data.duplicate(true)
 	data["dex_mod"] = StatBuilder.modifier(data["abilities"]["dex"])
