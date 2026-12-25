@@ -30,7 +30,9 @@ const PORTRAITS: Array[Dictionary] = [
 	{"id": "paladin_dragonborn_male_01", "path": "res://assets/art/characters/portrait_paladin_dragonborn_male_01.png", "race": "Dragonborn", "class": "Paladin", "gender": "Male", "face_center": Vector2(0.50, 0.19)},
 	{"id": "paladin_halfling_male_01", "path": "res://assets/art/characters/portrait_paladin_halfling_male_01.png", "race": "Halfling", "class": "Paladin", "gender": "Male", "face_center": Vector2(0.49, 0.19)},
 	{"id": "sorcerer_halfling_female_01", "path": "res://assets/art/characters/portrait_sorcerer_halfling_female_01.png", "race": "Halfling", "class": "Sorcerer", "gender": "Female", "face_center": Vector2(0.56, 0.23)},
-	{"id": "warlock_tiefling_female_01", "path": "res://assets/art/characters/portrait_warlock_tiefling_female_01.png", "race": "Tiefling", "class": "Warlock", "gender": "Female", "face_center": Vector2(0.58, 0.25)}
+	{"id": "warlock_tiefling_female_01", "path": "res://assets/art/characters/portrait_warlock_tiefling_female_01.png", "race": "Tiefling", "class": "Warlock", "gender": "Female", "face_center": Vector2(0.58, 0.25)},
+	{"id": "ranger_half_elf_male_01", "path": "res://assets/art/characters/portrait_ranger_half_elf_male_01.png", "race": "Half-Elf", "class": "Ranger", "gender": "Male", "face_center": Vector2(0.57, 0.22)},
+	{"id": "wizard_gnome_female_01", "path": "res://assets/art/characters/portrait_wizard_gnome_female_01.png", "race": "Gnome", "class": "Wizard", "gender": "Female", "face_center": Vector2(0.55, 0.28)}
 ]
 const GOLD := Color(0.90, 0.78, 0.53)
 
