@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v61 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 14:42 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v62 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 16:38 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,25 +9,28 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-HEAD diperiksa: d7f38fe.
+Basis: 1dde88a + T-083.
 SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-058, T-060, T-061, T-062/b, T-064, T-065, T-067,
-T-069, T-025c (logika); T-059 s.d. batch 4 bagian 1; T-066 batch 1-4 (laporan + ledger menyusul, GPT-0 limit s.d. 26 Des 13:59).
-BELUM DILAPORKAN: T-068 (GPT-4), T-080 (emblem SVG).
-PENTING: Dash dan Disengage belum bisa dipakai di HP sampai HUD dibuat (T-081).
-KEPUTUSAN: SRD 5.1 adalah dasar utama (ditegaskan 25 Des). MP3 di repo public dibiarkan dulu. Form tester di-skip.
-PC dirilis ke itch.io. Judul "The Lantern of Ashford Keep" dan alurnya disetujui (docs/ALUR_ADVENTURE_TUTORIAL.md).
-Emblem class SVG. 16 spell disetujui (spell_database.gd). New Game -> Choose Adventure.
-HUD v2: setelah aksi dan spell ada, sebelum build Playtest 1.
-MENUNGGU KEPUTUSAN: (1) Goblin Boss berasal dari SRD 5.2.1, bukan 5.1; (2) level 2 "hanya HP" menyimpang dari SRD dan
-membuat Paladin/Ranger tanpa spell; (3) susunan peran AI di layar Credits.
-CATATAN: ledger belum lengkap (lihat LAPORAN_T-064); 3 potret 1024x1536 perlu dikecilkan.
-LOG: 40:38 + 13:05-14:42 (1j37m) = 42 jam 15 menit.
+T-069, T-025c (logika), T-074, T-081; T-059 s.d. batch 4 bagian 1.
+T-066: batch 1-4 (per v61); lanjutan s.d. batch 3 (laporan director). Half-Elf belum ada di repo.
+T-082: s.d. batch 2 (ilustrasi 1-2 ada); direvisi GPT-5. Ilustrasi 3-4 belum ada.
+T-068: boss + Maren sudah ada di repo, laporan belum. T-080: emblem belum ada di repo.
+T-072: belum (DEV-1 limit s.d. 25 Des 18:30).
+T-083: rename aset + docs/ASET.md (PM). Berlaku setelah patch di-apply dan di-push.
+KEPUTUSAN: SRD 5.1 dasar utama, 5.2.1 bila perlu. Goblin Boss 5.2.1 tetap dipakai. Level 2 mengikuti SRD
+(HP dan spell dulu, fitur class lain menyusul). Susunan credits disetujui. Paket B memakai prompt yang sudah dibagikan.
+GPT fokus produksi asset; Laporan + Ledger asset dikerjakan PM-2 (cadangan: PM).
+Emblem diserahkan sebagai PNG: kode mencari emblem_<class>.png (usulan PM, menggantikan SVG).
+LIMIT: DEV-1 25 Des 18:30; GPT-0 26 Des 13:47; GPT-7 26 Des 13:51; GPT-4 26 Des 22:08.
+CATATAN: ledger belum lengkap (LAPORAN_T-064); 6 potret terpakai masih 1024x1536; token boss 1254x1254;
+ui_crack_corner_01 berasal dari Pngtree, lisensi belum tercatat; style lock di ASSET_LEDGER masih gaya lama.
+LOG: 42j15m + 14:42-16:38 (116m - break 20m = 96m) = 43 jam 51 menit.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 8 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
 |---|---|---|---|---|---|
 | PM | Claude | Manajer: handoff, tiket, prioritas, log jam | docs/HANDOFF.md | inti | PM-2 |
-| PM-2 | Claude | Cadangan PM (Claude-8) | docs/HANDOFF.md, hanya saat PM tidak bisa | cadangan | - |
+| PM-2 | Claude | Penerus + cadangan PM; sampingan: QC asset, Laporan + Ledger | docs/ASSET_LEDGER.md, docs/ASET.md, laporan asset; HANDOFF hanya saat PM limit | aktif | PM |
 | DEV-1 | Claude | Lead gameplay | main.gd, main.tscn, project.godot | inti | DEV-2 |
 | DEV-2 | Claude | UI | combat_hud.gd, character_select, main_menu, prologue | per tiket | DEV-3 |
 | DEV-3 | Claude | Data & aturan | scripts/data/, game_manager.gd, data/ | per tiket | DEV-5 |
@@ -36,7 +39,7 @@ LOG: 40:38 + 13:05-14:42 (1j37m) = 42 jam 15 menit.
 | DES-1 | Claude | Game design & UI/UX | docs spesifikasi & Style Bible, addons/mythweaver_ui/ | inti | PM |
 | GPT-0 | ChatGPT | Art potret race + gender | assets/art/characters/ | aktif | GPT-1 |
 | GPT-7 | ChatGPT | Art environment, battle map, ilustrasi | assets/art/environments/ | aktif | GPT-4 |
-| GPT-1 | ChatGPT | Art karakter, pemegang ledger | assets/art/, ASSET_LEDGER.md | aktif bila tidak limit | GPT-2 |
+| GPT-1 | ChatGPT | Art karakter | assets/art/ | aktif bila tidak limit | GPT-2 |
 | GPT-2 | ChatGPT | Art karakter (pendamping) | assets/art/ | aktif bila tidak limit | GPT-4 |
 | GPT-3 | ChatGPT | Audio utama | docs/audio/, assets/audio/ | aktif | GPT-5 |
 | GPT-4 | ChatGPT | Item, UI art, lingkungan | assets/art/items/, ui/, environments/ | per tiket (hampir limit) | GPT-1 |
@@ -45,7 +48,7 @@ LOG: 40:38 + 13:05-14:42 (1j37m) = 42 jam 15 menit.
 
 Kepemilikan file mengikuti PERAN. Bila satu akun kena limit: akun itu (atau user) isi laporan, push, lalu cadangan
 mengambil alih tiket yang sama. Jangan ada dua akun memegang file yang sama.
-GPT-3/4/5 mengirim entri ledger ke GPT-1. ChatGPT tidak dipakai di development (tidak ada cadangan dev GPT).
+ChatGPT cukup menyerahkan file asset; ledger disusun PM-2. Nama dan folder mengikuti docs/ASET.md. ChatGPT tidak dipakai di development (tidak ada cadangan dev GPT).
 
 ## 0C. ATURAN KOORDINASI (inti aktif: PM, DEV-1, DEV-4, DES-1)
 1. Sumber kebenaran: repo + handoff master terbaru. Yang belum di-push dianggap belum ada bagi akun lain.
@@ -69,6 +72,9 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Paket | Tiket | Akun |
 |---|---|---|
+| sekarang | T-083 apply patch rename, tes F5, push | director |
+| usulan | T-084 pasang 7 potret baru + latar baru di character_select / main_menu | DEV-2 |
+| usulan | T-085 QC T-066/T-082/T-068 + lengkapi ledger | PM-2 |
 | B kode | T-081 HUD submenu ACTION dari state["actions"] | DEV-2 |
 | B kode | T-072 data encounter E1-E3, level 2, long rest | DEV-1 |
 | B kode | T-074 logika skill check + data adventure (ID naskah T-065) | DEV-3 |
@@ -144,4 +150,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v61. NEXT: paket B. Serah terima: docs/PROMPT_PM2.md.
+Handoff v62. NEXT: push T-083, lalu sesi diskusi (pause). Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
