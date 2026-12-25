@@ -51,6 +51,15 @@ var player_data: Dictionary = {}
 # Pilihan dari layar buat karakter (diisi set_character). Kosong = bawaan.
 var character: Dictionary = {}
 
+# ---------- ALUR ADVENTURE (T-087) ----------
+
+# ID di AdventureData.SCENES (mis. "S2", "E1"). "" = tanpa adventure.
+var adventure_scene_id: String = ""
+# Hasil skill check S4; dipakai E2 lalu direset oleh pemakainya.
+var player_first: bool = false
+# Bertahan saat data dibangun ulang (mis. restart combat).
+var character_level: int = 1
+
 const GENDERS: Array[String] = ["Male", "Female"]
 const EXPERTISE_COUNT: Dictionary = {"Rogue": 2}
 const NAME_PATTERN: String = "^(?=.*[A-Za-z0-9])[A-Za-z0-9 ._-]{2,16}$"
@@ -89,6 +98,7 @@ func select_class(class_id: String) -> void:
 		return
 	if class_id != selected_class:
 		character = {}
+		character_level = 1
 	selected_class = class_id
 	update_character_data()
 	character_changed.emit()
@@ -101,6 +111,7 @@ func select_race(race_name: String) -> void:
 		return
 	if race_name != selected_race:
 		character = {}
+		character_level = 1
 	selected_race = race_name
 	update_character_data()
 	character_changed.emit()
@@ -138,10 +149,17 @@ func update_character_data() -> void:
 		"attack_range": stats["attack_range"],
 		"movement": stats["movement"],
 		"dex_mod": stats["modifiers"]["dex"],
+
+		# Slot spell level 1 (sisa dan maksimum).
+		"spell_slots": _level_1_slots(1),
+		"spell_slots_max": _level_1_slots(1),
 		# Dipakai layar pilih karakter lama; SRD tidak punya defense.
 		"attack": stats["attack_bonus"],
 		"defense": 0
 	}
+
+	if character_level > 1:
+		level_up_to(character_level)
 
 
 # ---------- DATA KARAKTER (T-041) ----------
@@ -240,6 +258,7 @@ func set_character(data: Dictionary, builder: StatBuilder = null) -> String:
 
 	selected_class = class_id
 	selected_race = race_id
+	character_level = 1
 	character = {
 		"name": str(data["name"]).strip_edges(),
 		"gender": data["gender"],
@@ -326,6 +345,47 @@ func skill_check(skill: String, dc: int, mode: String = "normal", dice: RefCount
 	return result
 
 
+# ---------- LEVEL UP DAN ISTIRAHAT (T-087) ----------
+
+# Jumlah slot spell level 1 class terpilih pada level karakter tertentu.
+func _level_1_slots(level: int) -> int:
+	var record: Dictionary = StatBuilder.class_record(selected_class)
+	if record.has("pact_slots"):
+		return int(record["pact_slots"]["count"][level - 1])
+	if record.has("spell_slots"):
+		var slots: Array = record["spell_slots"][level - 1]
+		return int(slots[0]) if not slots.is_empty() else 0
+	return 0
+
+
+# SRD 5.1: HP maksimum naik (nilai tetap hit die + mod CON + bonus race) dan
+# slot bertambah. Fitur class lain belum diterapkan. Level tidak bisa turun.
+func level_up_to(level: int) -> void:
+	if level <= int(player_data["level"]):
+		return
+	var stats: Dictionary = StatBuilder.build(selected_class, selected_race, level,
+		character.get("base_scores", {}),
+		character.get("race_choices", {}).get("abilities", []))
+	if stats.is_empty():
+		push_warning("Level tidak sah: %d" % level)
+		return
+	var hp_gain: int = int(stats["max_hp"]) - int(player_data["max_hp"])
+	var slot_gain: int = _level_1_slots(level) - int(player_data["spell_slots_max"])
+	character_level = level
+	player_data["level"] = level
+	player_data["max_hp"] = stats["max_hp"]
+	player_data["hp"] = int(player_data["hp"]) + hp_gain
+	player_data["spell_slots_max"] += slot_gain
+	player_data["spell_slots"] += slot_gain
+	character_changed.emit()
+
+
+func long_rest() -> void:
+	player_data["hp"] = player_data["max_hp"]
+	player_data["spell_slots"] = player_data["spell_slots_max"]
+	character_changed.emit()
+
+
 func get_player_data() -> Dictionary:
 	var data: Dictionary = player_data.duplicate(true)
 	data["dex_mod"] = StatBuilder.modifier(data["abilities"]["dex"])
@@ -350,6 +410,10 @@ func heal_player(amount: int) -> void:
 
 
 func start_new_adventure() -> void:
+
+	adventure_scene_id = ""
+	player_first = false
+	character_level = 1
 	update_character_data()
 	adventure_active = true
 	current_turn = 1
@@ -370,6 +434,9 @@ func end_adventure() -> void:
 
 
 func reset_game() -> void:
+	adventure_scene_id = ""
+	player_first = false
+	character_level = 1
 	character = {}
 	selected_class = "Warrior"
 	selected_race = "Human"
