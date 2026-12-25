@@ -640,3 +640,23 @@ Nama asli musik (penulis Pixabay) tercatat di peta tersebut.
 | assets/art/characters/portrait_ranger_half_elf_male_01.png | T-088 | QC visual PM: lolos |
 | assets/art/characters/portrait_wizard_gnome_female_01.png | T-088 | QC visual PM: lolos; belum ada di laporan ALT-1 |
 | assets/art/ui/cracks/ui_crack_corner_01.png | T-089 | menggantikan gambar Pngtree; laporan belum ada |
+
+---
+
+# Entri ALT-1, ilustrasi Ashford + token (25 Des 2026)
+
+Jalur = tujuan; keberadaan di repo belum dicek. Melengkapi T-082 dan T-092.
+
+| File | Alat | Tanggal | Prompt | Lisensi/ToS | Komersial | Atribusi | QC PM-2 |
+|---|---|---|---|---|---|---|---|
+| assets/art/environments/ashford_keep/illustration_ashford_03_courtyard.png | ChatGPT (ALT-1), model belum dicatat | 2026-12-25 | Rencana: Scene 03 (A) | OpenAI Terms of Use (paket belum dicatat) | cek sebelum rilis | Tidak wajib | lolos |
+| assets/art/environments/ashford_keep/illustration_ashford_04_campfire.png | ChatGPT (ALT-1), model belum dicatat | 2026-12-25 | BELUM DIKETAHUI (hasil berbeda dari rencana) | OpenAI Terms of Use (paket belum dicatat) | cek sebelum rilis | Tidak wajib | revisi disarankan |
+| assets/art/environments/ashford_keep/illustration_ashford_05_lantern_lit.png | ChatGPT (ALT-1), model belum dicatat | 2026-12-25 | BELUM DIKETAHUI | OpenAI Terms of Use (paket belum dicatat) | cek sebelum rilis | Tidak wajib | lolos bersyarat |
+| assets/art/environments/ashford_keep/illustration_ashford_06_ending.png | ChatGPT (ALT-1), model belum dicatat | 2026-12-25 | Rencana: Scene relit (B) | OpenAI Terms of Use (paket belum dicatat) | cek sebelum rilis | Tidak wajib | lolos |
+| assets/art/characters/npcs/token_human_keep_soldier_01.png | ChatGPT (ALT-1), model belum dicatat | 2026-12-25 | Rencana: token (C) | OpenAI Terms of Use (paket belum dicatat) | cek sebelum rilis | Tidak wajib | lolos |
+
+Prompt rencana (teks final belum dikonfirmasi). Bagian umum untuk A dan B:
+`Match the attached image's art style and world: bold ink outlines, cel shading, saturated high-contrast dark medieval fantasy, weathered stone keep, green banners with a gold tree. Landscape 16:9. No text, no watermark, no UI. Original design.`
+- A: `Scene (03): silent inner courtyard of the ruined keep at dusk, broken arch in shadow, a faint glint of an arrow tip hidden behind it, no visible characters.`
+- B: `Scene (04): the great lantern on top of the keep tower relit, warm golden light spilling over the valley and the village below, night sky, hopeful mood.`
+- C: `Same art style as attached. Square 1:1 bust of a human keep soldier, simple iron helmet, green tabard with a gold tree, calm determined face, centered, very dark plain background, no text. Original character.`

@@ -10,6 +10,7 @@
 | Potret karakter | portrait_<class>_<ras>_<gender>_NN.png | art/characters/ |
 | Potret NPC | portrait_npc_<nama>_NN.png | art/characters/npcs/ |
 | Token musuh | token_<musuh>_NN.png | art/enemies/ |
+| Token NPC | token_<ras>_<peran>_NN.png | art/characters/npcs/ |
 | Ilustrasi cerita | illustration_<adventure>_NN_<adegan>.png | art/environments/<adventure>_keep/ |
 | Latar layar | background_<layar>_NN.png | art/environments/backgrounds/ |
 | Battle map | map_<lokasi>_NN.png | art/maps/ |
@@ -44,7 +45,8 @@ assets/
 │   │   ├── portrait_wizard_human_male_01.png           [ada]
 │   │   ├── (Gnome M/F, Half-Elf M/F, Dragonborn F, Half-Orc F, Tiefling M)  [belum]
 │   │   └── npcs/
-│   │       └── portrait_npc_warden_maren_01.png        [ada]
+│   │       ├── portrait_npc_warden_maren_01.png        [ada]
+│   │       └── token_human_keep_soldier_01.png         [file ada, belum dicek di repo]
 │   ├── enemies/
 │   │   ├── token_goblin_scout_01.png                   [ada]
 │   │   ├── token_skeleton_warrior_01.png               [ada]
@@ -54,8 +56,10 @@ assets/
 │   │   ├── ashford_keep/
 │   │   │   ├── illustration_ashford_01_prologue.png    [ada]
 │   │   │   ├── illustration_ashford_02_gate.png        [ada]
-│   │   │   ├── illustration_ashford_03_courtyard.png   [belum]
-│   │   │   └── illustration_ashford_04_ending.png      [belum]
+│   │   │   ├── illustration_ashford_03_courtyard.png   [file ada, belum dicek di repo]
+│   │   │   ├── illustration_ashford_04_campfire.png    [perlu revisi]
+│   │   │   ├── illustration_ashford_05_lantern_lit.png [file ada, belum dicek di repo]
+│   │   │   └── illustration_ashford_06_ending.png      [file ada, belum dicek di repo]
 │   │   └── backgrounds/
 │   │       ├── background_menu_01.png                  [ada]
 │   │       ├── background_menu_02.png                  [ada]
@@ -88,8 +92,6 @@ portrait_bard_half_elf_female_01.png       (class contoh)
 portrait_<class>_dragonborn_female_01.png
 portrait_<class>_half_orc_female_01.png
 portrait_<class>_tiefling_male_01.png
-illustration_ashford_03_courtyard.png
-illustration_ashford_04_ending.png
 token_skeleton_archer_01.png
 token_goblin_archer_01.png
 emblem_barbarian.png

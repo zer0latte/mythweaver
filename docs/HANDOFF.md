@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v64 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 19:28 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v67 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 20:58 WITA (oleh ALT-PM). Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,19 +9,28 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-Basis: 31f0e4d.
+PM: ALT-PM mengambil alih 25 Des (PM-1 dan PM-2 kena limit).
+Basis terakhir yang tercatat: 31f0e4d (belum dicek ulang; cocokkan dengan git log).
 SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-058, T-060, T-061, T-062/b, T-064, T-065, T-067,
-T-069, T-025c (logika), T-072, T-073, T-074, T-081, T-083, T-084, T-086, T-087, T-088, T-089; T-059 s.d. batch 4 bag. 1.
-BELUM MASUK GAME: potret half_elf dan gnome ada di repo, belum didaftarkan di character_select (T-090); .import belum di-commit.
-ALUR: S2 sampai S6 tersambung. Layar Choose Adventure (T-052) belum ada.
-ART: T-066 batch 1-4 (v61), lanjutan s.d. batch 3. T-082 s.d. batch 2, direvisi GPT-5; ilustrasi 3-4 belum ada.
-T-068: boss + Maren ada di repo, laporan belum. T-080: emblem belum ada (serahkan PNG emblem_<class>.png).
+T-069, T-025c (logika), T-071, T-072, T-073, T-074, T-075, T-081, T-083, T-084, T-086, T-087, T-088, T-089,
+T-090, T-091; T-059 s.d. batch 4 bag. 1.
+PENDING: T-092 (NPC pembantu). DEV-1 limit s.d. 23:30, DEV-2 (alih tugas) limit s.d. 23:40. Sisa kerja di main.gd belum diketahui.
+BELUM: T-052 (Choose Adventure).
+ALUR: S2 sampai S6 tersambung. KEPUTUSAN BARU: tambah scene menyalakan lentera sebelum ending.
+ART (ALT-1, 5 file, QC ALT-PM): 03_courtyard, 06_ending, token_human_keep_soldier_01 lolos; 05_lantern_lit lolos bersyarat (pastikan pria tua = Maren);
+04_campfire REVISI (ada pria tua + penjaga; narasi "You rest"). Tambahan: token_goblin_archer_01. Status push belum diketahui.
+illustration_ashford_03_courtyard, _04_campfire, _05_lantern_lit, _06_ending, token_human_keep_soldier_01.
+T-066 batch 1-4 (v61), lanjutan s.d. batch 3. T-082 s.d. batch 2, direvisi GPT-5; ilustrasi tambahan dari ALT-1.
+T-068: boss + Maren ada di repo, laporan belum. T-080: emblem 12 class dikerjakan DES-1 (bukan ALT-1), SVG + PNG, batch contoh 3 dulu.
 KEPUTUSAN: SRD 5.1 dasar utama, 5.2.1 bila perlu. Goblin Boss 5.2.1. Level 2: HP + spell dulu. Credits disetujui.
+Enc boss +1 goblin_archer (T-095). Tambahan goblin enc 2 ditunda sampai NPC dites di game. Simulasi kasar ALT-PM (Fighter, tanpa posisi/spell, dengan NPC):
+enc 2 80% -> 51% bila +1 goblin; boss 92% -> 77% bila +1 archer. Class spell belum disimulasikan. Token pemain mengikuti karakter terpilih (T-096).
 GPT fokus produksi asset; Laporan + Ledger asset dikerjakan PM-2 (cadangan: PM). ALT-1 untuk tiket ringan.
-Setelah T-082: ilustrasi 3-4, emblem menyusul. Repo tetap public sampai Playtest 2 selesai.
-LIMIT: GPT-0 26 Des 13:47; GPT-7 26 Des 13:51; GPT-4 26 Des 22:08.
+Repo tetap public sampai Playtest 2 selesai.
+LIMIT: DEV-1 25 Des 23:30; DEV-2 25 Des 23:40; GPT-0 26 Des 13:47; GPT-7 26 Des 13:51; GPT-4 26 Des 22:08.
 CATATAN: ledger belum lengkap; token boss 1254x1254; style lock di ASSET_LEDGER masih gaya lama.
-LOG: 45j25m (s.d. 19:02) + 19:02-19:28 (26m) = 45 jam 51 menit.
+LOG: 45j51m (s.d. 19:28) + 19:28-20:58 (1j30m, disetujui user) = 47 jam 21 menit. Sesi berjalan sejak 20:58.
+PUSH: laporan T-075, T-090, T-091 menyebut patch belum di-push; T-071 belum di-commit. Cek git log sebelum T-092/T-093.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 8 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -67,16 +76,20 @@ LAPORAN: ID | akun | file diubah | hasil tes user (lolos/gagal/belum) | commit |
 Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 "cast integrasi" (PM gabungkan laporan ke handoff).
 
-## 0E. ANTREAN TIKET
-| Paket | Tiket | Akun |
-|---|---|---|
-| F | T-090 daftarkan potret half_elf + gnome | DEV-2 |
-| F | T-052 main menu + Choose Adventure (sesudah T-090) | DEV-2 |
-| F | T-075 spell di combat | DEV-1 |
-| F | T-071 review + tes alur adventure, OA/Dash/Disengage/spell | DEV-4 |
-| art | T-082 revisi + ilustrasi 3-4; T-080 emblem | GPT-5, DES-1 |
-| usulan | T-085 QC T-066/T-082/T-068 + lengkapi ledger | PM-2 |
-| nanti | T-076 HUD v2, T-077 save/load, T-078 SFX + suara, T-070 build Windows + APK (itch.io) | |
+## 0E. ANTREAN TIKET (paket G)
+| Urutan | Tiket | Akun | File | Bergantung | Mulai |
+|---|---|---|---|---|---|
+| 0 | push patch T-075/T-090/T-091/T-071 | user | - | - | sekarang |
+| 1 | T-093 scene menyalakan lentera (antara E3 dan S6) | DEV-3 | adventure_database.gd | push T-091 | sesudah push |
+| 1 | T-092 NPC pembantu di combat | DEV-1 | main.gd | T-091 | 23:30 |
+| 1 | T-094 pasang ilustrasi 03-06 | DEV-2 | prologue.gd | T-093 | 23:40 |
+| 2 | T-095 tambah goblin archer di boss | DEV-3 | adventure_database.gd | T-092 | setelah T-092 |
+| 2 | T-096 token pemain sesuai karakter | DEV-1 | main.gd | T-092 | setelah T-092 |
+| 2 | T-052 main menu + Choose Adventure | DEV-2 | main_menu | T-094 | setelah T-094 |
+| art | T-080 emblem class | DES-1 | assets/art/ui/emblems/ | - | sekarang |
+| art | revisi 04_campfire + token goblin archer | ALT-1 | 2 PNG | - | sekarang |
+| docs | T-085 QC + ledger + laporan | PM-2 | ASSET_LEDGER, laporan | file dari user | sekarang |
+| nanti | T-076 HUD v2, T-077 save/load, T-078 SFX + suara, T-070 build Windows + APK (itch.io) | | | | |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (paket 5)
 T-025c Opportunity attack + aksi:
@@ -144,4 +157,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v64. NEXT: paket F (T-090, T-052, T-075, T-071). Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
+Handoff v67. NEXT: paket G (bagian 0E). Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
