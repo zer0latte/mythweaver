@@ -17,10 +17,13 @@ const SAMPLE_GENDER: Array[String] = ["Male", "Female", "Male", "Female", "Male"
 const SUBCLASS: Dictionary = {"Cleric": "Life Domain", "Sorcerer": "Draconic Bloodline", "Warlock": "The Fiend"}
 const METHODS: Dictionary = {"standard": "Standard Array", "point_buy": "Point Buy", "random": "Random"}
 const PORTRAITS: Array[Dictionary] = [
-	{"id": "fighter_human_male_v01", "path": "res://assets/art/characters/portrait_fighter_human_male_v01.png", "race": "Human", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.46, 0.25)},
-	{"id": "wizard_human_male_v01", "path": "res://assets/art/characters/portrait_wizard_human_male_v01.png", "race": "Human", "class": "Wizard", "gender": "Male", "face_center": Vector2(0.49, 0.24)},
-	{"id": "ranger_human_female_v01", "path": "res://assets/art/characters/portrait_ranger_human_female_v01.png", "race": "Human", "class": "Ranger", "gender": "Female", "face_center": Vector2(0.5, 0.25)},
-	{"id": "bard_human_female_v01", "path": "res://assets/art/characters/portrait_bard_human_female_v01.png", "race": "Human", "class": "Bard", "gender": "Female", "face_center": Vector2(0.5, 0.25)}
+	{"id": "fighter_human_male_v02_uji", "path": "res://assets/art/characters/portrait_fighter_human_male_v02_uji.png", "race": "Human", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.53, 0.27)},
+	{"id": "wizard_human_male_t059_v2.1", "path": "res://assets/art/characters/portrait_wizard_human_male_t059_v2.1.png", "race": "Human", "class": "Wizard", "gender": "Male", "face_center": Vector2(0.57, 0.26)},
+	{"id": "ranger_human_female_t059_v01", "path": "res://assets/art/characters/portrait_ranger_human_female_t059_v01.png", "race": "Human", "class": "Ranger", "gender": "Female", "face_center": Vector2(0.54, 0.27)},
+	{"id": "bard_human_female_t059_v01", "path": "res://assets/art/characters/portrait_bard_human_female_t059_v01.png", "race": "Human", "class": "Bard", "gender": "Female", "face_center": Vector2(0.56, 0.24)},
+	{"id": "wizard_elf_female_t059_v01", "path": "res://assets/art/characters/portrait_wizard_elf_female_t059_v01.png", "race": "Elf", "class": "Wizard", "gender": "Female", "face_center": Vector2(0.55, 0.26)},
+	{"id": "cleric_elf_female_t059_v2.1", "path": "res://assets/art/characters/portrait_cleric_elf_female_t059_v2.1.png", "race": "Elf", "class": "Cleric", "gender": "Female", "face_center": Vector2(0.56, 0.26)},
+	{"id": "rogue_elf_male_t059_v2.1", "path": "res://assets/art/characters/portrait_rogue_elf_male_t059_v2.1.png", "race": "Elf", "class": "Rogue", "gender": "Male", "face_center": Vector2(0.6, 0.28)}
 ]
 const GOLD := Color(0.90, 0.78, 0.53)
 
