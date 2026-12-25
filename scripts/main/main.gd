@@ -89,6 +89,18 @@ const EnemyDatabase = preload("res://scripts/data/enemy_database.gd")
 const Dice = preload("res://scripts/systems/dice.gd")
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 const AdventureData = preload("res://scripts/data/adventure_database.gd")
+const SpellData = preload("res://scripts/data/spell_database.gd")
+
+# SAVING THROW MUSUH (SRD). DEX MEMAKAI dex_mod DARI enemy_database
+const ENEMY_SAVES: Dictionary = {
+	"goblin_scout": {"wis": -1, "con": 0},
+	"goblin_archer": {"wis": -1, "con": 0},
+	"goblin_boss": {"wis": -1, "con": 0},
+	"skeleton_archer": {"wis": -1, "con": 2},
+	"skeleton_warrior": {"wis": -1, "con": 2}
+}
+const BLESS_ROUNDS: int = 10
+const MENU_SLOTS: int = 4 # TOMBOL SUBMENU YANG MUAT DI LAYAR 720
 
 # TOKEN MUSUH. "center" DAN "radius" = AREA KEPALA PADA GAMBAR (UV 0..1) YANG DIPOTONG BULAT
 const ENEMY_TOKENS: Dictionary = {
@@ -186,6 +198,20 @@ var player_goes_first: bool = false
 var story_active: bool = false
 # ID ENCOUNTER YANG DIMASUKI DENGAN SECOND WIND SUDAH TERPAKAI (BELUM ADA REST)
 static var wind_spent_entering: String = ""
+
+# SPELL (T-075)
+var spell_page: bool = false # true = menu ACTION menampilkan daftar spell
+var spell_page_index: int = 0
+var pending_spell: String = "" # spell yang menunggu CAST
+var concentration: String = "" # "" | "bless" | "hunters_mark"
+var bless_rounds: int = 0
+var marked_enemy: Dictionary = {}
+var shield_auto: bool = true
+var rebuke_auto: bool = true
+var shield_active: bool = false
+var cast_bonus_spell: bool = false
+var cast_leveled_action: bool = false
+var bonus_action_used: bool = false
 
 # STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
 # Hanya bermakna saat current_turn_phase == PHASE_PLAYER; di fase lain = IDLE.
@@ -614,6 +640,7 @@ func begin_player_turn(message: String) -> void:
 	player_attack_used = false
 	player_reaction_used = false
 	player_disengaged = false
+	start_turn_spell_effects()
 
 	movement_remaining = get_player_movement_max()
 	movement_budget = movement_remaining
@@ -1019,6 +1046,10 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 	# AWAL GILIRAN MUSUH: REACTION KEMBALI, DISENGAGE HABIS
 	enemy["reaction_used"] = false
 	enemy["disengaged"] = false
+
+	if enemy.get("slowed", false):
+		enemy_speed = maxi(0, enemy_speed - 2)
+
 	var reaction_log: Array[String] = []
 
 	# 1. MOVE UNTIL THE PLAYER IS IN RANGE AND VISIBLE
@@ -1065,22 +1096,23 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 		var attacks: Array[String] = []
 
 		for i in range(int(ATTACKS_PER_TURN.get(enemy.get("id", ""), 1))):
-			if GameManager.get_player_stat("hp") <= 0:
+			if GameManager.get_player_stat("hp") <= 0 or int(enemy["hp"]) <= 0:
 				break
 			await get_tree().create_timer(0.4).timeout
 			attacks.append(enemy_attack(enemy, is_ranged))
 
 		summary = " | ".join(reaction_log + attacks)
 
+	# DISADVANTAGE VICIOUS MOCKERY HABIS DI AKHIR GILIRAN MUSUH
+	enemy["mocked"] = false
+
 	return summary
 
 
 func enemy_attack(enemy: Dictionary, is_ranged: bool) -> String:
 
-	var result: Dictionary = dice.attack_test(
-		int(enemy["attack_bonus"]),
-		GameManager.get_player_stat("ac"),
-		"disadvantage" if is_ranged and get_distance_to_player(enemy) <= 1 else "normal")
+	var result: Dictionary = enemy_attack_roll(
+		enemy, is_ranged and get_distance_to_player(enemy) <= 1)
 
 	print("================================")
 	print("ENEMY ATTACK: ", Dice.describe(result))
@@ -1096,6 +1128,8 @@ func enemy_attack(enemy: Dictionary, is_ranged: bool) -> String:
 
 		GameManager.take_damage(damage)
 
+		var after: String = on_player_damaged(damage, enemy)
+
 		show_hit_effect(player_pixel_position)
 
 		show_floating_text(
@@ -1104,6 +1138,8 @@ func enemy_attack(enemy: Dictionary, is_ranged: bool) -> String:
 			Color(1.0, 0.35, 0.3))
 
 		summary += ", -%d HP" % damage
+
+		summary += after
 
 		print("ENEMY HIT! DAMAGE: ", damage)
 
@@ -1304,8 +1340,14 @@ func confirm_attack() -> void:
 
 	# KEMBALI KE MOVE_SELECT DULU; JIKA MUSUH MATI, end_combat() AKAN MENGUBAHNYA KE IDLE
 
+	var spell_id: String = pending_spell
 	change_state(CmdState.MOVE_SELECT)
-	attack_enemy()
+
+	if spell_id != "":
+		cast_spell(spell_id)
+	else:
+		attack_enemy()
+
 	queue_redraw()
 
 
@@ -1314,7 +1356,7 @@ func cancel_attack() -> void:
 	if cmd_state != CmdState.CONFIRM_ATTACK:
 		return
 
-	combat_message = "Attack cancelled."
+	combat_message = "Spell cancelled." if pending_spell != "" else "Attack cancelled."
 	change_state(CmdState.MOVE_SELECT)
 
 
@@ -1355,10 +1397,7 @@ func attack_enemy() -> void:
 		return
 
 	player_attack_used = true
-	var result: Dictionary = dice.attack_test(
-		int(player_data["attack_bonus"]),
-		int(enemy["ac"]),
-		"disadvantage" if has_player_disadvantage() else "normal")
+	var result: Dictionary = weapon_attack_roll(enemy)
 
 	print("================================")
 	print("PLAYER ATTACK: ", Dice.describe(result))
@@ -1369,7 +1408,8 @@ func attack_enemy() -> void:
 		result["success"])
 
 	if result["success"]:
-		var damage: int = dice.damage(player_data["damage"], result["critical"])["total"]
+		var damage: int = weapon_damage(enemy, result["critical"])
+
 		enemy["hp"] = maxi(
 			0,
 			int(enemy["hp"]) - damage)
@@ -1450,7 +1490,16 @@ func get_actions() -> Array[Dictionary]:
 			"enabled": entry[2] == "",
 			"reason": entry[2]})
 
+	if has_spells():
+		actions.append(feature_entry(
+			"spells", "SPELLS" + slot_suffix(), "" if has_usable_spell() else "Nothing to cast now"))
+
 	return actions
+
+
+func feature_entry(id: String, label: String, reason: String) -> Dictionary:
+
+	return {"id": id, "name": label, "enabled": reason == "", "reason": reason}
 
 
 func can_use_action() -> bool:
@@ -1617,10 +1666,7 @@ func enemy_opportunity_attack(enemy: Dictionary) -> String:
 
 	enemy["reaction_used"] = true
 
-	var result: Dictionary = dice.attack_test(
-		int(enemy["attack_bonus"]),
-		GameManager.get_player_stat("ac"),
-		"normal")
+	var result: Dictionary = enemy_attack_roll(enemy, false)
 
 	sfx.play_attack("", result["success"])
 
@@ -1631,9 +1677,10 @@ func enemy_opportunity_attack(enemy: Dictionary) -> String:
 	if result["success"]:
 		var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
 		GameManager.take_damage(damage)
+		var after: String = on_player_damaged(damage, enemy)
 		show_hit_effect(player_pixel_position)
 		show_floating_text(player_pixel_position, "-%d" % damage, Color(1.0, 0.35, 0.3))
-		summary += ", -%d HP" % damage
+		summary += ", -%d HP%s" % [damage, after]
 	else:
 		show_floating_text(player_pixel_position, tr("MISS"), Color(0.85, 0.85, 0.9))
 
@@ -1648,10 +1695,7 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 
 	var player_data: Dictionary = GameManager.get_player_data()
 
-	var result: Dictionary = dice.attack_test(
-		int(player_data["attack_bonus"]),
-		int(enemy["ac"]),
-		"disadvantage" if has_player_disadvantage() else "normal")
+	var result: Dictionary = weapon_attack_roll(enemy)
 
 	sfx.play_attack("", result["success"])
 
@@ -1659,7 +1703,7 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 	var position_on_screen: Vector2 = grid_to_pixel(enemy["grid_position"])
 
 	if result["success"]:
-		var damage: int = dice.damage(player_data["damage"], result["critical"])["total"]
+		var damage: int = weapon_damage(enemy, result["critical"])
 		enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
 		show_hit_effect(position_on_screen)
 		show_floating_text(position_on_screen, "-%d" % damage, Color(1.0, 0.9, 0.2))
@@ -1678,6 +1722,621 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 	queue_redraw()
 
 	return summary
+
+
+# ==================================================
+# SPELL (T-075). ANGKA DARI spell_database.gd (SRD 5.1)
+# ==================================================
+
+# SEMUA SPELL DISETUJUI UNTUK CLASS INI (BELUM ADA PILIHAN known / prepared).
+# CANTRIP YANG SUDAH JADI SENJATA (Fire Bolt, Eldritch Blast) TIDAK DIULANG
+func known_spells(casting_time: String) -> Array[String]:
+
+	var result: Array[String] = []
+	var record: Dictionary = StatBuilder.class_record(GameManager.selected_class)
+	var has_slots: bool = GameManager.get_player_stat("spell_slots_max") > 0
+	var weapon_id: String = record.get("starting_equipment", {}).get("weapon_id", "")
+
+	for id in SpellData.SPELL_DATABASE:
+		var spell: Dictionary = SpellData.SPELL_DATABASE[id]
+
+		if (not GameManager.selected_class in spell["classes"]
+				or spell["casting_time"] != casting_time
+				or id == weapon_id):
+			continue
+
+		# PALADIN / RANGER LEVEL 1 BELUM PUNYA SPELLCASTING
+		if int(spell["level"]) > 0 and not has_slots:
+			continue
+
+		result.append(id)
+
+	return result
+
+
+func knows_reaction(id: String) -> bool:
+
+	return known_spells("reaction").has(id)
+
+
+func slots_left() -> int:
+
+	return GameManager.get_player_stat("spell_slots")
+
+
+func spend_slot() -> void:
+
+	GameManager.player_data["spell_slots"] = maxi(0, slots_left() - 1)
+
+
+func slot_suffix() -> String:
+
+	var total: int = GameManager.get_player_stat("spell_slots_max")
+	return " (%d/%d)" % [slots_left(), total] if total > 0 else ""
+
+
+func slot_text() -> String:
+
+	var total: int = GameManager.get_player_stat("spell_slots_max")
+	return "SLOT %d/%d  " % [slots_left(), total] if total > 0 else ""
+
+
+# HALAMAN SPELL DI MENU ACTION (BENTUK SAMA DENGAN actions, HUD TIDAK PERLU DIUBAH)
+func get_spell_entries() -> Array[Dictionary]:
+
+	var list: Array[Dictionary] = []
+
+	for id in known_spells("action") + known_spells("bonus_action"):
+		var spell: Dictionary = SpellData.SPELL_DATABASE[id]
+		var label: String = str(spell["name"])
+		if spell["casting_time"] == "bonus_action":
+			label += " (bonus)"
+		elif int(spell["level"]) == 0:
+			label += " (cantrip)"
+		list.append(feature_entry("spell:" + id, label, spell_block_reason(id)))
+
+	# REACTION DIPAKAI OTOMATIS; TOMBOL INI HANYA MENYALAKAN / MEMATIKAN
+	for id in known_spells("reaction"):
+		var on: bool = shield_auto if id == "shield" else rebuke_auto
+		list.append(feature_entry(
+			"toggle:" + id,
+			"%s: AUTO %s" % [SpellData.SPELL_DATABASE[id]["name"], "ON" if on else "OFF"],
+			""))
+
+	return list
+
+
+# HUD HANYA MUAT 4 TOMBOL: LEBIH DARI ITU DIBAGI 3 SPELL + "MORE"
+func get_spell_page() -> Array[Dictionary]:
+
+	var all: Array[Dictionary] = get_spell_entries()
+
+	if all.size() <= MENU_SLOTS:
+		return all
+
+	var per_page: int = MENU_SLOTS - 1
+	var pages: int = ceili(all.size() / float(per_page))
+	var index: int = spell_page_index % pages
+	var shown: Array[Dictionary] = all.slice(index * per_page, (index + 1) * per_page)
+	shown.append(feature_entry("spells_more", "MORE (%d/%d)" % [index + 1, pages], ""))
+
+	return shown
+
+
+func has_spells() -> bool:
+
+	return not (
+		known_spells("action").is_empty()
+		and known_spells("bonus_action").is_empty()
+		and known_spells("reaction").is_empty())
+
+
+# ADA YANG BISA DIPAKAI ATAU DIATUR DI HALAMAN SPELL
+func has_usable_spell() -> bool:
+
+	return has_spells() and get_spell_entries().any(
+		func(entry: Dictionary) -> bool: return entry["enabled"])
+
+
+func is_self_spell(id: String) -> bool:
+
+	if id == "":
+		return false
+
+	var spell: Dictionary = SpellData.SPELL_DATABASE[id]
+	return spell.has("heal_dice") or spell.has("roll_bonus_dice")
+
+
+# MARK PINDAH GRATIS BILA TARGET LAMA SUDAH MATI (SRD)
+func is_free_recast(id: String) -> bool:
+
+	return (
+		id == "hunters_mark"
+		and concentration == "hunters_mark"
+		and not marked_enemy.is_empty()
+		and int(marked_enemy["hp"]) <= 0)
+
+
+# "" = BOLEH DIPAKAI
+func spell_block_reason(id: String) -> String:
+
+	var spell: Dictionary = SpellData.SPELL_DATABASE[id]
+	var level: int = int(spell["level"])
+	var is_bonus: bool = spell["casting_time"] == "bonus_action"
+
+	if is_bonus and bonus_action_used:
+		return "Bonus Action used"
+	if not is_bonus and player_attack_used:
+		return "Action used"
+	if level > 0 and not is_free_recast(id) and slots_left() <= 0:
+		return "No spell slots"
+	# SRD: SPELL BONUS ACTION -> SPELL LAIN DI GILIRAN ITU HANYA CANTRIP
+	if is_bonus and cast_leveled_action:
+		return "Cannot with a leveled spell"
+	if not is_bonus and level > 0 and cast_bonus_spell:
+		return "Only a cantrip this turn"
+	if spell.has("heal_dice") and GameManager.get_player_stat("hp") >= GameManager.get_player_stat("max_hp"):
+		return "HP is full"
+	if id == "bless" and concentration == "bless":
+		return "Already active"
+	if (id == "hunters_mark" and concentration == "hunters_mark"
+			and int(marked_enemy.get("hp", 0)) > 0):
+		return "Already active"
+	if not is_self_spell(id) and find_spell_target(id) == -1:
+		return "No target in range"
+
+	return ""
+
+
+# PETAK AREA DARI PEMAIN KE ARAH aim (8 ARAH)
+func area_tiles(shape: String, aim: Vector2i) -> Array[Vector2i]:
+
+	var tiles: Array[Vector2i] = []
+	var offset: Vector2 = Vector2(aim - player_grid_position)
+	var dir: Vector2i = Vector2i(Vector2.from_angle(snappedf(offset.angle(), PI / 4.0)).round())
+	var cone: bool = shape == "cone"
+
+	if dir.x == 0 or dir.y == 0:
+		var side: Vector2i = Vector2i(dir.y, dir.x)
+		for forward in range(1, 4):
+			for lateral in range(-1, 2):
+				if cone and absi(lateral) > forward / 2:
+					continue
+				tiles.append(player_grid_position + dir * forward + side * lateral)
+	else:
+		for a in range(1, 4):
+			for b in range(1, 4):
+				if cone and a + b > 4:
+					continue
+				tiles.append(player_grid_position + Vector2i(a * dir.x, b * dir.y))
+
+	return tiles
+
+
+# MUSUH YANG TERKENA BILA SPELL DIARAHKAN KE enemy. KOSONG = TARGET TIDAK SAH
+func spell_targets(id: String, enemy: Dictionary) -> Array[Dictionary]:
+
+	var spell: Dictionary = SpellData.SPELL_DATABASE[id]
+	var result: Array[Dictionary] = []
+
+	if int(enemy["hp"]) <= 0:
+		return result
+
+	if spell.has("area"):
+		var tiles: Array[Vector2i] = area_tiles(spell["area"]["shape"], enemy["grid_position"])
+
+		if not tiles.has(enemy["grid_position"]):
+			return result
+
+		for other in enemies:
+			if (int(other["hp"]) > 0 and tiles.has(other["grid_position"])
+					and has_line_of_sight(player_grid_position, other["grid_position"])):
+				result.append(other)
+
+		if not result.any(func(other: Dictionary) -> bool: return is_same(other, enemy)):
+			result.clear()
+
+	elif (get_distance_to_player(enemy) <= int(spell["range_tiles"])
+			and has_line_of_sight(player_grid_position, enemy["grid_position"])):
+		result.append(enemy)
+
+	return result
+
+
+# MUSUH TERPILIH BILA BISA; KALAU TIDAK, MUSUH PERTAMA YANG BISA. -1 = TIDAK ADA
+func find_spell_target(id: String) -> int:
+
+	if not spell_targets(id, get_selected_enemy()).is_empty():
+		return selected_enemy_index
+
+	for i in range(enemies.size()):
+		if not spell_targets(id, enemies[i]).is_empty():
+			return i
+
+	return -1
+
+
+func request_spell(id: String) -> void:
+
+	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING:
+		return
+	if not (known_spells("action").has(id) or known_spells("bonus_action").has(id)):
+		return
+
+	var reason: String = spell_block_reason(id)
+
+	if reason != "":
+		combat_message = reason
+		return
+
+	if not is_self_spell(id):
+		selected_enemy_index = find_spell_target(id)
+		enemy_status_visible = true
+
+	combat_message = "Cast %s? Confirm or Cancel." % SpellData.SPELL_DATABASE[id]["name"]
+	change_state(CmdState.CONFIRM_ATTACK)
+	pending_spell = id
+
+
+func retarget_spell(tile: Vector2i) -> void:
+
+	var index: int = find_enemy_at(tile)
+
+	if index == -1 or is_self_spell(pending_spell):
+		return
+
+	if spell_targets(pending_spell, enemies[index]).is_empty():
+		combat_message = "Target is out of range!"
+		return
+
+	selected_enemy_index = index
+	queue_redraw()
+
+
+func spell_confirm_text() -> String:
+
+	var spell: Dictionary = SpellData.SPELL_DATABASE[pending_spell]
+
+	if is_self_spell(pending_spell):
+		return "%s (yourself)?" % spell["name"]
+
+	if spell.has("area"):
+		return "%s: hits %d" % [
+			spell["name"], spell_targets(pending_spell, get_selected_enemy()).size()]
+
+	return "%s -> %s?" % [spell["name"], get_selected_enemy()["name"]]
+
+
+func draw_spell_area() -> void:
+
+	if pending_spell == "" or not SpellData.SPELL_DATABASE[pending_spell].has("area"):
+		return
+
+	var shape: String = SpellData.SPELL_DATABASE[pending_spell]["area"]["shape"]
+
+	for tile in area_tiles(shape, get_selected_enemy()["grid_position"]):
+		if is_inside_grid(tile):
+			draw_rect(tile_to_rect(tile).grow(-4.0), Color(1.0, 0.45, 0.1, 0.35))
+
+
+# {"spell_attack_bonus", "spell_save_dc", "mod"}
+func spell_numbers() -> Dictionary:
+
+	# DIHITUNG LANGSUNG: PALADIN / RANGER DITANDAI spellcasting = false DI LEVEL 1
+	var data: Dictionary = GameManager.get_player_data()
+	var ability: String = StatBuilder.class_record(GameManager.selected_class)["spellcasting_ability"]
+	var mod: int = StatBuilder.modifier(data["abilities"][ability])
+	var proficiency: int = StatBuilder.proficiency_bonus(data["level"])
+
+	return {
+		"spell_attack_bonus": mod + proficiency,
+		"spell_save_dc": 8 + mod + proficiency,
+		"mod": mod}
+
+
+func cast_spell(id: String) -> void:
+
+	if current_turn_phase != PHASE_PLAYER or spell_block_reason(id) != "":
+		return
+
+	var spell: Dictionary = SpellData.SPELL_DATABASE[id]
+	var targets: Array[Dictionary] = []
+
+	if not is_self_spell(id):
+		targets = spell_targets(id, get_selected_enemy())
+		if targets.is_empty():
+			combat_message = "Target is out of range!"
+			return
+
+	if int(spell["level"]) > 0 and not is_free_recast(id):
+		spend_slot()
+
+	if spell["casting_time"] == "bonus_action":
+		bonus_action_used = true
+		cast_bonus_spell = true
+	else:
+		player_attack_used = true
+		cast_leveled_action = int(spell["level"]) > 0
+
+	var numbers: Dictionary = spell_numbers()
+	var text: String = str(spell["name"])
+
+	if spell.has("heal_dice"):
+		var amount: int = maxi(0, int(dice.damage(spell["heal_dice"])["total"]) + int(numbers["mod"]))
+		var before: int = GameManager.get_player_stat("hp")
+		GameManager.heal_player(amount)
+		var healed: int = GameManager.get_player_stat("hp") - before
+		show_floating_text(player_pixel_position, "+%d" % healed, Color(0.4, 1.0, 0.5))
+		sfx.play("heal")
+		text += " | +%d HP" % healed
+
+	elif spell.has("roll_bonus_dice"):
+		start_concentration("bless")
+		bless_rounds = BLESS_ROUNDS
+		sfx.play("heal")
+		text += " | +1d4 attacks and saves"
+
+	elif spell.has("extra_damage_dice"):
+		start_concentration("hunters_mark")
+		marked_enemy = targets[0]
+		text += " | %s marked, +1d6 weapon damage" % targets[0]["name"]
+
+	elif spell.get("auto_hit", false):
+		var total: int = 0
+		for i in range(int(spell["projectiles"])):
+			total += int(dice.damage(spell["damage_dice"])["total"])
+		sfx.play_attack(GameManager.selected_class, true)
+		text += " | " + damage_by_spell(targets[0], total)
+
+	elif spell.has("attack"):
+		text += " | " + spell_attack(spell, targets[0], numbers)
+
+	else:
+		sfx.play_attack(GameManager.selected_class, true)
+		var rolled: int = int(dice.damage(spell["damage_dice"])["total"])
+		var parts: Array[String] = []
+		for target in targets:
+			parts.append(spell_save(spell, target, int(numbers["spell_save_dc"]), rolled))
+		text += " | " + " | ".join(parts)
+
+	combat_message = text
+	print("SPELL: ", text)
+	after_player_damage_dealt()
+
+
+func spell_attack(spell: Dictionary, enemy: Dictionary, numbers: Dictionary) -> String:
+
+	var mode: String = attack_mode(is_guided(enemy), is_enemy_adjacent_to_player())
+	enemy["guided_until"] = 0
+	var bless: int = bless_die()
+	var result: Dictionary = dice.attack_test(
+		int(numbers["spell_attack_bonus"]) + bless, int(enemy["ac"]), mode)
+
+	sfx.play_attack(GameManager.selected_class, result["success"])
+
+	if not result["success"]:
+		show_floating_text(grid_to_pixel(enemy["grid_position"]), tr("MISS"), Color(0.85, 0.85, 0.9))
+		return Dice.describe(result)
+
+	var damage: int = dice.damage(spell["damage_dice"], result["critical"])["total"]
+
+	if spell.has("speed_penalty_tiles"):
+		enemy["slowed"] = true
+
+	if spell.has("next_attack_against_target"):
+		enemy["guided_until"] = current_turn_number + 1
+
+	return "%s, %s" % [Dice.describe(result), damage_by_spell(enemy, damage)]
+
+
+func spell_save(spell: Dictionary, enemy: Dictionary, dc: int, rolled: int) -> String:
+
+	var ability: String = spell["save_ability"]
+	var bonus: int = int(enemy.get("dex_mod", 0)) if ability == "dex" else int(
+		ENEMY_SAVES.get(enemy.get("id", ""), {}).get(ability, 0))
+	var total: int = int(dice.roll(1, 20, bonus)["total"])
+	var saved: bool = total >= dc
+	var damage: int = rolled
+
+	if saved:
+		damage = rolled / 2 if spell["save_success"] == "half" else 0
+
+	var text: String = "%s %s save %d vs DC %d %s" % [
+		enemy["name"], ability.to_upper(), total, dc, "OK" if saved else "FAIL"]
+
+	if damage <= 0:
+		show_floating_text(grid_to_pixel(enemy["grid_position"]), tr("MISS"), Color(0.85, 0.85, 0.9))
+		return text
+
+	text += ", " + damage_by_spell(enemy, damage)
+
+	if not saved and int(enemy["hp"]) > 0:
+		if spell.has("push_tiles"):
+			push_enemy(enemy, int(spell["push_tiles"]))
+		if spell.has("target_next_attack"):
+			enemy["mocked"] = true
+
+	return text
+
+
+func damage_by_spell(enemy: Dictionary, damage: int) -> String:
+
+	enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
+	show_hit_effect(grid_to_pixel(enemy["grid_position"]))
+	show_floating_text(grid_to_pixel(enemy["grid_position"]), "-%d" % damage, Color(1.0, 0.9, 0.2))
+
+	var text: String = "%d damage" % damage
+
+	if int(enemy["hp"]) <= 0:
+		text += ", %s DEFEATED!" % str(enemy["name"]).to_upper()
+
+	return text
+
+
+# DORONG MENJAUH (TIDAK MEMICU OPPORTUNITY ATTACK)
+func push_enemy(enemy: Dictionary, tiles: int) -> void:
+
+	var away: Vector2i = (enemy["grid_position"] - player_grid_position).sign()
+
+	for i in range(tiles):
+		var next_tile: Vector2i = enemy["grid_position"] + away
+		if not is_tile_walkable(next_tile) or next_tile == player_grid_position:
+			return
+		enemy["grid_position"] = next_tile
+
+
+func after_player_damage_dealt() -> void:
+
+	if get_living_enemy_count() == 0:
+		end_combat(PHASE_VICTORY)
+	elif int(get_selected_enemy()["hp"]) <= 0:
+		enemy_status_visible = false
+		select_living_enemy()
+
+	queue_redraw()
+
+
+# ---------- EFEK PADA SERANGAN SENJATA DAN SERANGAN MUSUH ----------
+
+func bless_die() -> int:
+
+	return int(dice.roll(1, 4)["total"]) if concentration == "bless" else 0
+
+
+func is_guided(enemy: Dictionary) -> bool:
+
+	return int(enemy.get("guided_until", 0)) >= current_turn_number
+
+
+func weapon_attack_roll(enemy: Dictionary) -> Dictionary:
+
+	var mode: String = attack_mode(is_guided(enemy), has_player_disadvantage())
+	enemy["guided_until"] = 0
+	var bless: int = bless_die()
+
+	return dice.attack_test(
+		GameManager.get_player_stat("attack_bonus") + bless, int(enemy["ac"]), mode)
+
+
+func weapon_damage(enemy: Dictionary, critical: bool) -> int:
+
+	var damage: int = dice.damage(GameManager.get_player_data()["damage"], critical)["total"]
+
+	if concentration == "hunters_mark" and is_same(marked_enemy, enemy):
+		damage += int(dice.damage("1d6", critical)["total"])
+
+	return damage
+
+
+# ADVANTAGE DAN DISADVANTAGE SALING MENIADAKAN (SRD)
+static func attack_mode(advantage: bool, disadvantage: bool) -> String:
+
+	if advantage == disadvantage:
+		return "normal"
+
+	return "advantage" if advantage else "disadvantage"
+
+
+func enemy_attack_roll(enemy: Dictionary, ranged_adjacent: bool) -> Dictionary:
+
+	var mode: String = attack_mode(false, ranged_adjacent or enemy.get("mocked", false))
+	enemy["mocked"] = false
+	var ac: int = GameManager.get_player_stat("ac") + (5 if shield_active else 0)
+	var result: Dictionary = dice.attack_test(int(enemy["attack_bonus"]), ac, mode)
+
+	if shield_would_block(result):
+		spend_slot()
+		player_reaction_used = true
+		shield_active = true
+		show_floating_text(player_pixel_position, tr("SHIELD!"), Color(0.5, 0.7, 1.0))
+		print("REACTION: SHIELD")
+		result = Dice.resolve_attack(result["rolls"], int(enemy["attack_bonus"]), ac + 5, mode)
+
+	return result
+
+
+# SHIELD HANYA DIPAKAI BILA +5 AC BENAR-BENAR MENGUBAH KENA JADI MELESET
+func shield_would_block(result: Dictionary) -> bool:
+
+	return (
+		shield_auto
+		and not shield_active
+		and reaction_spell_ready("shield")
+		and result["success"]
+		and not result["critical"]
+		and int(result["total"]) < int(result["target"]) + 5)
+
+
+func reaction_spell_ready(id: String) -> bool:
+
+	return (
+		not player_reaction_used
+		and slots_left() > 0
+		and knows_reaction(id)
+		and not (current_turn_phase == PHASE_PLAYER and cast_bonus_spell))
+
+
+# DIPANGGIL SESUDAH PEMAIN KENA DAMAGE: CONCENTRATION, LALU HELLISH REBUKE
+func on_player_damaged(damage: int, source: Dictionary) -> String:
+
+	var text: String = ""
+
+	if concentration != "":
+		if GameManager.get_player_stat("hp") <= 0:
+			end_concentration()
+		else:
+			var dc: int = maxi(10, damage / 2)
+			var data: Dictionary = GameManager.get_player_data()
+			var bonus: int = StatBuilder.modifier(data["abilities"]["con"])
+			if "con" in StatBuilder.class_record(GameManager.selected_class)["saving_throws"]:
+				bonus += StatBuilder.proficiency_bonus(data["level"])
+			if int(dice.roll(1, 20, bonus + bless_die())["total"]) < dc:
+				text += " (concentration lost)"
+				end_concentration()
+
+	if (GameManager.get_player_stat("hp") > 0
+			and rebuke_auto
+			and reaction_spell_ready("hellish_rebuke")
+			and int(source["hp"]) > 0
+			and get_distance_to_player(source) <= int(SpellData.SPELL_DATABASE["hellish_rebuke"]["range_tiles"])
+			and has_line_of_sight(player_grid_position, source["grid_position"])):
+		spend_slot()
+		player_reaction_used = true
+		var spell: Dictionary = SpellData.SPELL_DATABASE["hellish_rebuke"]
+		var rolled: int = int(dice.damage(spell["damage_dice"])["total"])
+		text += " | Hellish Rebuke: " + spell_save(
+			spell, source, int(spell_numbers()["spell_save_dc"]), rolled)
+
+	return text
+
+
+func start_concentration(id: String) -> void:
+
+	end_concentration()
+	concentration = id
+
+
+func end_concentration() -> void:
+
+	concentration = ""
+	bless_rounds = 0
+	marked_enemy = {}
+
+
+func start_turn_spell_effects() -> void:
+
+	bonus_action_used = false
+	cast_bonus_spell = false
+	cast_leveled_action = false
+	shield_active = false
+
+	for enemy in enemies:
+		enemy["slowed"] = false
+
+	if bless_rounds > 0:
+		bless_rounds -= 1
+		if bless_rounds == 0:
+			end_concentration()
 
 
 # ==================================================
@@ -1987,6 +2646,12 @@ func change_state(new_state: CmdState) -> void:
 	if new_state != CmdState.MOVE_SELECT:
 		clear_destination()
 
+	if new_state != CmdState.CONFIRM_ATTACK:
+		pending_spell = ""
+
+	if new_state != CmdState.ACTION_MENU:
+		spell_page = false
+
 	cmd_state = new_state
 
 	queue_redraw()
@@ -2246,6 +2911,12 @@ func execute_movement(path: Array[Vector2i]) -> void:
 				end_combat(PHASE_DEFEAT)
 				return
 
+			# HELLISH REBUKE BISA MEMBUNUH MUSUH TERAKHIR
+			if get_living_enemy_count() == 0:
+				end_combat(PHASE_VICTORY)
+				return
+
+
 		var target_position = grid_to_pixel(next_tile)
 		var tween = create_tween()
 
@@ -2430,6 +3101,12 @@ func handle_tap(tap_pos: Vector2) -> void:
 	# SAAT POPUP KONFIRMASI TERBUKA, TAP DI PETA DIABAIKAN
 	# (KONFIRMASI / BATAL LEWAT TOMBOL DI HUD)
 
+	if cmd_state == CmdState.CONFIRM_ATTACK and pending_spell != "":
+		retarget_spell(Vector2i(
+			floori((tap_pos.x - GRID_ORIGIN.x) / TILE_SIZE),
+			floori((tap_pos.y - GRID_ORIGIN.y) / TILE_SIZE)))
+		return
+
 	if cmd_state == CmdState.CONFIRM_ATTACK or cmd_state == CmdState.CONFIRM_END_TURN:
 		return
 
@@ -2512,6 +3189,7 @@ func _draw() -> void:
 	draw_grid()
 	draw_highlights()
 	draw_move_preview()
+	draw_spell_area()
 	draw_player_token()
 	for enemy in enemies:
 		if is_enemy_on_map(enemy):
@@ -2820,7 +3498,7 @@ func draw_attack_target_ring() -> void:
 
 	# LINGKARAN MERAH DI TARGET SAAT MENUNGGU KONFIRMASI SERANGAN
 
-	if cmd_state == CmdState.CONFIRM_ATTACK:
+	if cmd_state == CmdState.CONFIRM_ATTACK and not is_self_spell(pending_spell):
 
 		draw_arc(
 			grid_to_pixel(get_selected_enemy()["grid_position"]),
@@ -2926,9 +3604,17 @@ func build_hud_state() -> Dictionary:
 				GameManager.get_player_stat("attack_bonus"),
 				int(enemy["ac"])]
 
-			if has_player_disadvantage():
-				context_info += " (disadvantage)"
-			confirm_text = "ATTACK"
+			var mode: String = attack_mode(
+				is_guided(enemy), has_player_disadvantage())
+			if mode != "normal":
+				context_info += " (%s)" % mode
+
+			if pending_spell != "":
+				context_title = "SPELL"
+				context_info = spell_confirm_text()
+				confirm_text = "CAST"
+			if pending_spell == "":
+				confirm_text = "ATTACK"
 			confirm_enabled = true
 			show_context_buttons = true
 
@@ -2995,7 +3681,7 @@ func build_hud_state() -> Dictionary:
 		"player_title": "%s - %s" % [GameManager.selected_class, GameManager.selected_race],
 		"player_hp": GameManager.get_player_stat("hp"),
 		"player_max_hp": GameManager.get_player_stat("max_hp"),
-		"player_stats": "ATK +%d  DMG %s  AC %d  RNG %d" % [
+		"player_stats": slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
 			GameManager.get_player_stat("attack_bonus"),
 			GameManager.player_data["damage"],
 			GameManager.get_player_stat("ac"),
@@ -3023,10 +3709,10 @@ func build_hud_state() -> Dictionary:
 
 		"menu": menu,
 		"move_enabled": not is_movement_used(),
-		"action_enabled": not player_attack_used,
+		"action_enabled": not player_attack_used or has_usable_spell(),
 		"back_visible": back_visible,
 		"bonus_actions": get_bonus_actions(),
-		"actions": get_actions(),
+		"actions": get_spell_page() if spell_page else get_actions(),
 		"round": current_turn_number,
 		"turn_order": get_turn_order(),
 
@@ -3073,6 +3759,11 @@ func _on_hud_command(command: String) -> void:
 	if cmd_state == CmdState.MOVING:
 		return
 
+	if command.begins_with("ability:spell:"):
+		request_spell(command.trim_prefix("ability:spell:"))
+		queue_redraw()
+		return
+
 	match command:
 
 		"end_turn":
@@ -3108,6 +3799,19 @@ func _on_hud_command(command: String) -> void:
 
 		"ability:second_wind":
 			use_second_wind()
+
+		"ability:spells":
+			spell_page = has_usable_spell()
+			spell_page_index = 0
+
+		"ability:spells_more":
+			spell_page_index += 1
+
+		"ability:toggle:shield":
+			shield_auto = not shield_auto
+
+		"ability:toggle:hellish_rebuke":
+			rebuke_auto = not rebuke_auto
 
 		"ability:dash":
 			use_dash()
