@@ -1,5 +1,5 @@
 # MYTHWEAVER - PROJECT HANDOFF v62 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 16:38 WITA. Tagline: Weave Your Own Legend.
+Updated: 25 Des 2026, 18:24 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -24,7 +24,9 @@ Emblem diserahkan sebagai PNG: kode mencari emblem_<class>.png (usulan PM, mengg
 LIMIT: DEV-1 25 Des 18:30; GPT-0 26 Des 13:47; GPT-7 26 Des 13:51; GPT-4 26 Des 22:08.
 CATATAN: ledger belum lengkap (LAPORAN_T-064); 6 potret terpakai masih 1024x1536; token boss 1254x1254;
 ui_crack_corner_01 berasal dari Pngtree, lisensi belum tercatat; style lock di ASSET_LEDGER masih gaya lama.
-LOG: 42j15m + 14:42-16:38 (116m - break 20m = 96m) = 43 jam 51 menit.
+LOG: 43j51m (s.d. 16:38) + 16:38-18:24 (1j46m) = 45 jam 37 menit.
+DIPUTUSKAN 18:24: urutan T-072 dulu, lalu T-073, T-084; tambah potret 1 Gnome + 1 Half-Elf; setelah T-082 kerjakan
+ilustrasi 3-4, emblem menyusul; 6 potret dikecilkan (T-086); repo tetap public sampai Playtest 2 selesai.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 8 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -72,7 +74,10 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Paket | Tiket | Akun |
 |---|---|---|
-| usulan | T-084 pasang 7 potret baru + latar baru di character_select / main_menu | DEV-2 |
+| E | T-087 fondasi alur + level 2 (dipisah dari T-072; lihat docs/TIKET_PAKET_E.md) | DEV-3 |
+| E | T-088 potret wizard_gnome_female_01 + ranger_half_elf_male_01 | GPT-0 (limit s.d. 26 Des 13:47) |
+| selesai, tunggu tes | T-086 potret 512x768 | PM |
+| sesudah T-073 | T-084 pasang 7 potret baru + latar baru di character_select / main_menu | DEV-2 |
 | usulan | T-085 QC T-066/T-082/T-068 + lengkapi ledger | PM-2 |
 | B kode | T-081 HUD submenu ACTION dari state["actions"] | DEV-2 |
 | B kode | T-072 data encounter E1-E3, level 2, long rest | DEV-1 |
