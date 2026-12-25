@@ -38,3 +38,33 @@ Selesai bila:
 [ ] S4: tombol skill check Perception DC 12, tampilkan hasil dadu, lalu success/failure.
 [ ] S5 memanggil long_rest() dan level_up_to(2). S6 lalu kembali ke main menu.
 [ ] Ilustrasi 3/4 belum ada: tampil tanpa gambar, tidak error.
+
+# TIKET LANJUTAN (25 Des 2026, 19:02)
+
+## T-084 | PM -> DEV-2 | pasang 7 potret baru + latar
+File: scripts/main/character_select.gd, scripts/main/main_menu.gd, scenes terkait
+Potret (folder assets/art/characters/, awalan portrait_, akhiran _01.png) dan face_center usulan PM:
+- barbarian_dwarf_male        Barbarian, Dwarf, Male          Vector2(0.52, 0.22)
+- druid_dwarf_female          Druid, Dwarf, Female            Vector2(0.56, 0.25)
+- monk_half_orc_male          Monk, Half-Orc, Male            Vector2(0.52, 0.22)
+- paladin_dragonborn_male     Paladin, Dragonborn, Male       Vector2(0.50, 0.19)
+- paladin_halfling_male       Paladin, Halfling, Male         Vector2(0.49, 0.19)
+- sorcerer_halfling_female    Sorcerer, Halfling, Female      Vector2(0.56, 0.23)
+- warlock_tiefling_female     Warlock, Tiefling, Female       Vector2(0.58, 0.25)
+"id" mengikuti nama file tanpa "portrait_".
+Selesai bila:
+[ ] Layar Race: bila gender contoh (SAMPLE_GENDER) tidak punya potret, pakai gender lain (Half-Orc, Tiefling).
+[ ] Hanya Gnome dan Half-Elf yang masih "?".
+[ ] Token bulat terpusat di wajah untuk ke-7 potret.
+[ ] Latar: background_menu_01 di main menu, background_charselect_01 di buat karakter (teks tetap terbaca).
+[ ] Tes Gagal 0.
+
+## T-071 | PM -> DEV-4 | review + tes T-087, T-072, T-073, dan OA/Dash/Disengage/spell
+File: tests/
+Selesai bila: tes alur S2 sampai S6 ada; temuan bug dilaporkan sebagai tiket, bukan diperbaiki sendiri; Gagal 0.
+
+## T-088 | PM -> ALT-1 | potret Gnome + Half-Elf
+Output: portrait_wizard_gnome_female_01.png, portrait_ranger_half_elf_male_01.png (512x768), di assets/art/characters/
+
+## T-089 | PM -> ALT-1 | gambar retakan pengganti Pngtree
+Output: ui_crack_corner_01.png (nama sama, menimpa file lama, kode tidak berubah), di assets/art/ui/cracks/

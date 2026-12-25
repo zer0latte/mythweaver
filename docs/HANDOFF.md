@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v62 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 18:24 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v63 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 19:02 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,7 +9,10 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-Basis: 1dde88a + T-083.
+Basis: 4faaea0.
+SELESAI (user-confirmed 19:02): T-072, T-073, T-087. T-086 sudah di-push.
+ALUR: S2 sampai S6 tersambung. Layar Choose Adventure (T-052) belum ada.
+NEXT: T-084 (DEV-2), T-071 (DEV-4), T-088 + T-089 (ALT-1).
 SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-058, T-060, T-061, T-062/b, T-064, T-065, T-067,
 T-069, T-025c (logika), T-074, T-081; T-059 s.d. batch 4 bagian 1.
 T-066: batch 1-4 (per v61); lanjutan s.d. batch 3 (laporan director). Half-Elf belum ada di repo.
@@ -25,6 +28,7 @@ LIMIT: DEV-1 25 Des 18:30; GPT-0 26 Des 13:47; GPT-7 26 Des 13:51; GPT-4 26 Des 
 CATATAN: ledger belum lengkap (LAPORAN_T-064); 6 potret terpakai masih 1024x1536; token boss 1254x1254;
 ui_crack_corner_01 berasal dari Pngtree, lisensi belum tercatat; style lock di ASSET_LEDGER masih gaya lama.
 LOG: 43j51m (s.d. 16:38) + 16:38-18:24 (1j46m) = 45 jam 37 menit.
+KOREKSI 19:02: 43j51m + 16:38-19:02 (144m - break 50m = 94m) = 45 jam 25 menit (angka berlaku).
 DIPUTUSKAN 18:24: urutan T-072 dulu, lalu T-073, T-084; tambah potret 1 Gnome + 1 Half-Elf; setelah T-082 kerjakan
 ilustrasi 3-4, emblem menyusul; 6 potret dikecilkan (T-086); repo tetap public sampai Playtest 2 selesai.
 
@@ -46,6 +50,7 @@ ilustrasi 3-4, emblem menyusul; 6 potret dikecilkan (T-086); repo tetap public s
 | GPT-3 | ChatGPT | Audio utama | docs/audio/, assets/audio/ | aktif | GPT-5 |
 | GPT-4 | ChatGPT | Item, UI art, lingkungan | assets/art/items/, ui/, environments/ | per tiket (hampir limit) | GPT-1 |
 | GPT-5 | ChatGPT | Cadangan audio | docs/audio/ | cadangan | - |
+| ALT-1 | ChatGPT (akun alternatif) | Tiket art ringan; serahkan file saja | hanya file di tiket | per tiket | - |
 | GPT-6 | ChatGPT | Art karakter gaya baru, cadangan art | assets/art/ | aktif | GPT-1 |
 
 Kepemilikan file mengikuti PERAN. Bila satu akun kena limit: akun itu (atau user) isi laporan, push, lalu cadangan
@@ -75,9 +80,11 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 | Paket | Tiket | Akun |
 |---|---|---|
 | E | T-087 fondasi alur + level 2 (dipisah dari T-072; lihat docs/TIKET_PAKET_E.md) | DEV-3 |
-| E | T-088 potret wizard_gnome_female_01 + ranger_half_elf_male_01 | GPT-0 (limit s.d. 26 Des 13:47) |
-| selesai, tunggu tes | T-086 potret 512x768 | PM |
-| sesudah T-073 | T-084 pasang 7 potret baru + latar baru di character_select / main_menu | DEV-2 |
+| E | T-088 potret wizard_gnome_female_01 + ranger_half_elf_male_01 | ALT-1 |
+| selesai | T-086 potret 512x768 | PM |
+| berikutnya | T-084 pasang 7 potret baru + latar baru di character_select / main_menu | DEV-2 |
+| berikutnya | T-071 review + tes alur adventure | DEV-4 |
+| berikutnya | T-089 gambar retakan pengganti Pngtree | ALT-1 |
 | usulan | T-085 QC T-066/T-082/T-068 + lengkapi ledger | PM-2 |
 | B kode | T-081 HUD submenu ACTION dari state["actions"] | DEV-2 |
 | B kode | T-072 data encounter E1-E3, level 2, long rest | DEV-1 |
@@ -154,4 +161,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v62. NEXT: sesi diskusi (pause). Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
+Handoff v63. NEXT: T-084, T-071, T-088, T-089. Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
