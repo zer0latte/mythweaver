@@ -9,12 +9,16 @@ const BUS: String = "Music"
 const FADE_SECONDS: float = 2.0
 const DUCK_DB: float = -10.0 # SAAT NARASI BERSUARA (T-048)
 const DEFAULT_VOLUME: float = 0.7
-const TRACKS: Dictionary = {"menu": "236809", "char_select": "420207", "narration": "463719"}
+const TRACKS: Dictionary = {"menu": "236809", "char_select": "420207", "narration": "463719",
+	"combat": "217791", "boss": "239599"}
 # Menyamakan kekerasan: trek menu asli sekitar 13 dB lebih pelan.
-const TRACK_GAIN_DB: Dictionary = {"menu": 8.0, "char_select": -4.0, "narration": -4.0}
+const TRACK_GAIN_DB: Dictionary = {"menu": 8.0, "char_select": -4.0, "narration": -4.0,
+	"combat": -4.0, "boss": 3.0}
 # Detik untuk kembali ke awal, supaya hening di ujung file terlewat.
-const TRACK_END: Dictionary = {"menu": 207.5}
-# Scene di luar daftar (mis. combat) = tanpa musik.
+const TRACK_END: Dictionary = {"menu": 207.5, "combat": 122.6, "boss": 187.0}
+# Scene combat ditangani combat_track(). Scene di luar daftar = tanpa musik.
+const COMBAT_SCENE: String = "res://scenes/main/main.tscn"
+const BOSS_ID: String = "goblin_boss"
 const SCENE_TRACKS: Dictionary = {
 	"res://scenes/ui/main_menu.tscn": "menu",
 	"res://scenes/ui/credits.tscn": "menu",
@@ -56,11 +60,32 @@ func _process(_delta: float) -> void:
 
 	if scene != null and scene.scene_file_path != last_scene:
 		last_scene = scene.scene_file_path
-		play_track(SCENE_TRACKS.get(last_scene, ""))
+		if last_scene != COMBAT_SCENE:
+			play_track(SCENE_TRACKS.get(last_scene, ""))
+
+	if scene != null and scene.scene_file_path == COMBAT_SCENE:
+		play_track(combat_track(scene))
 
 	if TRACK_END.has(current_track) and players[active].playing:
 		if players[active].get_playback_position() >= TRACK_END[current_track]:
 			players[active].seek(0.0)
+
+
+# Hanya membaca state main.gd. Setelah menang/kalah musik berhenti agar jingle terdengar.
+
+func combat_track(scene: Node) -> String:
+
+	if scene.get("current_turn_phase") in ["VICTORY", "DEFEAT"]:
+		return ""
+
+	var enemies: Variant = scene.get("enemies")
+
+	if enemies is Array:
+		for enemy in enemies:
+			if enemy.get("id", "") == BOSS_ID:
+				return "boss"
+
+	return "combat"
 
 
 # "" = berhenti (fade). Trek yang sama tidak diulang dari awal.
