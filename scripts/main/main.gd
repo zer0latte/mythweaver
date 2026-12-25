@@ -92,11 +92,11 @@ const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 # TOKEN MUSUH. "center" DAN "radius" = AREA KEPALA PADA GAMBAR (UV 0..1) YANG DIPOTONG BULAT
 const ENEMY_TOKENS: Dictionary = {
 	"goblin": {
-		"texture": preload("res://assets/art/enemies/goblin_token.png"),
+		"texture": preload("res://assets/art/enemies/token_goblin_scout_01.png"),
 		"center": Vector2(0.53, 0.42),
 		"radius": 0.39},
 	"skeleton": {
-		"texture": preload("res://assets/art/enemies/skeleton_token.png"),
+		"texture": preload("res://assets/art/enemies/token_skeleton_warrior_01.png"),
 		"center": Vector2(0.53, 0.38),
 		"radius": 0.36}}
 const ENEMY_TOKEN_RADIUS: float = 25.0

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnfafb6hnl42q"
-path="res://.godot/imported/skeleton_token.png-2e8f5ca0f74d6dff331538fbe1adaa19.ctex"
+uid="uid://djcmrltmh7ifg"
+path="res://.godot/imported/portrait_wizard_human_male_01.png-8f9f6d7bbf72bb5d657ac1308119cc0a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/enemies/skeleton_token.png"
-dest_files=["res://.godot/imported/skeleton_token.png-2e8f5ca0f74d6dff331538fbe1adaa19.ctex"]
+source_file="res://assets/art/characters/portrait_wizard_human_male_01.png"
+dest_files=["res://.godot/imported/portrait_wizard_human_male_01.png-8f9f6d7bbf72bb5d657ac1308119cc0a.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

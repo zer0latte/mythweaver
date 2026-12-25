@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmyr6huygvesd"
-path="res://.godot/imported/portrait_fighter_human_male_v02_uji.png-0fb17b748865e888e4af60dda22440af.ctex"
+uid="uid://c60nn3jw5h1us"
+path="res://.godot/imported/illustration_ashford_01_prologue.png-9e5de369631f27d40a1611fc91c5074a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_fighter_human_male_v02_uji.png"
-dest_files=["res://.godot/imported/portrait_fighter_human_male_v02_uji.png-0fb17b748865e888e4af60dda22440af.ctex"]
+source_file="res://assets/art/environments/ashford_keep/illustration_ashford_01_prologue.png"
+dest_files=["res://.godot/imported/illustration_ashford_01_prologue.png-9e5de369631f27d40a1611fc91c5074a.ctex"]
 
 [params]
 

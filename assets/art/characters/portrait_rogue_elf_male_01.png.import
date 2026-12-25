@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3vq36r75asya"
-path="res://.godot/imported/pngtree-soil-crack-drought-transparent-vector-png-image_6601100.png-730a48e01c5e00b4967eecacbc9d3e72.ctex"
+uid="uid://brykgy6kg8fih"
+path="res://.godot/imported/portrait_rogue_elf_male_01.png-2bb876b14eb8ce2c20c67a8f745d1205.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/ui/cracks/pngtree-soil-crack-drought-transparent-vector-png-image_6601100.png"
-dest_files=["res://.godot/imported/pngtree-soil-crack-drought-transparent-vector-png-image_6601100.png-730a48e01c5e00b4967eecacbc9d3e72.ctex"]
+source_file="res://assets/art/characters/portrait_rogue_elf_male_01.png"
+dest_files=["res://.godot/imported/portrait_rogue_elf_male_01.png-2bb876b14eb8ce2c20c67a8f745d1205.ctex"]
 
 [params]
 

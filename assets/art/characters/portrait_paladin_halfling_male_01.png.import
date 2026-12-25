@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qei34pl7vo13"
-path="res://.godot/imported/portrait_wizard_human_male_v01.png-b575e36a1a0c201b6997029b0af06f49.ctex"
+uid="uid://cnf5tqi1p2w52"
+path="res://.godot/imported/portrait_paladin_halfling_male_01.png-7d96b77a409810ac0400a535f61a89a9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_wizard_human_male_v01.png"
-dest_files=["res://.godot/imported/portrait_wizard_human_male_v01.png-b575e36a1a0c201b6997029b0af06f49.ctex"]
+source_file="res://assets/art/characters/portrait_paladin_halfling_male_01.png"
+dest_files=["res://.godot/imported/portrait_paladin_halfling_male_01.png-7d96b77a409810ac0400a535f61a89a9.ctex"]
 
 [params]
 

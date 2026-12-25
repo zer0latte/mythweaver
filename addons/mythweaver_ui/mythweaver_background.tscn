@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://d25wshrnmn0cd"]
 
 [ext_resource type="Shader" uid="uid://dqgypwxbcnx0k" path="res://addons/mythweaver_ui/mythweaver_atmosphere.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" uid="uid://b3vq36r75asya" path="res://assets/art/ui/cracks/pngtree-soil-crack-drought-transparent-vector-png-image_6601100.png" id="2_mgpmc"]
+[ext_resource type="Texture2D" uid="uid://b3vq36r75asya" path="res://assets/art/ui/cracks/ui_crack_corner_01.png" id="2_mgpmc"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_atmosphere"]
 shader = ExtResource("1_shader")

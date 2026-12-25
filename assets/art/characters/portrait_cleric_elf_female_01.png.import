@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dx08mwspctetd"
-path="res://.godot/imported/portrait_ranger_human_female_v01.png-8958de166ad38aaa12cf2b8b80b8da43.ctex"
+uid="uid://bt316rjleodb5"
+path="res://.godot/imported/portrait_cleric_elf_female_01.png-27c06d77fba7355825773d2fec46edb7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_ranger_human_female_v01.png"
-dest_files=["res://.godot/imported/portrait_ranger_human_female_v01.png-8958de166ad38aaa12cf2b8b80b8da43.ctex"]
+source_file="res://assets/art/characters/portrait_cleric_elf_female_01.png"
+dest_files=["res://.godot/imported/portrait_cleric_elf_female_01.png-27c06d77fba7355825773d2fec46edb7.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bt316rjleodb5"
-path="res://.godot/imported/portrait_cleric_elf_female_t059_v2.1.png-bb8c95d801f3f62d74e3139069974f65.ctex"
+uid="uid://bmumyoal7h7vo"
+path="res://.godot/imported/portrait_sorcerer_halfling_female_01.png-1e37c2600c12713c710a6912a35cf530.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_cleric_elf_female_t059_v2.1.png"
-dest_files=["res://.godot/imported/portrait_cleric_elf_female_t059_v2.1.png-bb8c95d801f3f62d74e3139069974f65.ctex"]
+source_file="res://assets/art/characters/portrait_sorcerer_halfling_female_01.png"
+dest_files=["res://.godot/imported/portrait_sorcerer_halfling_female_01.png-1e37c2600c12713c710a6912a35cf530.ctex"]
 
 [params]
 

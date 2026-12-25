@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://l5ygv1imuvt8"
-path="res://.godot/imported/master_style.png-0c5d6c80bdd864dc96a306c3dee07d0e.ctex"
+uid="uid://djsuhoyrvfsuo"
+path="res://.godot/imported/illustration_ashford_02_gate.png-128822a6df3efb61a828402fc2c7e7ea.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/references/master_style.png"
-dest_files=["res://.godot/imported/master_style.png-0c5d6c80bdd864dc96a306c3dee07d0e.ctex"]
+source_file="res://assets/art/environments/ashford_keep/illustration_ashford_02_gate.png"
+dest_files=["res://.godot/imported/illustration_ashford_02_gate.png-128822a6df3efb61a828402fc2c7e7ea.ctex"]
 
 [params]
 

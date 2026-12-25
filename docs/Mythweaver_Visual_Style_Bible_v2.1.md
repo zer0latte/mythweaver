@@ -14,7 +14,7 @@
 
 This document defines the visual identity for Mythweaver. It is the shared reference for future artwork, UI decoration, character portraits, enemies, environments, and promotional images.
 
-Every new asset should follow this guide unless a deliberate exception is documented. **Style reference:** `assets/art/characters/portrait\_fighter\_human\_male\_v02\_uji.png`. Where text and image disagree, ask DES-1.
+Every new asset should follow this guide unless a deliberate exception is documented. **Style reference:** `assets/art/characters/portrait\_fighter\_human\_male\_01.png`. Where text and image disagree, ask DES-1.
 
 The goal is a cohesive dark medieval fantasy RPG, not a collection of unrelated fantasy images.
 
@@ -130,7 +130,7 @@ Generate several candidate images using the master prompt. Select one image that
 
 Until a new master is approved, use the style reference named at the top. Save the new approved master as:
 
-`assets/art/references/master\_style.png`
+`assets/art/references/reference\_master\_style\_01.png`
 
 Do not use an unreviewed image as the master reference.
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dx8u4to2dj310"
-path="res://.godot/imported/enemy_skeleton_warrior_t059_v01.png-757ade52f1c3c0ec8054f7aa20683afe.ctex"
+uid="uid://bnfafb6hnl42q"
+path="res://.godot/imported/token_skeleton_warrior_01.png-e43e9d0b854bd1821c322e1686b7acff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/enemies/enemy_skeleton_warrior_t059_v01.png"
-dest_files=["res://.godot/imported/enemy_skeleton_warrior_t059_v01.png-757ade52f1c3c0ec8054f7aa20683afe.ctex"]
+source_file="res://assets/art/enemies/token_skeleton_warrior_01.png"
+dest_files=["res://.godot/imported/token_skeleton_warrior_01.png-e43e9d0b854bd1821c322e1686b7acff.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

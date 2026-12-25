@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blfvo2hje8air"
-path="res://.godot/imported/portrait_bard_human_female_v01.png-517ac9a0bd82512c1b9ea4ce642edbd7.ctex"
+uid="uid://dciao42a2n7cg"
+path="res://.godot/imported/portrait_npc_warden_maren_01.png-eca66324f47684407dac0e26f460ec53.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_bard_human_female_v01.png"
-dest_files=["res://.godot/imported/portrait_bard_human_female_v01.png-517ac9a0bd82512c1b9ea4ce642edbd7.ctex"]
+source_file="res://assets/art/characters/npcs/portrait_npc_warden_maren_01.png"
+dest_files=["res://.godot/imported/portrait_npc_warden_maren_01.png-eca66324f47684407dac0e26f460ec53.ctex"]
 
 [params]
 

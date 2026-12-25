@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1sf1wdihmnt4"
-path="res://.godot/imported/Golden Dawn Over Ruined Kingdom.png-d0a64d52f233fad179915373d2e959ad.ctex"
+uid="uid://dbrbpmrbsmfyg"
+path="res://.godot/imported/portrait_barbarian_dwarf_male_01.png-1f30d36ab3e53478eab2e1017e3940ec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/environments/ruins/Golden Dawn Over Ruined Kingdom.png"
-dest_files=["res://.godot/imported/Golden Dawn Over Ruined Kingdom.png-d0a64d52f233fad179915373d2e959ad.ctex"]
+source_file="res://assets/art/characters/portrait_barbarian_dwarf_male_01.png"
+dest_files=["res://.godot/imported/portrait_barbarian_dwarf_male_01.png-1f30d36ab3e53478eab2e1017e3940ec.ctex"]
 
 [params]
 

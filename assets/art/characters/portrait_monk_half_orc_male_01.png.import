@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dufv4urnmu0g6"
-path="res://.godot/imported/portrait_wizard_elf_female_t059_v01.png-157a3de76edc93e14c2492d5a4afab28.ctex"
+uid="uid://cbiik5aeqagkn"
+path="res://.godot/imported/portrait_monk_half_orc_male_01.png-6ece98084ac04b380f9020fe29de2166.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_wizard_elf_female_t059_v01.png"
-dest_files=["res://.godot/imported/portrait_wizard_elf_female_t059_v01.png-157a3de76edc93e14c2492d5a4afab28.ctex"]
+source_file="res://assets/art/characters/portrait_monk_half_orc_male_01.png"
+dest_files=["res://.godot/imported/portrait_monk_half_orc_male_01.png-6ece98084ac04b380f9020fe29de2166.ctex"]
 
 [params]
 

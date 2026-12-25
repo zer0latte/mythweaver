@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfmyb2fnba5pk"
-path="res://.godot/imported/portrait_fighter_human_male_v01.png-3eef18bab40cb4b43e393d40a4e64ad8.ctex"
+uid="uid://csv84doc5dl4b"
+path="res://.godot/imported/background_menu_02.png-72bbef7b8b5be4b49661d23bda8a8a1f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_fighter_human_male_v01.png"
-dest_files=["res://.godot/imported/portrait_fighter_human_male_v01.png-3eef18bab40cb4b43e393d40a4e64ad8.ctex"]
+source_file="res://assets/art/environments/backgrounds/background_menu_02.png"
+dest_files=["res://.godot/imported/background_menu_02.png-72bbef7b8b5be4b49661d23bda8a8a1f.ctex"]
 
 [params]
 
