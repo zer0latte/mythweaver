@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v63 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 19:02 WITA. Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v64 (MASTER, RINGKAS)
+Updated: 25 Des 2026, 19:28 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,28 +9,19 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-Basis: 4faaea0.
-SELESAI (user-confirmed 19:02): T-072, T-073, T-087. T-086 sudah di-push.
-ALUR: S2 sampai S6 tersambung. Layar Choose Adventure (T-052) belum ada.
-NEXT: T-084 (DEV-2), T-071 (DEV-4), T-088 + T-089 (ALT-1).
+Basis: 31f0e4d.
 SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-058, T-060, T-061, T-062/b, T-064, T-065, T-067,
-T-069, T-025c (logika), T-074, T-081; T-059 s.d. batch 4 bagian 1.
-T-066: batch 1-4 (per v61); lanjutan s.d. batch 3 (laporan director). Half-Elf belum ada di repo.
-T-082: s.d. batch 2 (ilustrasi 1-2 ada); direvisi GPT-5. Ilustrasi 3-4 belum ada.
-T-068: boss + Maren sudah ada di repo, laporan belum. T-080: emblem belum ada di repo.
-T-072: belum (DEV-1 limit s.d. 25 Des 18:30).
-T-083: SELESAI (user-confirmed): rename aset + docs/ASET.md, sudah di-push; folder kosong lokal dibersihkan.
-KEPUTUSAN: SRD 5.1 dasar utama, 5.2.1 bila perlu. Goblin Boss 5.2.1 tetap dipakai. Level 2 mengikuti SRD
-(HP dan spell dulu, fitur class lain menyusul). Susunan credits disetujui. Paket B memakai prompt yang sudah dibagikan.
-GPT fokus produksi asset; Laporan + Ledger asset dikerjakan PM-2 (cadangan: PM).
-Emblem diserahkan sebagai PNG: kode mencari emblem_<class>.png (usulan PM, menggantikan SVG).
-LIMIT: DEV-1 25 Des 18:30; GPT-0 26 Des 13:47; GPT-7 26 Des 13:51; GPT-4 26 Des 22:08.
-CATATAN: ledger belum lengkap (LAPORAN_T-064); 6 potret terpakai masih 1024x1536; token boss 1254x1254;
-ui_crack_corner_01 berasal dari Pngtree, lisensi belum tercatat; style lock di ASSET_LEDGER masih gaya lama.
-LOG: 43j51m (s.d. 16:38) + 16:38-18:24 (1j46m) = 45 jam 37 menit.
-KOREKSI 19:02: 43j51m + 16:38-19:02 (144m - break 50m = 94m) = 45 jam 25 menit (angka berlaku).
-DIPUTUSKAN 18:24: urutan T-072 dulu, lalu T-073, T-084; tambah potret 1 Gnome + 1 Half-Elf; setelah T-082 kerjakan
-ilustrasi 3-4, emblem menyusul; 6 potret dikecilkan (T-086); repo tetap public sampai Playtest 2 selesai.
+T-069, T-025c (logika), T-072, T-073, T-074, T-081, T-083, T-084, T-086, T-087, T-088, T-089; T-059 s.d. batch 4 bag. 1.
+BELUM MASUK GAME: potret half_elf dan gnome ada di repo, belum didaftarkan di character_select (T-090); .import belum di-commit.
+ALUR: S2 sampai S6 tersambung. Layar Choose Adventure (T-052) belum ada.
+ART: T-066 batch 1-4 (v61), lanjutan s.d. batch 3. T-082 s.d. batch 2, direvisi GPT-5; ilustrasi 3-4 belum ada.
+T-068: boss + Maren ada di repo, laporan belum. T-080: emblem belum ada (serahkan PNG emblem_<class>.png).
+KEPUTUSAN: SRD 5.1 dasar utama, 5.2.1 bila perlu. Goblin Boss 5.2.1. Level 2: HP + spell dulu. Credits disetujui.
+GPT fokus produksi asset; Laporan + Ledger asset dikerjakan PM-2 (cadangan: PM). ALT-1 untuk tiket ringan.
+Setelah T-082: ilustrasi 3-4, emblem menyusul. Repo tetap public sampai Playtest 2 selesai.
+LIMIT: GPT-0 26 Des 13:47; GPT-7 26 Des 13:51; GPT-4 26 Des 22:08.
+CATATAN: ledger belum lengkap; token boss 1254x1254; style lock di ASSET_LEDGER masih gaya lama.
+LOG: 45j25m (s.d. 19:02) + 19:02-19:28 (26m) = 45 jam 51 menit.
 
 ## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 8 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
@@ -79,21 +70,13 @@ Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 ## 0E. ANTREAN TIKET
 | Paket | Tiket | Akun |
 |---|---|---|
-| E | T-087 fondasi alur + level 2 (dipisah dari T-072; lihat docs/TIKET_PAKET_E.md) | DEV-3 |
-| E | T-088 potret wizard_gnome_female_01 + ranger_half_elf_male_01 | ALT-1 |
-| selesai | T-086 potret 512x768 | PM |
-| berikutnya | T-084 pasang 7 potret baru + latar baru di character_select / main_menu | DEV-2 |
-| berikutnya | T-071 review + tes alur adventure | DEV-4 |
-| berikutnya | T-089 gambar retakan pengganti Pngtree | ALT-1 |
+| F | T-090 daftarkan potret half_elf + gnome | DEV-2 |
+| F | T-052 main menu + Choose Adventure (sesudah T-090) | DEV-2 |
+| F | T-075 spell di combat | DEV-1 |
+| F | T-071 review + tes alur adventure, OA/Dash/Disengage/spell | DEV-4 |
+| art | T-082 revisi + ilustrasi 3-4; T-080 emblem | GPT-5, DES-1 |
 | usulan | T-085 QC T-066/T-082/T-068 + lengkapi ledger | PM-2 |
-| B kode | T-081 HUD submenu ACTION dari state["actions"] | DEV-2 |
-| B kode | T-072 data encounter E1-E3, level 2, long rest | DEV-1 |
-| B kode | T-074 logika skill check + data adventure (ID naskah T-065) | DEV-3 |
-| B penutup | T-071 tes OA/Dash/Disengage/spell + review | DEV-4 |
-| B art | T-082 4 ilustrasi prolog; T-068 boss + Maren; T-080 emblem | GPT-7, GPT-4, DES-1 |
-| besok | T-066b laporan + ledger potret | GPT-0 |
-| C | T-052 main menu + Choose Adventure, T-073 layar narasi + skill check | DEV-2 |
-| D | T-075 spell di combat, T-076 HUD v2, T-077 save/load, T-078 SFX + suara, T-070 build Windows + APK (itch.io) | |
+| nanti | T-076 HUD v2, T-077 save/load, T-078 SFX + suara, T-070 build Windows + APK (itch.io) | |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (paket 5)
 T-025c Opportunity attack + aksi:
@@ -161,4 +144,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v63. NEXT: T-084, T-071, T-088, T-089. Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.
+Handoff v64. NEXT: paket F (T-090, T-052, T-075, T-071). Paket B lanjut setelahnya. Serah terima: docs/PROMPT_PM2.md.

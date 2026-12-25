@@ -68,3 +68,23 @@ Output: portrait_wizard_gnome_female_01.png, portrait_ranger_half_elf_male_01.pn
 
 ## T-089 | PM -> ALT-1 | gambar retakan pengganti Pngtree
 Output: ui_crack_corner_01.png (nama sama, menimpa file lama, kode tidak berubah), di assets/art/ui/cracks/
+
+# PAKET F (25 Des 2026, 19:28)
+
+## T-090 | PM -> DEV-2 | daftarkan 2 potret
+File: scripts/main/character_select.gd
+- portrait_ranger_half_elf_male_01    Ranger, Half-Elf, Male    face_center Vector2(0.57, 0.22)
+- portrait_wizard_gnome_female_01     Wizard, Gnome, Female     face_center Vector2(0.55, 0.28)
+Selesai bila: [ ] tidak ada "?" di layar Race [ ] token di wajah [ ] tes Gagal 0
+
+## T-052 | PM -> DEV-2 | main menu + Choose Adventure
+File: scripts/main/main_menu.gd, character_select.gd, scenes/ui/ (spesifikasi: T-048 dan ALUR_ADVENTURE_TUTORIAL)
+Bergantung: T-090 di-push
+Selesai bila: [ ] New Game -> Choose Adventure -> buat karakter -> prolog [ ] kartu dari AdventureData.ADVENTURES
+[ ] kartu available=false tidak bisa dipilih [ ] Back berfungsi [ ] tes Gagal 0
+
+## T-075 | PM -> DEV-1 | spell di combat
+File: scripts/main/main.gd (data spell: spell_database.gd, hanya dibaca)
+Selesai bila: [ ] class spellcaster bisa memakai spell dari daftar yang disetujui [ ] slot berkurang dan habis
+[ ] non-spellcaster tidak berubah [ ] bila perlu ubah combat_hud.gd, tulis usulan tiket DEV-2, jangan ubah sendiri
+[ ] tes Gagal 0

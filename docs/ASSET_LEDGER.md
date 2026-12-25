@@ -633,3 +633,10 @@ Tidak ada file Wizard yang dialihkan namanya menjadi Bard.
 
 Nama file berubah; baris lama di atas memakai nama lama. Peta lama -> baru ada di docs/ASET.md bagian 5.
 Nama asli musik (penulis Pixabay) tercatat di peta tersebut.
+
+## Entri 25 Des 2026 (ALT-1, ChatGPT; paket dan versi model belum dicatat; prompt = usulan PM, teks final belum dikonfirmasi)
+| File | Tiket | Catatan |
+|---|---|---|
+| assets/art/characters/portrait_ranger_half_elf_male_01.png | T-088 | QC visual PM: lolos |
+| assets/art/characters/portrait_wizard_gnome_female_01.png | T-088 | QC visual PM: lolos; belum ada di laporan ALT-1 |
+| assets/art/ui/cracks/ui_crack_corner_01.png | T-089 | menggantikan gambar Pngtree; laporan belum ada |
