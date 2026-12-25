@@ -88,6 +88,7 @@ const Sfx = preload("res://scripts/main/sfx.gd")
 const EnemyDatabase = preload("res://scripts/data/enemy_database.gd")
 const Dice = preload("res://scripts/systems/dice.gd")
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
+const AdventureData = preload("res://scripts/data/adventure_database.gd")
 
 # TOKEN MUSUH. "center" DAN "radius" = AREA KEPALA PADA GAMBAR (UV 0..1) YANG DIPOTONG BULAT
 const ENEMY_TOKENS: Dictionary = {
@@ -98,11 +99,28 @@ const ENEMY_TOKENS: Dictionary = {
 	"skeleton": {
 		"texture": preload("res://assets/art/enemies/token_skeleton_warrior_01.png"),
 		"center": Vector2(0.53, 0.38),
+		"radius": 0.36},
+	"goblin_boss": {
+		"texture": preload("res://assets/art/enemies/token_goblin_boss_01.png"),
+		"center": Vector2(0.5, 0.39),
 		"radius": 0.36}}
 const ENEMY_TOKEN_RADIUS: float = 25.0
 
 # MUSUH YANG BISA DISENGAGE SEBAGAI BONUS ACTION (NIMBLE ESCAPE, SRD GOBLIN)
-const NIMBLE_ESCAPE_IDS: Array[String] = ["goblin_scout"]
+const NIMBLE_ESCAPE_IDS: Array[String] = ["goblin_scout", "goblin_boss"]
+
+# MULTIATTACK: GOBLIN BOSS SRD 5.2.1 = 2 SERANGAN
+const ATTACKS_PER_TURN: Dictionary = {"goblin_boss": 2}
+
+# ALUR ADVENTURE (T-072). DAFTAR MUSUH DARI AdventureData, POSISI DIATUR DI SINI
+const ADVENTURE_ID: String = "ashford_lantern"
+const ENCOUNTER_SETUP: Dictionary = {
+	"E1": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4)]},
+	"E2": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4), Vector2i(15, 4)]},
+	"E3": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 5)]}
+}
+# KHUSUS UJI COBA: ISI "E1" / "E2" / "E3" LALU JALANKAN main.tscn (F6). KOSONGKAN SEBELUM COMMIT
+const DEBUG_SCENE_ID: String = ""
 
 const GOBLIN_START: Vector2i = Vector2i(11, 4)
 const ARCHER_START: Vector2i = Vector2i(15, 4)
@@ -161,6 +179,13 @@ var player_dex_mod: int = 0
 
 static var test_player_first: bool = false
 var has_second_wind: bool = false
+# DATA SCENE COMBAT YANG SEDANG DIMAINKAN; KOSONG = TANPA ADVENTURE (COMBAT LAMA)
+var encounter: Dictionary = {}
+var player_goes_first: bool = false
+# true = NASKAH SEBELUM COMBAT MASIH TAMPIL
+var story_active: bool = false
+# ID ENCOUNTER YANG DIMASUKI DENGAN SECOND WIND SUDAH TERPAKAI (BELUM ADA REST)
+static var wind_spent_entering: String = ""
 
 # STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
 # Hanya bermakna saat current_turn_phase == PHASE_PLAYER; di fase lain = IDLE.
@@ -218,6 +243,8 @@ var sfx: Sfx = null
 
 func _ready() -> void:
 
+	load_encounter()
+
 	player_pixel_position = grid_to_pixel(
 		player_grid_position)
 
@@ -259,8 +286,104 @@ func _ready() -> void:
 			has_second_wind = true
 
 	roll_initiative()
-	start_combat()
 
+	if not encounter.is_empty() and not encounter.get("lines", []).is_empty():
+		show_story(encounter["lines"])
+	else:
+		start_combat()
+
+
+
+# MUSUH, POSISI AWAL, DAN HASIL SKILL CHECK UNTUK SCENE COMBAT SAAT INI
+func load_encounter() -> void:
+
+	if DEBUG_SCENE_ID != "":
+		GameManager.adventure_scene_id = DEBUG_SCENE_ID
+
+	var id: String = GameManager.adventure_scene_id
+	var data: Dictionary = AdventureData.SCENES[ADVENTURE_ID].get(id, {})
+
+	if data.get("type", "") != "combat":
+		return
+
+	encounter = data
+	player_goes_first = GameManager.player_first
+	second_wind_used = wind_spent_entering == id
+
+	var setup: Dictionary = ENCOUNTER_SETUP[id]
+	player_grid_position = setup["player"]
+	enemies.clear()
+
+	for i in range(data["enemies"].size()):
+		enemies.append(create_enemy(data["enemies"][i], setup["enemies"][i]))
+
+
+# NASKAH SEBELUM COMBAT (E3: BOSS_00, BOSS_01). COMBAT MULAI SETELAH CONTINUE
+func show_story(line_ids: Array) -> void:
+
+	story_active = true
+
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+
+	var box: VBoxContainer = make_overlay(layer)
+
+	for line_id in line_ids:
+		var line: Dictionary = AdventureData.LINES[line_id]
+		var text: String = tr(line["text"])
+		if str(line["speaker"]) != "":
+			text = "%s: %s" % [line["speaker"], text]
+		box.add_child(make_overlay_text(text))
+
+	var button: Button = add_overlay_button(box, tr("CONTINUE"), func() -> void:
+		layer.queue_free()
+		story_active = false
+		start_combat())
+	button.grab_focus()
+
+
+# LATAR GELAP + KOLOM DI TENGAH (DIPAKAI NASKAH DAN LAYAR HASIL)
+func make_overlay(layer: CanvasLayer) -> VBoxContainer:
+
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.75)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	center.add_child(box)
+
+	return box
+
+
+func make_overlay_text(text: String) -> Label:
+
+	var label: Label = Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(900, 0)
+	label.add_theme_font_size_override("font_size", 22)
+	return label
+
+
+func add_overlay_button(box: VBoxContainer, text: String, action: Callable) -> Button:
+
+	var button: Button = Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(280, 56)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override("font_size", 22)
+	button.pressed.connect(action)
+	box.add_child(button)
+	return button
 
 
 func _exit_tree() -> void:
@@ -278,7 +401,7 @@ func _notification(what: int) -> void:
 	# TOMBOL / GESTUR BACK = MUNDUR SATU LEVEL, HANYA SAAT GILIRAN PEMAIN
 	# (go_back() SUDAH MENGABAIKAN STATE IDLE DAN MOVING)
 
-	if current_turn_phase == PHASE_PLAYER:
+	if current_turn_phase == PHASE_PLAYER and not story_active:
 		go_back()
 
 
@@ -551,7 +674,7 @@ func roll_initiative() -> void:
 
 func goes_before_player(enemy: Dictionary) -> bool:
 
-	if test_player_first:
+	if test_player_first or player_goes_first:
 		return false
 
 	var initiative: int = int(enemy.get("initiative", 0))
@@ -666,7 +789,8 @@ func create_enemy(id: String, tile: Vector2i) -> Dictionary:
 	var enemy: Dictionary = EnemyDatabase.ENEMY_DATABASE[id].duplicate(true)
 	enemy["id"] = id
 	enemy["grid_position"] = tile
-	enemy["token"] = id.get_slice("_", 0) # "goblin_scout" -> "goblin"
+	# "goblin_scout" -> "goblin"; id yang punya gambar sendiri tetap utuh
+	enemy["token"] = id if ENEMY_TOKENS.has(id) else id.get_slice("_", 0)
 	return enemy
 
 
@@ -936,55 +1060,66 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 		return " | ".join(reaction_log)
 
 	# 2. ATTACK IF IN RANGE AND VISIBLE
-
 	if can_enemy_hit(enemy):
 
-		await get_tree().create_timer(0.4).timeout
+		var attacks: Array[String] = []
 
-		var result: Dictionary = dice.attack_test(
-			int(enemy["attack_bonus"]),
-			GameManager.get_player_stat("ac"),
-			"disadvantage" if is_ranged and get_distance_to_player(enemy) <= 1 else "normal")
+		for i in range(int(ATTACKS_PER_TURN.get(enemy.get("id", ""), 1))):
+			if GameManager.get_player_stat("hp") <= 0:
+				break
+			await get_tree().create_timer(0.4).timeout
+			attacks.append(enemy_attack(enemy, is_ranged))
 
-		print("================================")
-		print("ENEMY ATTACK: ", Dice.describe(result))
-
-		# PEMANAH MEMAKAI SUARA PANAH (SAMA DENGAN RANGER)
-		sfx.play_attack("Ranger" if is_ranged else "", result["success"])
-
-		summary = "%s %s" % [enemy_name, Dice.describe(result)]
-		if not reaction_log.is_empty():
-			summary = " | ".join(reaction_log) + " | " + summary
-
-		if result["success"]:
-
-			var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
-
-			GameManager.take_damage(damage)
-
-			show_hit_effect(player_pixel_position)
-
-			show_floating_text(
-				player_pixel_position,
-				"-%d" % damage,
-				Color(1.0, 0.35, 0.3))
-
-			summary += ", -%d HP" % damage
-
-			print("ENEMY HIT! DAMAGE: ", damage)
-
-		else:
-
-			show_floating_text(
-				player_pixel_position,
-				tr("MISS"),
-				Color(0.85, 0.85, 0.9))
-
-			print("ENEMY MISSED!")
-
-		print("================================")
+		summary = " | ".join(reaction_log + attacks)
 
 	return summary
+
+
+func enemy_attack(enemy: Dictionary, is_ranged: bool) -> String:
+
+	var result: Dictionary = dice.attack_test(
+		int(enemy["attack_bonus"]),
+		GameManager.get_player_stat("ac"),
+		"disadvantage" if is_ranged and get_distance_to_player(enemy) <= 1 else "normal")
+
+	print("================================")
+	print("ENEMY ATTACK: ", Dice.describe(result))
+
+	# PEMANAH MEMAKAI SUARA PANAH (SAMA DENGAN RANGER)
+	sfx.play_attack("Ranger" if is_ranged else "", result["success"])
+
+	var summary: String = "%s %s" % [str(enemy["name"]).to_upper(), Dice.describe(result)]
+
+	if result["success"]:
+
+		var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
+
+		GameManager.take_damage(damage)
+
+		show_hit_effect(player_pixel_position)
+
+		show_floating_text(
+			player_pixel_position,
+			"-%d" % damage,
+			Color(1.0, 0.35, 0.3))
+
+		summary += ", -%d HP" % damage
+
+		print("ENEMY HIT! DAMAGE: ", damage)
+
+	else:
+
+		show_floating_text(
+			player_pixel_position,
+			tr("MISS"),
+			Color(0.85, 0.85, 0.9))
+
+		print("ENEMY MISSED!")
+
+	print("================================")
+
+	return summary
+
 
 
 
@@ -1023,23 +1158,7 @@ func show_result_screen(result: String) -> void:
 	result_layer.layer = 100
 	add_child(result_layer)
 
-	# LATAR GELAP (JUGA MENAHAN KLIK KE BELAKANG)
-
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.75)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	result_layer.add_child(dim)
-
-	# WADAH DI TENGAH LAYAR
-
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	result_layer.add_child(center)
-
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
-	center.add_child(box)
+	var box: VBoxContainer = make_overlay(result_layer)
 
 	# JUDUL
 
@@ -1069,23 +1188,52 @@ func show_result_screen(result: String) -> void:
 		title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
 		subtitle.text = "Your legend ends here... for now."
 
-	# TOMBOL RESTART
+	# ADVENTURE: CONTINUE SAAT MENANG, DEFEAT_LINE + RETRY SAAT KALAH
+	var won: bool = result == PHASE_VICTORY
 
-	var restart_button: Button = Button.new()
-	restart_button.text = "RESTART"
-	restart_button.custom_minimum_size = Vector2(280, 56)
-	restart_button.add_theme_font_size_override("font_size", 22)
-	restart_button.pressed.connect(_on_restart_pressed)
-	box.add_child(restart_button)
+	if not encounter.is_empty() and not won:
+		var line_id: String = AdventureData.DEFEAT_LINE[ADVENTURE_ID]
+		subtitle.text = tr(AdventureData.LINES[line_id]["text"])
 
-	# TOMBOL MAIN MENU
+	if not encounter.is_empty() and won:
+		add_overlay_button(box, tr("CONTINUE"), _on_continue_pressed)
+	else:
+		add_overlay_button(box, "RESTART" if encounter.is_empty() else tr("RETRY"), _on_restart_pressed)
 
-	var menu_button: Button = Button.new()
-	menu_button.text = "MAIN MENU"
-	menu_button.custom_minimum_size = Vector2(280, 56)
-	menu_button.add_theme_font_size_override("font_size", 22)
-	menu_button.pressed.connect(_on_result_menu_pressed)
-	box.add_child(menu_button)
+	add_overlay_button(box, "MAIN MENU", _on_result_menu_pressed)
+
+
+# MENANG: id = next, LANJUT KE LAYAR NARASI. next "" = KEMBALI KE MAIN MENU
+func _on_continue_pressed() -> void:
+
+	var next_id: String = encounter["next"]
+
+	wind_spent_entering = next_combat_without_rest(next_id) if second_wind_used else ""
+	GameManager.player_first = false
+
+	if next_id == "":
+		_on_result_menu_pressed()
+		return
+
+	GameManager.adventure_scene_id = next_id
+	get_tree().change_scene_to_file("res://scenes/ui/prologue.tscn")
+
+
+# SECOND WIND PULIH SAAT REST (SRD). "" = ADA REST SEBELUM COMBAT BERIKUTNYA
+static func next_combat_without_rest(from_id: String) -> String:
+
+	var scenes: Dictionary = AdventureData.SCENES[ADVENTURE_ID]
+	var id: String = from_id
+
+	while scenes.has(id):
+		var data: Dictionary = scenes[id]
+		if data.get("long_rest", false):
+			return ""
+		if data["type"] == "combat":
+			return id
+		id = data["next"]
+
+	return ""
 
 
 func _on_restart_pressed() -> void:
@@ -2129,6 +2277,9 @@ func execute_movement(path: Array[Vector2i]) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 
+	if story_active:
+		return
+
 	# GESER PETA (BOLEH KAPAN SAJA, TERMASUK GILIRAN MUSUH)
 
 	if event is InputEventScreenTouch:
@@ -2883,6 +3034,9 @@ func build_hud_state() -> Dictionary:
 
 
 func _on_hud_command(command: String) -> void:
+
+	if story_active:
+		return
 
 	# CENTER BOLEH KAPAN SAJA: KE UNIT YANG SEDANG GILIRAN
 

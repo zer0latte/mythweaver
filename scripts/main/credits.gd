@@ -10,8 +10,8 @@ extends Control
 
 const TEAM := """DEVELOPMENT TEAM
 Director: Shir0latte
-Project management, game design and programming: Claude (Anthropic) AI team
-Art and audio production: ChatGPT (OpenAI) AI team"""
+Project management, game design and programming: Shir0latte & Claude (Anthropic) AI team
+Art and audio production: Shir0latte & ChatGPT (OpenAI) AI team"""
 
 const ATTRIBUTIONS: Array = [
 	"This work includes material taken from the System Reference Document 5.1 (\"SRD 5.1\") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
