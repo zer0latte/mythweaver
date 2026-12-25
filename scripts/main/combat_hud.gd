@@ -52,7 +52,8 @@ var enemy_stats: Label
 
 var submenu_panel: PanelContainer
 var submenu_title: Label
-var attack_button: Button
+var action_list: VBoxContainer
+var action_buttons: Dictionary = {} # id aksi -> Button
 var bonus_label: Label
 var bonus_list: VBoxContainer
 var bonus_buttons: Dictionary = {} # id aksi -> Button
@@ -210,8 +211,9 @@ func build_ui() -> void:
 	submenu_title = make_label(15, COLOR_YELLOW)
 	submenu_box.add_child(make_close_row(submenu_title, "back"))
 
-	attack_button = make_button("ATTACK (weapon)", "ability_attack", Color(0.50, 0.20, 0.15), 72)
-	submenu_box.add_child(attack_button)
+	action_list = VBoxContainer.new()
+	action_list.add_theme_constant_override("separation", 4)
+	submenu_box.add_child(action_list)
 
 	bonus_list = VBoxContainer.new()
 	bonus_list.add_theme_constant_override("separation", 4)
@@ -403,10 +405,10 @@ func make_button(
 
 
 # ==================================================
-# TOMBOL BONUS ACTION (DARI DATA bonus_actions)
+# TOMBOL SUBMENU (DARI DATA actions DAN bonus_actions)
 # ==================================================
 
-func update_bonus_actions(actions: Array) -> void:
+func update_action_buttons(list: VBoxContainer, buttons: Dictionary, actions: Array, color: Color) -> void:
 
 	var ids: Array = []
 	for action in actions:
@@ -414,21 +416,20 @@ func update_bonus_actions(actions: Array) -> void:
 
 	# TOMBOL HANYA DIBUAT ULANG KALAU DAFTAR AKSINYA BERUBAH
 
-	if ids != bonus_buttons.keys():
-		for old_button in bonus_buttons.values():
-			bonus_list.remove_child(old_button)
+	if ids != buttons.keys():
+		for old_button in buttons.values():
+			list.remove_child(old_button)
 			old_button.queue_free()
-		bonus_buttons.clear()
+		buttons.clear()
 
 		for id in ids:
-			var new_button: Button = make_button(
-				"", "ability:" + id, Color(0.45, 0.30, 0.55), 72)
+			var new_button: Button = make_button("", "ability:" + id, color, 72)
 			new_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			bonus_list.add_child(new_button)
-			bonus_buttons[id] = new_button
+			list.add_child(new_button)
+			buttons[id] = new_button
 
 	for action in actions:
-		var button: Button = bonus_buttons[str(action["id"])]
+		var button: Button = buttons[str(action["id"])]
 		var reason: String = str(action.get("reason", ""))
 		button.text = tr(str(action["name"]))
 		if reason != "":
@@ -539,7 +540,7 @@ func update_state(state: Dictionary) -> void:
 
 	# KONTEKS
 
-	context_panel.visible = in_player_phase
+	context_panel.visible = in_player_phase and state.get("menu", "") != "action"
 	context_title.text = state.get("context_title", "")
 	context_info.text = state.get("context_info", "")
 	context_info.add_theme_color_override(
@@ -569,10 +570,12 @@ func update_state(state: Dictionary) -> void:
 
 	submenu_panel.visible = in_player_phase and menu != ""
 	submenu_title.text = "ACTION" if menu == "action" else "BONUS ACTION"
-	attack_button.visible = menu == "action"
-	attack_button.disabled = not state.get("action_enabled", true)
+	update_action_buttons(action_list, action_buttons,
+		state.get("actions", []), Color(0.50, 0.20, 0.15))
+	action_list.visible = menu == "action"
 	var bonus_actions: Array = state.get("bonus_actions", [])
-	update_bonus_actions(bonus_actions)
+	update_action_buttons(bonus_list, bonus_buttons,
+		bonus_actions, Color(0.45, 0.30, 0.55))
 	bonus_list.visible = menu == "bonus"
 	bonus_label.visible = menu == "bonus" and bonus_actions.is_empty()
 
