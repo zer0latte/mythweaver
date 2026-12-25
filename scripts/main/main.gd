@@ -101,6 +101,9 @@ const ENEMY_TOKENS: Dictionary = {
 		"radius": 0.36}}
 const ENEMY_TOKEN_RADIUS: float = 25.0
 
+# MUSUH YANG BISA DISENGAGE SEBAGAI BONUS ACTION (NIMBLE ESCAPE, SRD GOBLIN)
+const NIMBLE_ESCAPE_IDS: Array[String] = ["goblin_scout"]
+
 const GOBLIN_START: Vector2i = Vector2i(11, 4)
 const ARCHER_START: Vector2i = Vector2i(15, 4)
 
@@ -136,6 +139,11 @@ var enemies: Array[Dictionary] = [
 var current_turn_phase: String = PHASE_PLAYER
 var current_turn_number: int = 1
 var movement_remaining: int = 0
+# TOTAL GERAK GILIRAN INI (NAIK SAAT DASH), UNTUK TULISAN "Moves left"
+var movement_budget: int = 0
+# OPPORTUNITY ATTACK: 1 REACTION, KEMBALI DI AWAL GILIRAN SENDIRI
+var player_reaction_used: bool = false
+var player_disengaged: bool = false
 var player_attack_used: bool = false
 
 # SECOND WIND: 1x PER COMBAT (BELUM ADA SISTEM REST; RESTART MEMUAT ULANG SCENE)
@@ -462,6 +470,12 @@ func run_enemy_turns(list: Array[Dictionary], summaries: Array[String]) -> bool:
 		if result != "":
 			summaries.append(result)
 
+		# MUSUH TERAKHIR MATI KENA OPPORTUNITY ATTACK PEMAIN
+		if get_living_enemy_count() == 0:
+			combat_message = result
+			end_combat(PHASE_VICTORY)
+			return false
+
 		if GameManager.get_player_stat("hp") <= 0:
 			combat_message = "YOU HAVE FALLEN..."
 			print("PLAYER DEFEATED")
@@ -475,7 +489,11 @@ func begin_player_turn(message: String) -> void:
 
 	current_turn_phase = PHASE_PLAYER
 	player_attack_used = false
+	player_reaction_used = false
+	player_disengaged = false
+
 	movement_remaining = get_player_movement_max()
+	movement_budget = movement_remaining
 
 	# BERSIHKAN SISA SELEKSI / MENU / PREVIEW DARI GILIRAN SEBELUMNYA
 
@@ -874,6 +892,11 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 
 	var is_ranged: bool = enemy_range > 1
 
+	# AWAL GILIRAN MUSUH: REACTION KEMBALI, DISENGAGE HABIS
+	enemy["reaction_used"] = false
+	enemy["disengaged"] = false
+	var reaction_log: Array[String] = []
+
 	# 1. MOVE UNTIL THE PLAYER IS IN RANGE AND VISIBLE
 
 	if not can_enemy_hit(enemy):
@@ -901,24 +924,16 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 
 		else:
 
-			var steps: int = mini(path.size(), enemy_speed)
-
-			for i in range(steps):
-
-				enemy["grid_position"] = path[i]
-				sfx.play("step_heavy")
-				focus_on(grid_to_pixel(enemy["grid_position"]))
-
-				print("ENEMY MOVES TO: ", enemy["grid_position"])
-
-				queue_redraw()
-
-				await get_tree().create_timer(ENEMY_STEP_DELAY).timeout
-
-				if can_enemy_hit(enemy):
-					break
+			reaction_log = await move_enemy(
+				enemy, path.slice(0, mini(path.size(), enemy_speed)), true)
 
 			summary = "%s APPROACHES" % enemy_name
+
+	if not reaction_log.is_empty():
+		summary = " | ".join(reaction_log) + " | " + summary
+
+	if int(enemy["hp"]) <= 0:
+		return " | ".join(reaction_log)
 
 	# 2. ATTACK IF IN RANGE AND VISIBLE
 
@@ -938,6 +953,8 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 		sfx.play_attack("Ranger" if is_ranged else "", result["success"])
 
 		summary = "%s %s" % [enemy_name, Dice.describe(result)]
+		if not reaction_log.is_empty():
+			summary = " | ".join(reaction_log) + " | " + summary
 
 		if result["success"]:
 
@@ -1254,6 +1271,265 @@ func attack_enemy() -> void:
 	print("================================")
 	queue_redraw()
 
+
+
+# ==================================================
+# ACTION: DASH DAN DISENGAGE (SRD 5.1)
+# ==================================================
+
+# KONTRAK HUD (T-025c): SAMA BENTUKNYA DENGAN bonus_actions, PERINTAH "ability:<id>"
+func get_actions() -> Array[Dictionary]:
+
+	var used: String = "Action used" if player_attack_used else ""
+
+	var attack_reason: String = used
+	if attack_reason == "" and not can_attack_any_enemy():
+		attack_reason = "No target in range"
+
+	var disengage_reason: String = used
+	if disengage_reason == "" and is_movement_used():
+		disengage_reason = "No movement left"
+
+	var actions: Array[Dictionary] = []
+
+	for entry in [
+			["attack", "ATTACK (weapon)", attack_reason],
+			["dash", "DASH", used],
+			["disengage", "DISENGAGE", disengage_reason]]:
+		actions.append({
+			"id": entry[0],
+			"name": entry[1],
+			"enabled": entry[2] == "",
+			"reason": entry[2]})
+
+	return actions
+
+
+func can_use_action() -> bool:
+
+	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING:
+		return false
+
+	if player_attack_used:
+		combat_message = "Action already used!"
+		queue_redraw()
+		return false
+
+	return true
+
+
+# DASH: TAMBAH GERAK SEBESAR movement UNTUK GILIRAN INI
+func use_dash() -> void:
+
+	if not can_use_action():
+		return
+
+	player_attack_used = true
+	movement_remaining += get_player_movement_max()
+	movement_budget += get_player_movement_max()
+
+	sfx.play("step_light")
+	combat_message = tr("Dash! Moves left: %d") % movement_remaining
+	print("DASH | MOVES LEFT: ", movement_remaining)
+
+	change_state(CmdState.MOVE_SELECT)
+
+
+# DISENGAGE: GERAK GILIRAN INI TIDAK MEMICU OPPORTUNITY ATTACK
+func use_disengage() -> void:
+
+	if not can_use_action():
+		return
+
+	if is_movement_used():
+		combat_message = "No movement left."
+		queue_redraw()
+		return
+
+	player_attack_used = true
+	player_disengaged = true
+
+	combat_message = tr("Disengage! No opportunity attacks this turn.")
+	print("DISENGAGE")
+
+	change_state(CmdState.MOVE_SELECT)
+
+
+# ==================================================
+# REACTION: OPPORTUNITY ATTACK (SRD 5.1)
+# ==================================================
+
+# KELUAR DARI JANGKAUAN MELEE = DARI MENEMPEL (JARAK 1) KE TIDAK MENEMPEL
+func leaves_reach(watcher: Vector2i, from: Vector2i, to: Vector2i) -> bool:
+
+	var before: Vector2i = from - watcher
+	var after: Vector2i = to - watcher
+
+	return (
+		maxi(absi(before.x), absi(before.y)) <= 1
+		and maxi(absi(after.x), absi(after.y)) > 1)
+
+
+# HANYA PETARUNG MELEE (attack_range 1) YANG PUNYA SERANGAN MELEE
+func enemy_can_opportunity_attack(enemy: Dictionary, player_next: Vector2i) -> bool:
+
+	return (
+		not player_disengaged
+		and int(enemy["hp"]) > 0
+		and int(enemy.get("attack_range", 1)) == 1
+		and not enemy.get("reaction_used", false)
+		and leaves_reach(enemy["grid_position"], player_grid_position, player_next)
+		and has_line_of_sight(enemy["grid_position"], player_grid_position))
+
+
+func player_can_opportunity_attack(enemy: Dictionary, enemy_next: Vector2i) -> bool:
+
+	return (
+		not player_reaction_used
+		and not enemy.get("disengaged", false)
+		and GameManager.get_player_stat("hp") > 0
+		and not is_player_ranged()
+		and leaves_reach(player_grid_position, enemy["grid_position"], enemy_next)
+		and has_line_of_sight(player_grid_position, enemy["grid_position"]))
+
+
+# PERINGATAN DI PREVIEW: APAKAH JALUR INI KELUAR DARI JANGKAUAN MUSUH
+func path_provokes(path: Array[Vector2i]) -> bool:
+
+	if player_disengaged:
+		return false
+
+	for enemy in enemies:
+
+		if (int(enemy["hp"]) <= 0
+				or int(enemy.get("attack_range", 1)) != 1
+				or enemy.get("reaction_used", false)):
+			continue
+
+		var from: Vector2i = player_grid_position
+
+		for tile in path:
+			if leaves_reach(enemy["grid_position"], from, tile):
+				return true
+			from = tile
+
+	return false
+
+
+# JALANKAN MUSUH MENYUSURI path (SUDAH DIPOTONG SESUAI GERAK). MENGEMBALIKAN LOG REACTION.
+# stop_in_range = true: berhenti begitu bisa menyerang (false untuk mundur, T-025d)
+func move_enemy(enemy: Dictionary, path: Array[Vector2i], stop_in_range: bool) -> Array[String]:
+
+	var log: Array[String] = []
+
+	use_nimble_escape(enemy, path)
+
+	for next_tile in path:
+
+		# KELUAR DARI JANGKAUAN PEMAIN: SERANGAN SEBELUM MELANGKAH
+		if player_can_opportunity_attack(enemy, next_tile):
+			log.append(player_opportunity_attack(enemy))
+			await get_tree().create_timer(0.4).timeout
+			if int(enemy["hp"]) <= 0:
+				break
+
+		enemy["grid_position"] = next_tile
+		sfx.play("step_heavy")
+		focus_on(grid_to_pixel(next_tile))
+
+		print("ENEMY MOVES TO: ", next_tile)
+
+		queue_redraw()
+
+		await get_tree().create_timer(ENEMY_STEP_DELAY).timeout
+
+		if stop_in_range and can_enemy_hit(enemy):
+			break
+
+	return log
+
+
+# GOBLIN: DISENGAGE DULU (BONUS ACTION) KALAU JALURNYA AKAN KENA SERANGAN
+func use_nimble_escape(enemy: Dictionary, path: Array[Vector2i]) -> void:
+
+	if not NIMBLE_ESCAPE_IDS.has(enemy.get("id", "")):
+		return
+
+	var from: Vector2i = enemy["grid_position"]
+
+	for tile in path:
+		if leaves_reach(player_grid_position, from, tile):
+			enemy["disengaged"] = true
+			print(str(enemy["name"]).to_upper(), " DISENGAGES (NIMBLE ESCAPE)")
+			return
+		from = tile
+
+
+func enemy_opportunity_attack(enemy: Dictionary) -> String:
+
+	enemy["reaction_used"] = true
+
+	var result: Dictionary = dice.attack_test(
+		int(enemy["attack_bonus"]),
+		GameManager.get_player_stat("ac"),
+		"normal")
+
+	sfx.play_attack("", result["success"])
+
+	var summary: String = "%s OPPORTUNITY %s" % [
+		str(enemy["name"]).to_upper(),
+		Dice.describe(result)]
+
+	if result["success"]:
+		var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
+		GameManager.take_damage(damage)
+		show_hit_effect(player_pixel_position)
+		show_floating_text(player_pixel_position, "-%d" % damage, Color(1.0, 0.35, 0.3))
+		summary += ", -%d HP" % damage
+	else:
+		show_floating_text(player_pixel_position, tr("MISS"), Color(0.85, 0.85, 0.9))
+
+	print(summary)
+
+	return summary
+
+
+func player_opportunity_attack(enemy: Dictionary) -> String:
+
+	player_reaction_used = true
+
+	var player_data: Dictionary = GameManager.get_player_data()
+
+	var result: Dictionary = dice.attack_test(
+		int(player_data["attack_bonus"]),
+		int(enemy["ac"]),
+		"disadvantage" if has_player_disadvantage() else "normal")
+
+	sfx.play_attack("", result["success"])
+
+	var summary: String = "YOUR OPPORTUNITY %s" % Dice.describe(result)
+	var position_on_screen: Vector2 = grid_to_pixel(enemy["grid_position"])
+
+	if result["success"]:
+		var damage: int = dice.damage(player_data["damage"], result["critical"])["total"]
+		enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
+		show_hit_effect(position_on_screen)
+		show_floating_text(position_on_screen, "-%d" % damage, Color(1.0, 0.9, 0.2))
+		summary += ", %d damage" % damage
+
+		if int(enemy["hp"]) <= 0:
+			summary += ", %s DEFEATED!" % str(enemy["name"]).to_upper()
+			# TUTUP KARTU & RING MUSUH YANG BARU MATI
+			if is_same(get_selected_enemy(), enemy) and get_living_enemy_count() > 0:
+				enemy_status_visible = false
+				select_living_enemy()
+	else:
+		show_floating_text(position_on_screen, tr("MISS"), Color(0.85, 0.85, 0.9))
+
+	print(summary)
+	queue_redraw()
+
+	return summary
 
 
 # ==================================================
@@ -1804,7 +2080,24 @@ func execute_movement(path: Array[Vector2i]) -> void:
 
 	change_state(CmdState.MOVING)
 
+	var reaction_log: Array[String] = []
+
 	for next_tile in path:
+
+		# KELUAR DARI JANGKAUAN MUSUH: SERANGAN SEBELUM MELANGKAH
+		for enemy in enemies:
+			if not enemy_can_opportunity_attack(enemy, next_tile):
+				continue
+			reaction_log.append(enemy_opportunity_attack(enemy))
+			combat_message = " | ".join(reaction_log)
+			queue_redraw()
+			await get_tree().create_timer(0.4).timeout
+			if GameManager.get_player_stat("hp") <= 0:
+				combat_message = "YOU HAVE FALLEN..."
+				print("PLAYER DEFEATED")
+				end_combat(PHASE_DEFEAT)
+				return
+
 		var target_position = grid_to_pixel(next_tile)
 		var tween = create_tween()
 
@@ -1919,6 +2212,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			confirm_current()
 
+			return
+
+		# DASH (F) / DISENGAGE (G): PINTASAN PC, TOMBOL HUD MENYUSUL
+
+		if event.keycode == KEY_F:
+			_on_hud_command("ability:dash")
+			return
+
+		if event.keycode == KEY_G:
+			_on_hud_command("ability:disengage")
 			return
 
 		# CANCEL
@@ -2499,6 +2802,10 @@ func build_hud_state() -> Dictionary:
 				else:
 					context_color = Color(0.4, 1.0, 0.4)
 
+				if not over_limit and path_provokes(proposed_path):
+					context_info += tr(" - Opportunity attack!")
+					context_color = Color(1.0, 0.6, 0.2)
+
 			elif token_is_selected() and is_movement_used():
 
 				if can_attack_any_enemy():
@@ -2546,9 +2853,9 @@ func build_hud_state() -> Dictionary:
 		"context_title": context_title,
 		"context_info": context_info,
 		"context_color": context_color,
-		"status_line": "Moves left: %d/%d   Attack: %s" % [
+		"status_line": "Moves left: %d/%d   Action: %s" % [
 			movement_remaining,
-			get_player_movement_max(),
+			movement_budget,
 			"Used" if player_attack_used else "Ready"],
 		"show_context_buttons": show_context_buttons,
 		"confirm_text": confirm_text,
@@ -2568,6 +2875,7 @@ func build_hud_state() -> Dictionary:
 		"action_enabled": not player_attack_used,
 		"back_visible": back_visible,
 		"bonus_actions": get_bonus_actions(),
+		"actions": get_actions(),
 		"round": current_turn_number,
 		"turn_order": get_turn_order(),
 
@@ -2647,7 +2955,13 @@ func _on_hud_command(command: String) -> void:
 		"ability:second_wind":
 			use_second_wind()
 
-		"ability_attack":
+		"ability:dash":
+			use_dash()
+
+		"ability:disengage":
+			use_disengage()
+
+		"ability_attack", "ability:attack":
 
 			# JIKA GAGAL (MIS. DI LUAR JANGKAUAN), PEMAIN KEMBALI KE MOVE_SELECT DENGAN PESAN
 
