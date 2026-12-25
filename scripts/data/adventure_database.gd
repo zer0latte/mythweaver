@@ -26,7 +26,8 @@ const SCENES: Dictionary = {
 			"failure": {"lines": ["YARD_FAIL"], "player_first": false}, "autosave": true, "next": "E2"},
 		"E2": {"type": "combat", "lines": ["ALLY_SOLDIER"], "enemies": ["goblin_scout", "skeleton_archer"], "allies": ["keep_soldier"], "autosave": false, "next": "S5"},
 		"S5": {"type": "rest", "lines": ["CAMP_01"], "long_rest": true, "level_up_to": 2, "autosave": true, "next": "E3"},
-		"E3": {"type": "combat", "lines": ["BOSS_00", "BOSS_01", "ALLY_MAREN"], "enemies": ["goblin_boss"], "allies": ["warden_maren"], "autosave": false, "next": "S6"},
+		"E3": {"type": "combat", "lines": ["BOSS_00", "BOSS_01", "ALLY_MAREN"], "enemies": ["goblin_boss"], "allies": ["warden_maren"], "autosave": false, "next": "S5B"},
+		"S5B": {"type": "narration", "lines": ["LIGHT_01"], "autosave": false, "next": "S6"},
 		"S6": {"type": "ending", "lines": ["END_01", "END_02"], "autosave": false, "next": ""}
 	}
 }
@@ -46,7 +47,8 @@ const LINES: Dictionary = {
 	"BOSS_00": {"speaker": "", "text": "At the foot of the lantern tower, a goblin chief clutches a glowing stone."},
 	"BOSS_01": {"speaker": "", "text": "\"My shiny!\" the goblin chief snarls. \"Mine! You no take!\""},
 	"DEFEAT_01": {"speaker": "", "text": "Your strength fails, and the lantern stays dark. For now."},
-	"END_01": {"speaker": "", "text": "The flame-stone settles into its cradle, and warm light spills across the valley."},
+	"LIGHT_01": {"speaker": "", "text": "You set the flame-stone in its cradle and touch your torch to it. The flame catches."},
+	"END_01": {"speaker": "", "text": "Light pours from the tower and spills across the valley."},
 	"END_02": {"speaker": "", "text": "Tonight, for the first time in a hundred nights, Ashford sleeps."},
 	"ALLY_SOLDIER": {"speaker": "Soldier", "text": "The Warden sent me. I will watch your back."},
 	"ALLY_MAREN": {"speaker": "Maren", "text": "Not alone, you don't. I have held that gate long enough."}
