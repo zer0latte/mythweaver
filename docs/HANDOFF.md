@@ -1,5 +1,5 @@
-# MYTHWEAVER - PROJECT HANDOFF v59 (MASTER, RINGKAS)
-Updated: 25 Des 2026, 05:22 WITA (LOGOUT). Tagline: Weave Your Own Legend.
+# MYTHWEAVER - PROJECT HANDOFF v60 (MASTER, RINGKAS)
+Updated: 25 Des 2026, sesi mulai 13:05 WITA. Tagline: Weave Your Own Legend.
 Riwayat dan detail lama: docs/ARSIP_HANDOFF_v52.md (baca hanya bila tiket membutuhkannya).
 Hanya PM yang mengubah handoff. Akun lain mengirim LAPORAN.
 
@@ -9,9 +9,9 @@ isinya, kerjakan hanya wilayah peranmu. Repo zer0latte/mythweaver (cek visibilit
 yang belum di-push dianggap belum ada.
 
 ## 0A. STATUS TERKINI
-HEAD diperiksa: 648108b.
+HEAD diperiksa: 056222b.
 SELESAI (user-confirmed): sampai T-051, T-054, T-056, T-057, T-062, T-062b; T-059 s.d. batch 4 bagian 1.
-BELUM: T-052, T-053, T-055, T-058, T-025c, T-060, T-061, T-063; sisa art.
+BELUM: lihat antrean 0E.
 PLAYTEST 0: berjalan (Android).
 KEPUTUSAN DIRECTOR:
 - SRD guideline utama. Masalah teknis diselesaikan tim. Alih tugas akun limit diputuskan director. Jam kerja fleksibel.
@@ -28,15 +28,21 @@ ledger T-054 dan potret bard perlu dilengkapi.
 MUSIK COMBAT: biasa "Tense Medieval Score for Video Games" (NickPanek); boss "Fantasy Medieval Epic Music" (DeusLower).
 CREDITS (user): cantumkan tim pengembang; Director: "Shir0latte".
 BATAS GPT: maks 2 gambar per permintaan, maks 3 lampiran awal.
-LOG: 39:58 + 04:42-05:22 (40m) = 40 jam 38 menit. LOGOUT 05:22.
+LOG: 40 jam 38 menit (s.d. logout 05:22). Sesi mulai 13:05, belum dihitung.
 
 ART ADA: potret gaya baru Human male (fighter v02_uji, wizard), Human female (ranger, bard), Elf female (wizard, cleric),
 Elf male (rogue); token goblin + skeleton (sudah ditimpa); master_style; 2 latar menu; 1 latar char select.
-ART BELUM: potret 14 kombinasi race+gender (mulai Dwarf); 12 emblem class; token Goblin Boss; battle map;
+ART BELUM: lihat antrean 0E.
 4 ilustrasi prolog; ikon item; pengganti cracks. Laporan + ledger T-059/T-062 belum ada. GPT-6 limit s.d. 26 Des 03:28.
 BELUM TERPASANG DI GAME: potret baru dan latar baru.
 
-## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 6 ChatGPT)
+KEPUTUSAN 25 Des: MP3 di repo public dibiarkan dulu; form tester di-skip; lanjut ke Playtest 1 (lalu 2 bila sempat);
+kejar aset artwork; tambah GPT-0 dan GPT-7; alur tutorial + narasi mulai dikerjakan.
+ALUR PLAYTEST 1: docs/spesifikasi/ALUR_ADVENTURE_TUTORIAL.md (draf, menunggu persetujuan).
+MENUNGGU KEPUTUSAN: platform PC, 4 spell, alur/judul, emblem class dibuat sebagai SVG.
+HUD v2 (A4.3c): [USULAN] setelah OA/Dash/Disengage dan spell ada, sebelum build Playtest 1.
+
+## 0B. DEPARTEMEN, PERAN, DAN WILAYAH FILE (8 Claude + 8 ChatGPT)
 | Kode | AI | Peran | Wilayah | Aktif | Cadangan |
 |---|---|---|---|---|---|
 | PM | Claude | Manajer: handoff, tiket, prioritas, log jam | docs/HANDOFF.md | inti | PM-2 |
@@ -47,6 +53,8 @@ BELUM TERPASANG DI GAME: potret baru dan latar baru.
 | DEV-4 | Claude | QA & review | tests/ | inti | DEV-5 |
 | DEV-5 | Claude | Audio teknis & build | sfx.gd, export_presets.cfg | per tiket | DEV-3 |
 | DES-1 | Claude | Game design & UI/UX | docs spesifikasi & Style Bible, addons/mythweaver_ui/ | inti | PM |
+| GPT-0 | ChatGPT | Art potret race + gender | assets/art/characters/ | aktif | GPT-1 |
+| GPT-7 | ChatGPT | Art environment, battle map, ilustrasi | assets/art/environments/ | aktif | GPT-4 |
 | GPT-1 | ChatGPT | Art karakter, pemegang ledger | assets/art/, ASSET_LEDGER.md | aktif bila tidak limit | GPT-2 |
 | GPT-2 | ChatGPT | Art karakter (pendamping) | assets/art/ | aktif bila tidak limit | GPT-4 |
 | GPT-3 | ChatGPT | Audio utama | docs/audio/, assets/audio/ | aktif | GPT-5 |
@@ -77,17 +85,25 @@ LAPORAN: ID | akun | file diubah | hasil tes user (lolos/gagal/belum) | commit |
 Perintah: "cast tiket" (PM buat tiket), "cast lapor" (akun lain buat LAPORAN),
 "cast integrasi" (PM gabungkan laporan ke handoff).
 
-## 0E. ANTREAN TIKET (sesi berikutnya)
-| Urutan | Tiket | Akun | Selesai bila |
-|---|---|---|---|
-| 1 | T-063 ledger + laporan art T-059/T-062, gabung entri T-057 | GPT-1 | ledger lengkap |
-| 1 paralel | T-058 musik combat + boss | DEV-5 | loop dan transisi lolos |
-| 2 | T-061 pasang potret baru + T-060 credits | DEV-2 | tampil di HP |
-| 3 | T-052 main menu, latar baru, volume | DEV-2 | sesuai T-048 |
-| 4 | T-055 review + APK baru untuk tester | DEV-4, DEV-5 | Gagal: 0, APK jalan |
-| 5 | T-053 naskah prolog | DES-1 | director setuju |
-| 6 | T-025c OA, Disengage, Dash | DEV-1 | tes lolos |
-| art | Dwarf male + female, emblem, token boss | GPT | director pilih |
+## 0E. ANTREAN TIKET
+| Paket | Tiket | Akun |
+|---|---|---|
+| A kode | T-058 musik combat+boss | DEV-5 |
+| A kode | T-061 potret baru + T-060 credits | DEV-2 |
+| A kode | T-025c OA, Disengage, Dash | DEV-1 |
+| A docs | T-064 gabung semua ledger art/audio | DEV-4 |
+| A docs | T-065 poles alur + naskah | DES-1 |
+| A art | T-066 potret Dwarf, Halfling | GPT-0 |
+| A art | T-067 battle map | GPT-7 |
+| A art | T-068 token Goblin Boss + potret Maren | GPT-4 |
+| B | T-069 spell_database + data adventure | DEV-3 |
+| B | T-052 main menu, latar, volume | DEV-2 |
+| B | T-070 build Windows + APK | DEV-5 |
+| B | T-071 review | DEV-4 |
+| C | T-072 alur encounter, level 2, long rest | DEV-1 |
+| C | T-073 layar narasi + skill check | DEV-2 |
+| C | T-074 logika skill check + leveling | DEV-3 |
+| D | T-075 spell di combat, T-076 HUD v2, T-077 save/load, T-078 SFX + suara narasi | DEV-1, DES-1/DEV-2, DEV-3, GPT-3 |
 
 ## 0F. SPESIFIKASI AWAL COMBAT LANJUTAN (paket 5)
 T-025c Opportunity attack + aksi:
@@ -155,4 +171,4 @@ cast resume       : melanjutkan fase pembuatan game: AI membaca handoff terbaru,
                     keputusan terbuka (bagian 10), lalu mengerjakan next step (lihat STATUS TERBARU).
 
 ## 14. TITIK BERHENTI
-Handoff v59. LOGOUT 25 Des 05:22 WITA. NEXT: cast resume, lalu T-063 + T-058.
+Handoff v60. NEXT: paket A. Serah terima: docs/PROMPT_PM2.md.
