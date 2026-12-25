@@ -23,7 +23,14 @@ const PORTRAITS: Array[Dictionary] = [
 	{"id": "bard_human_female_t059_v01", "path": "res://assets/art/characters/portrait_bard_human_female_01.png", "race": "Human", "class": "Bard", "gender": "Female", "face_center": Vector2(0.56, 0.24)},
 	{"id": "wizard_elf_female_t059_v01", "path": "res://assets/art/characters/portrait_wizard_elf_female_01.png", "race": "Elf", "class": "Wizard", "gender": "Female", "face_center": Vector2(0.55, 0.26)},
 	{"id": "cleric_elf_female_t059_v2.1", "path": "res://assets/art/characters/portrait_cleric_elf_female_01.png", "race": "Elf", "class": "Cleric", "gender": "Female", "face_center": Vector2(0.56, 0.26)},
-	{"id": "rogue_elf_male_t059_v2.1", "path": "res://assets/art/characters/portrait_rogue_elf_male_01.png", "race": "Elf", "class": "Rogue", "gender": "Male", "face_center": Vector2(0.6, 0.28)}
+	{"id": "rogue_elf_male_t059_v2.1", "path": "res://assets/art/characters/portrait_rogue_elf_male_01.png", "race": "Elf", "class": "Rogue", "gender": "Male", "face_center": Vector2(0.6, 0.28)},
+	{"id": "barbarian_dwarf_male_01", "path": "res://assets/art/characters/portrait_barbarian_dwarf_male_01.png", "race": "Dwarf", "class": "Barbarian", "gender": "Male", "face_center": Vector2(0.52, 0.22)},
+	{"id": "druid_dwarf_female_01", "path": "res://assets/art/characters/portrait_druid_dwarf_female_01.png", "race": "Dwarf", "class": "Druid", "gender": "Female", "face_center": Vector2(0.56, 0.25)},
+	{"id": "monk_half_orc_male_01", "path": "res://assets/art/characters/portrait_monk_half_orc_male_01.png", "race": "Half-Orc", "class": "Monk", "gender": "Male", "face_center": Vector2(0.52, 0.22)},
+	{"id": "paladin_dragonborn_male_01", "path": "res://assets/art/characters/portrait_paladin_dragonborn_male_01.png", "race": "Dragonborn", "class": "Paladin", "gender": "Male", "face_center": Vector2(0.50, 0.19)},
+	{"id": "paladin_halfling_male_01", "path": "res://assets/art/characters/portrait_paladin_halfling_male_01.png", "race": "Halfling", "class": "Paladin", "gender": "Male", "face_center": Vector2(0.49, 0.19)},
+	{"id": "sorcerer_halfling_female_01", "path": "res://assets/art/characters/portrait_sorcerer_halfling_female_01.png", "race": "Halfling", "class": "Sorcerer", "gender": "Female", "face_center": Vector2(0.56, 0.23)},
+	{"id": "warlock_tiefling_female_01", "path": "res://assets/art/characters/portrait_warlock_tiefling_female_01.png", "race": "Tiefling", "class": "Warlock", "gender": "Female", "face_center": Vector2(0.58, 0.25)}
 ]
 const GOLD := Color(0.90, 0.78, 0.53)
 
@@ -45,6 +52,7 @@ var swiped: bool = false
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	add_child(BackgroundScene.instantiate())
+	add_backdrop()
 	# GameManager.character kosong = permainan baru (reset_game).
 	if not draft.is_empty() and not GameManager.character.is_empty():
 		d = draft
@@ -55,6 +63,22 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	render()
+
+
+# Latar ilustrasi, digelapkan supaya teks tetap terbaca.
+func add_backdrop() -> void:
+	var art := TextureRect.new()
+	art.texture = load("res://assets/art/environments/backgrounds/background_charselect_01.png")
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(art)
+	var shade := ColorRect.new()
+	shade.color = Color(0.01, 0.03, 0.02, 0.72)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
 
 
 func new_draft() -> Dictionary:
@@ -210,9 +234,18 @@ func picture(parent: Node, data: Dictionary, area: Vector2, caption: String) -> 
 	parent.add_child(t)
 
 
+# Potret contoh sebuah race; kalau gender contoh belum ada, pakai gender lain.
+func sample_for(race: String) -> Dictionary:
+	var preferred: String = SAMPLE_GENDER[RACES.find(race)]
+	for gender in [preferred, "Female" if preferred == "Male" else "Male"]:
+		var list := portraits_for(race, gender)
+		if not list.is_empty():
+			return list[0]
+	return {}
+
+
 func sample_portrait() -> Dictionary:
-	var list := portraits_for(d.race, SAMPLE_GENDER[RACES.find(d.race)])
-	return list[0] if not list.is_empty() else {}
+	return sample_for(d.race)
 
 
 # Token bulat dipotong dari potret, berpusat di wajah.
@@ -416,8 +449,7 @@ func carousel(parent: Node) -> void:
 		var art := Vector2(card_size.x - 16, card_size.y - 90)
 		var lines: String = tr(id)
 		if d.step == 0:
-			var found := portraits_for(id, SAMPLE_GENDER[i])
-			picture(inner, found[0] if not found.is_empty() else {}, art, "?")
+			picture(inner, sample_for(id), art, "?")
 		else:
 			var emblem: String = "res://assets/art/ui/emblems/emblem_%s.png" % id.to_lower()
 			if ResourceLoader.exists(emblem):

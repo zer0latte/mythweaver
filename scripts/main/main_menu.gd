@@ -34,6 +34,22 @@ func build_menu() -> void:
 	var background = background_scene.instantiate()
 	add_child(background)
 
+	# ILUSTRASI LATAR, DIGELAPKAN SUPAYA TEKS TETAP TERBACA
+
+	var art := TextureRect.new()
+	art.texture = preload("res://assets/art/environments/backgrounds/background_menu_01.png")
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(art)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.01, 0.03, 0.02, 0.45)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
 	# CENTER CONTAINER
 
 	var center = CenterContainer.new()
