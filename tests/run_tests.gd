@@ -1137,7 +1137,7 @@ func test_56_alur_s2_sampai_s6() -> void:
 			check(gm.player_data["level"] == 2, "level 2 sesudah istirahat")
 			check(gm.get_player_stat("max_hp") == 20 and gm.get_player_stat("hp") == 20, "HP 20/20")
 	check(visited == ["S2", "S3", "E1", "S4", "E2", "S5", "E3", "S5B", "S6"], "urutan scene %s" % [visited])
-	check(enemy_counts == [1, 2, 1], "jumlah musuh E1-E3 %s" % [enemy_counts])
+	check(enemy_counts == [1, 3, 2], "jumlah musuh E1-E3 %s" % [enemy_counts])
 	check(current_path().ends_with("main_menu.tscn") and gm.adventure_scene_id == "", "selesai di main menu")
 	check(gm.player_data["level"] == 1, "level direset")
 	reached_end = true
