@@ -1,12 +1,14 @@
 # PROMPT HEMAT TOKEN
 
-## Claude (DEV)
+## Claude (format director)
 ```
-[KODE] tiket [ID]. git pull. Baca docs/HANDOFF.md + bagian [ID] di docs/TIKET_PAKET_H.md, lalu hanya file di tiket
-(cari fungsi terkait, jangan baca seluruh file). Jawab ringkas: patch, checklist tes, LAPORAN maks 10 baris.
+Akun: [akun]
+Tiket: [nomor_tiket]
+Task: [penjelasan task, file yang boleh diubah, kriteria selesai]
+Note: kirimkan file output task, director akan lakukan cmd git commit dan push mandiri.
 ```
-- Satu tiket = satu chat baru. Jangan tempel handoff atau isi file kalau akun bisa membaca repo.
-- Error: tempel 20 baris terakhir saja, atau screenshot yang dipotong.
+- Satu tiket = satu chat baru. Akun membaca repo sendiri; jangan tempel handoff atau isi file.
+- Output: zip berisi file lengkap dengan struktur folder project + LAPORAN maks 10 baris + pesan commit.
 
 ## GPT (art): pesan pertama di chat baru, lampirkan 1 referensi
 ```
@@ -15,5 +17,4 @@ dark medieval fantasy). Original character. Portrait 2:3, waist-up, face in uppe
 Name each file portrait_[class]_[race]_[gender]_01.png (use half_orc, half_elf). One image per message.
 Character: [gender] [race] [class], [age], [hair], [expression], [outfit], [item/pose].
 ```
-Gambar berikutnya cukup: `Next. Character: ...` (tulis semua ciri, jangan "recreate: change to ...").
-- Ganti chat tiap 8-10 gambar. Tidak perlu minta 512x768; pengecilan dikerjakan saat impor.
+Gambar berikutnya: `Next. Character: ...` (tulis semua ciri). Ganti chat tiap 8-10 gambar.

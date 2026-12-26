@@ -4,41 +4,38 @@ V = ada di repo, P = sudah dibuat tapi belum diserahkan ke repo, - = belum
 
 | ras / gender | barb | bard | cler | drui | figh | monk | pala | rang | rogu | sorc | warl | wiza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| human M | - | - | - | - | V | - | - | - | - | - | - | V |
-| human F | - | V | - | - | - | - | - | V | - | - | - | - |
-| elf M | - | - | - | - | - | - | - | - | V | - | - | - |
+| human M | - | - | V | - | V | - | - | V | - | - | - | V |
+| human F | - | V | V | - | - | - | - | V | - | - | - | - |
+| elf M | - | - | V | - | - | - | - | V | V | - | - | - |
 | elf F | - | - | V | - | - | - | - | - | - | - | - | V |
-| dwarf M | V | - | - | - | - | - | - | - | - | - | - | - |
-| dwarf F | - | - | - | V | - | - | - | - | - | - | - | - |
-| halfling M | - | - | - | - | - | - | V | - | - | - | - | - |
-| halfling F | - | - | - | - | - | - | - | - | - | V | - | - |
+| dwarf M | V | - | V | - | - | - | - | - | - | - | - | - |
+| dwarf F | - | - | V | V | - | - | - | - | - | - | - | - |
+| halfling M | - | - | - | - | - | - | V | V | - | - | - | - |
+| halfling F | - | - | V | - | - | - | - | - | - | V | - | - |
 | dragonborn M | - | - | V | - | - | - | V | - | - | - | - | - |
 | dragonborn F | - | - | V | - | - | - | - | - | - | - | - | - |
-| gnome M | - | P | - | - | - | - | - | - | - | - | - | P |
-| gnome F | - | - | - | - | - | - | - | - | - | - | - | V |
-| half_elf M | - | - | - | - | - | - | - | V | - | - | - | - |
-| half_elf F | - | - | - | - | - | - | - | - | - | - | - | - |
+| gnome M | - | V | V | - | - | - | - | - | - | - | - | V |
+| gnome F | - | - | V | - | - | - | - | - | - | - | - | V |
+| half_elf M | - | - | V | - | - | - | - | V | - | - | - | - |
+| half_elf F | - | - | V | - | - | - | - | - | - | - | - | - |
 | half_orc M | V | - | V | - | V | V | - | - | V | - | - | - |
 | half_orc F | - | - | V | V | V | - | - | - | - | V | - | - |
-| tiefling M | - | V | V | - | - | - | - | - | - | - | - | - |
-| tiefling F | - | - | - | - | - | - | - | - | - | - | V | - |
+| tiefling M | - | V | V | - | - | - | - | V | - | - | - | - |
+| tiefling F | - | - | V | - | - | - | - | - | - | - | V | - |
 
-Ada: 28. Menunggu file: 2. Belum: 186.
+Ada: 45. Menunggu file: 0. Belum: 171.
 
 ## Daftar nama yang belum dibuat
 
 portrait_barbarian_human_male_01.png
 portrait_bard_human_male_01.png
-portrait_cleric_human_male_01.png
 portrait_druid_human_male_01.png
 portrait_monk_human_male_01.png
 portrait_paladin_human_male_01.png
-portrait_ranger_human_male_01.png
 portrait_rogue_human_male_01.png
 portrait_sorcerer_human_male_01.png
 portrait_warlock_human_male_01.png
 portrait_barbarian_human_female_01.png
-portrait_cleric_human_female_01.png
 portrait_druid_human_female_01.png
 portrait_fighter_human_female_01.png
 portrait_monk_human_female_01.png
@@ -49,12 +46,10 @@ portrait_warlock_human_female_01.png
 portrait_wizard_human_female_01.png
 portrait_barbarian_elf_male_01.png
 portrait_bard_elf_male_01.png
-portrait_cleric_elf_male_01.png
 portrait_druid_elf_male_01.png
 portrait_fighter_elf_male_01.png
 portrait_monk_elf_male_01.png
 portrait_paladin_elf_male_01.png
-portrait_ranger_elf_male_01.png
 portrait_sorcerer_elf_male_01.png
 portrait_warlock_elf_male_01.png
 portrait_wizard_elf_male_01.png
@@ -69,7 +64,6 @@ portrait_rogue_elf_female_01.png
 portrait_sorcerer_elf_female_01.png
 portrait_warlock_elf_female_01.png
 portrait_bard_dwarf_male_01.png
-portrait_cleric_dwarf_male_01.png
 portrait_druid_dwarf_male_01.png
 portrait_fighter_dwarf_male_01.png
 portrait_monk_dwarf_male_01.png
@@ -81,7 +75,6 @@ portrait_warlock_dwarf_male_01.png
 portrait_wizard_dwarf_male_01.png
 portrait_barbarian_dwarf_female_01.png
 portrait_bard_dwarf_female_01.png
-portrait_cleric_dwarf_female_01.png
 portrait_fighter_dwarf_female_01.png
 portrait_monk_dwarf_female_01.png
 portrait_paladin_dwarf_female_01.png
@@ -96,14 +89,12 @@ portrait_cleric_halfling_male_01.png
 portrait_druid_halfling_male_01.png
 portrait_fighter_halfling_male_01.png
 portrait_monk_halfling_male_01.png
-portrait_ranger_halfling_male_01.png
 portrait_rogue_halfling_male_01.png
 portrait_sorcerer_halfling_male_01.png
 portrait_warlock_halfling_male_01.png
 portrait_wizard_halfling_male_01.png
 portrait_barbarian_halfling_female_01.png
 portrait_bard_halfling_female_01.png
-portrait_cleric_halfling_female_01.png
 portrait_druid_halfling_female_01.png
 portrait_fighter_halfling_female_01.png
 portrait_monk_halfling_female_01.png
@@ -134,7 +125,6 @@ portrait_sorcerer_dragonborn_female_01.png
 portrait_warlock_dragonborn_female_01.png
 portrait_wizard_dragonborn_female_01.png
 portrait_barbarian_gnome_male_01.png
-portrait_cleric_gnome_male_01.png
 portrait_druid_gnome_male_01.png
 portrait_fighter_gnome_male_01.png
 portrait_monk_gnome_male_01.png
@@ -145,7 +135,6 @@ portrait_sorcerer_gnome_male_01.png
 portrait_warlock_gnome_male_01.png
 portrait_barbarian_gnome_female_01.png
 portrait_bard_gnome_female_01.png
-portrait_cleric_gnome_female_01.png
 portrait_druid_gnome_female_01.png
 portrait_fighter_gnome_female_01.png
 portrait_monk_gnome_female_01.png
@@ -156,7 +145,6 @@ portrait_sorcerer_gnome_female_01.png
 portrait_warlock_gnome_female_01.png
 portrait_barbarian_half_elf_male_01.png
 portrait_bard_half_elf_male_01.png
-portrait_cleric_half_elf_male_01.png
 portrait_druid_half_elf_male_01.png
 portrait_fighter_half_elf_male_01.png
 portrait_monk_half_elf_male_01.png
@@ -167,7 +155,6 @@ portrait_warlock_half_elf_male_01.png
 portrait_wizard_half_elf_male_01.png
 portrait_barbarian_half_elf_female_01.png
 portrait_bard_half_elf_female_01.png
-portrait_cleric_half_elf_female_01.png
 portrait_druid_half_elf_female_01.png
 portrait_fighter_half_elf_female_01.png
 portrait_monk_half_elf_female_01.png
@@ -197,14 +184,12 @@ portrait_druid_tiefling_male_01.png
 portrait_fighter_tiefling_male_01.png
 portrait_monk_tiefling_male_01.png
 portrait_paladin_tiefling_male_01.png
-portrait_ranger_tiefling_male_01.png
 portrait_rogue_tiefling_male_01.png
 portrait_sorcerer_tiefling_male_01.png
 portrait_warlock_tiefling_male_01.png
 portrait_wizard_tiefling_male_01.png
 portrait_barbarian_tiefling_female_01.png
 portrait_bard_tiefling_female_01.png
-portrait_cleric_tiefling_female_01.png
 portrait_druid_tiefling_female_01.png
 portrait_fighter_tiefling_female_01.png
 portrait_monk_tiefling_female_01.png
