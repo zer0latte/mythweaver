@@ -14,7 +14,8 @@ const MAIN_SCENE: String = "res://scenes/main/main.tscn"
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const CHARACTER_SCENE: String = "res://scenes/ui/character_select.tscn"
 const ART: String = "res://assets/art/environments/ashford_keep/illustration_ashford_%s.png"
-const ILLUSTRATIONS: Dictionary = {"S2": "01_prologue", "S3": "02_gate", "S4": "03_courtyard", "S6": "04_ending"}
+const ILLUSTRATIONS: Dictionary = {"S2": "01_prologue", "S3": "02_gate", "S4": "03_courtyard", "S5": "04_campfire",
+	"S5B": "05_lantern_lit", "S6": "06_ending"}
 const SPEAKER_PORTRAITS: Dictionary = {
 	"Maren": "res://assets/art/characters/npcs/portrait_npc_warden_maren_01.png"}
 const GOLD := Color(0.90, 0.78, 0.53)
