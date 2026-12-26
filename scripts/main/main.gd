@@ -141,9 +141,9 @@ const ATTACKS_PER_TURN: Dictionary = {"goblin_boss": 2}
 const ADVENTURE_ID: String = "ashford_lantern"
 const ENCOUNTER_SETUP: Dictionary = {
 	"E1": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4)]},
-	"E2": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4), Vector2i(15, 4)],
+	"E2": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4), Vector2i(15, 4), Vector2i(12, 7)],
 		"allies": [Vector2i(3, 4)]},
-	"E3": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 5)],
+	"E3": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 5), Vector2i(14, 3)],
 		"allies": [Vector2i(3, 6)]}
 }
 # KHUSUS UJI COBA: ISI "E1" / "E2" / "E3" LALU JALANKAN main.tscn (F6). KOSONGKAN SEBELUM COMMIT

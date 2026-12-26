@@ -24,9 +24,9 @@ const SCENES: Dictionary = {
 		"S4": {"type": "skill_check", "lines": ["YARD_01"], "skill": "Perception", "dc": 12,
 			"success": {"lines": ["YARD_OK"], "player_first": true},
 			"failure": {"lines": ["YARD_FAIL"], "player_first": false}, "autosave": true, "next": "E2"},
-		"E2": {"type": "combat", "lines": ["ALLY_SOLDIER"], "enemies": ["goblin_scout", "skeleton_archer"], "allies": ["keep_soldier"], "autosave": false, "next": "S5"},
+		"E2": {"type": "combat", "lines": ["ALLY_SOLDIER"], "enemies": ["goblin_scout", "skeleton_archer", "goblin_scout"], "allies": ["keep_soldier"], "autosave": false, "next": "S5"},
 		"S5": {"type": "rest", "lines": ["CAMP_01", "CAMP_02", "CAMP_03", "CAMP_04"], "long_rest": true, "level_up_to": 2, "autosave": true, "next": "E3"},
-		"E3": {"type": "combat", "lines": ["BOSS_00", "BOSS_01", "ALLY_MAREN"], "enemies": ["goblin_boss"], "allies": ["warden_maren"], "autosave": false, "next": "S5B"},
+		"E3": {"type": "combat", "lines": ["BOSS_00", "BOSS_01", "ALLY_MAREN"], "enemies": ["goblin_boss", "goblin_archer"], "allies": ["warden_maren"], "autosave": false, "next": "S5B"},
 		"S5B": {"type": "narration", "lines": ["LIGHT_01"], "autosave": false, "next": "S6"},
 		"S6": {"type": "ending", "lines": ["END_01", "END_02"], "autosave": false, "next": ""}
 	}
