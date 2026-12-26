@@ -32,7 +32,19 @@ const PORTRAITS: Array[Dictionary] = [
 	{"id": "sorcerer_halfling_female_01", "path": "res://assets/art/characters/portrait_sorcerer_halfling_female_01.png", "race": "Halfling", "class": "Sorcerer", "gender": "Female", "face_center": Vector2(0.56, 0.23)},
 	{"id": "warlock_tiefling_female_01", "path": "res://assets/art/characters/portrait_warlock_tiefling_female_01.png", "race": "Tiefling", "class": "Warlock", "gender": "Female", "face_center": Vector2(0.58, 0.25)},
 	{"id": "ranger_half_elf_male_01", "path": "res://assets/art/characters/portrait_ranger_half_elf_male_01.png", "race": "Half-Elf", "class": "Ranger", "gender": "Male", "face_center": Vector2(0.57, 0.22)},
-	{"id": "wizard_gnome_female_01", "path": "res://assets/art/characters/portrait_wizard_gnome_female_01.png", "race": "Gnome", "class": "Wizard", "gender": "Female", "face_center": Vector2(0.55, 0.28)}
+	{"id": "wizard_gnome_female_01", "path": "res://assets/art/characters/portrait_wizard_gnome_female_01.png", "race": "Gnome", "class": "Wizard", "gender": "Female", "face_center": Vector2(0.55, 0.28)},
+	{"id": "barbarian_half_orc_male_01", "path": "res://assets/art/characters/portrait_barbarian_half_orc_male_01.png", "race": "Half-Orc", "class": "Barbarian", "gender": "Male", "face_center": Vector2(0.55, 0.22)},
+	{"id": "bard_tiefling_male_01", "path": "res://assets/art/characters/portrait_bard_tiefling_male_01.png", "race": "Tiefling", "class": "Bard", "gender": "Male", "face_center": Vector2(0.53, 0.20)},
+	{"id": "cleric_dragonborn_female_01", "path": "res://assets/art/characters/portrait_cleric_dragonborn_female_01.png", "race": "Dragonborn", "class": "Cleric", "gender": "Female", "face_center": Vector2(0.54, 0.19)},
+	{"id": "cleric_dragonborn_male_01", "path": "res://assets/art/characters/portrait_cleric_dragonborn_male_01.png", "race": "Dragonborn", "class": "Cleric", "gender": "Male", "face_center": Vector2(0.53, 0.20)},
+	{"id": "cleric_half_orc_female_01", "path": "res://assets/art/characters/portrait_cleric_half_orc_female_01.png", "race": "Half-Orc", "class": "Cleric", "gender": "Female", "face_center": Vector2(0.52, 0.19)},
+	{"id": "cleric_half_orc_male_01", "path": "res://assets/art/characters/portrait_cleric_half_orc_male_01.png", "race": "Half-Orc", "class": "Cleric", "gender": "Male", "face_center": Vector2(0.54, 0.18)},
+	{"id": "cleric_tiefling_male_01", "path": "res://assets/art/characters/portrait_cleric_tiefling_male_01.png", "race": "Tiefling", "class": "Cleric", "gender": "Male", "face_center": Vector2(0.52, 0.18)},
+	{"id": "druid_half_orc_female_01", "path": "res://assets/art/characters/portrait_druid_half_orc_female_01.png", "race": "Half-Orc", "class": "Druid", "gender": "Female", "face_center": Vector2(0.51, 0.20)},
+	{"id": "fighter_half_orc_female_01", "path": "res://assets/art/characters/portrait_fighter_half_orc_female_01.png", "race": "Half-Orc", "class": "Fighter", "gender": "Female", "face_center": Vector2(0.52, 0.19)},
+	{"id": "fighter_half_orc_male_01", "path": "res://assets/art/characters/portrait_fighter_half_orc_male_01.png", "race": "Half-Orc", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.58, 0.19)},
+	{"id": "rogue_half_orc_male_01", "path": "res://assets/art/characters/portrait_rogue_half_orc_male_01.png", "race": "Half-Orc", "class": "Rogue", "gender": "Male", "face_center": Vector2(0.53, 0.21)},
+	{"id": "sorcerer_half_orc_female_01", "path": "res://assets/art/characters/portrait_sorcerer_half_orc_female_01.png", "race": "Half-Orc", "class": "Sorcerer", "gender": "Female", "face_center": Vector2(0.51, 0.20)}
 ]
 const GOLD := Color(0.90, 0.78, 0.53)
 
@@ -125,8 +137,22 @@ func heavy_warning() -> String:
 	return ""
 
 
-func portraits_for(race: String, gender: String) -> Array:
-	return PORTRAITS.filter(func(p): return p.race == race and p.gender == gender and ResourceLoader.exists(p.path))
+# Dengan class: potret class itu saja. Kalau belum ada, pakai potret
+# ras + gender yang sama dari class lain (fallback).
+func portraits_for(race: String, gender: String, class_id: String = "") -> Array:
+	var list := PORTRAITS.filter(func(p): return p.race == race and p.gender == gender and ResourceLoader.exists(p.path))
+	var own := list.filter(func(p): return p["class"] == class_id)
+	return list if own.is_empty() else own
+
+
+# Sesudah class diganti, potret terpilih harus ikut daftar class yang baru.
+func sync_portrait() -> void:
+	if d.gender == "":
+		return
+	var list := portraits_for(d.race, d.gender, d["class"])
+	if list.any(func(p): return p.id == d.portrait_id):
+		return
+	d.portrait_id = "" if list.is_empty() else list[0].id
 
 
 func current_portrait() -> Dictionary:
@@ -423,6 +449,7 @@ func choose(id: String) -> void:
 		d.class_skills = []
 		d.expertise = []
 		d.scores.standard = StatBuilder.standard_scores(id)
+	sync_portrait()
 	detail_scroll = null
 	render()
 
@@ -672,7 +699,7 @@ func build_identity(content: Node) -> void:
 	v.add_child(field)
 	var halves := box(v, false, 0, 0)
 	for gender in GameManager.GENDERS:
-		var list := portraits_for(d.race, gender)
+		var list := portraits_for(d.race, gender, d["class"])
 		var index: int = 0
 		for i in list.size():
 			if list[i].id == d.portrait_id:
