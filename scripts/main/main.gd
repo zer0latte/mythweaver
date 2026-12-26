@@ -90,6 +90,19 @@ const Dice = preload("res://scripts/systems/dice.gd")
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 const AdventureData = preload("res://scripts/data/adventure_database.gd")
 const SpellData = preload("res://scripts/data/spell_database.gd")
+const AllyDatabase = preload("res://scripts/data/ally_database.gd")
+
+# TOKEN NPC PEMBANTU (T-092). "radius" Vector2 KARENA POTRET MAREN TIDAK PERSEGI
+const ALLY_TOKENS: Dictionary = {
+	"warden_maren": {
+		"texture": preload("res://assets/art/characters/npcs/portrait_npc_warden_maren_01.png"),
+		"center": Vector2(0.46, 0.21),
+		"radius": Vector2(0.25, 0.167)},
+	"keep_soldier": {
+		"texture": preload("res://assets/art/characters/npcs/token_human_keep_soldier_01.png"),
+		"center": Vector2(0.5, 0.35),
+		"radius": Vector2(0.31, 0.31)}}
+const ALLY_RING_COLOR: Color = Color(0.3, 0.85, 0.4)
 
 # SAVING THROW MUSUH (SRD). DEX MEMAKAI dex_mod DARI enemy_database
 const ENEMY_SAVES: Dictionary = {
@@ -128,8 +141,10 @@ const ATTACKS_PER_TURN: Dictionary = {"goblin_boss": 2}
 const ADVENTURE_ID: String = "ashford_lantern"
 const ENCOUNTER_SETUP: Dictionary = {
 	"E1": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4)]},
-	"E2": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4), Vector2i(15, 4)]},
-	"E3": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 5)]}
+	"E2": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4), Vector2i(15, 4)],
+		"allies": [Vector2i(3, 4)]},
+	"E3": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 5)],
+		"allies": [Vector2i(3, 6)]}
 }
 # KHUSUS UJI COBA: ISI "E1" / "E2" / "E3" LALU JALANKAN main.tscn (F6). KOSONGKAN SEBELUM COMMIT
 const DEBUG_SCENE_ID: String = ""
@@ -163,6 +178,11 @@ var pinch_used: bool = false # true = sentuhan ini bukan tap / pan satu jari
 var enemies: Array[Dictionary] = [
 	create_enemy("goblin_scout", GOBLIN_START),
 	create_enemy("skeleton_archer", ARCHER_START)]
+
+# NPC PEMBANTU (T-092): BERGERAK DAN MENYERANG SENDIRI. HP 0 = KELUAR DARI COMBAT
+
+var allies: Array[Dictionary] = []
+var acting_ally: Dictionary = {} # NPC yang sedang bergiliran; kosong = bukan giliran NPC
 
 # ALUR GILIRAN
 
@@ -342,6 +362,12 @@ func load_encounter() -> void:
 
 	for i in range(data["enemies"].size()):
 		enemies.append(create_enemy(data["enemies"][i], setup["enemies"][i]))
+
+	allies.clear()
+	var ally_ids: Array = data.get("allies", [])
+
+	for i in range(ally_ids.size()):
+		allies.append(create_ally(ally_ids[i], setup["allies"][i]))
 
 
 # NASKAH SEBELUM COMBAT (E3: BOSS_00, BOSS_01). COMBAT MULAI SETELAH CONTINUE
@@ -540,12 +566,12 @@ func end_player_turn() -> void:
 
 	var summaries: Array[String] = []
 
-	if not await run_enemy_turns(get_enemies_in_order(false), summaries):
+	if not await run_unit_turns(get_units_in_order(false), summaries):
 		return
 
 	current_turn_number += 1
 
-	if not await run_enemy_turns(get_enemies_in_order(true), summaries):
+	if not await run_unit_turns(get_units_in_order(true), summaries):
 		return
 
 	var turn_message: String = "Your turn begins!"
@@ -563,7 +589,7 @@ func start_combat() -> void:
 	var message: String = describe_initiative()
 	print(message)
 
-	var first: Array[Dictionary] = get_enemies_in_order(true)
+	var first: Array[Dictionary] = get_units_in_order(true)
 
 	if first.is_empty():
 		begin_player_turn(message)
@@ -572,30 +598,30 @@ func start_combat() -> void:
 	combat_message = message
 	var summaries: Array[String] = []
 
-	if not await run_enemy_turns(first, summaries):
+	if not await run_unit_turns(first, summaries):
 		return
 
 	begin_player_turn(" | ".join(summaries) if not summaries.is_empty() else message)
 
 
-# false = PEMAIN KALAH, COMBAT SELESAI
+# GILIRAN MUSUH DAN NPC SESUAI INITIATIVE. false = COMBAT SELESAI
 
-func run_enemy_turns(list: Array[Dictionary], summaries: Array[String]) -> bool:
+func run_unit_turns(list: Array[Dictionary], summaries: Array[String]) -> bool:
 
 	if list.is_empty():
 		return true
 
 	current_turn_phase = PHASE_ENEMY
 
-	# UNIT AKTIF SELAMA JEDA = MUSUH PERTAMA YANG AKAN BERGILIRAN
+	# UNIT AKTIF SELAMA JEDA = UNIT HIDUP PERTAMA YANG AKAN BERGILIRAN
 
-	for enemy in list:
-		if int(enemy["hp"]) > 0 and find_enemy_index(enemy) != -1:
-			acting_enemy_index = find_enemy_index(enemy)
+	for unit in list:
+		if int(unit["hp"]) > 0:
+			set_acting_unit(unit)
 			break
 
 	print("================================")
-	print("ENEMY TURN")
+	print("ENEMY / ALLY TURN")
 	print("ROUND: ", current_turn_number)
 	print("================================")
 
@@ -603,35 +629,47 @@ func run_enemy_turns(list: Array[Dictionary], summaries: Array[String]) -> bool:
 
 	await get_tree().create_timer(ENEMY_TURN_DELAY).timeout
 
-	for enemy in list:
+	for unit in list:
 
-		if int(enemy["hp"]) <= 0:
+		if int(unit["hp"]) <= 0:
 			continue
 
-		var index: int = find_enemy_index(enemy)
+		set_acting_unit(unit)
+		var result: String = ""
 
-		if index == -1:
-			continue
-
-		acting_enemy_index = index
-		var result: String = await enemy_take_turn(enemy)
+		if is_ally(unit):
+			result = await ally_take_turn(unit)
+		else:
+			result = await enemy_take_turn(unit)
 
 		if result != "":
 			summaries.append(result)
 
-		# MUSUH TERAKHIR MATI KENA OPPORTUNITY ATTACK PEMAIN
+		# MUSUH TERAKHIR MATI (OPPORTUNITY ATTACK ATAU SERANGAN NPC)
 		if get_living_enemy_count() == 0:
 			combat_message = result
+			acting_ally = {}
 			end_combat(PHASE_VICTORY)
 			return false
 
 		if GameManager.get_player_stat("hp") <= 0:
 			combat_message = "YOU HAVE FALLEN..."
 			print("PLAYER DEFEATED")
+			acting_ally = {}
 			end_combat(PHASE_DEFEAT)
 			return false
 
+	acting_ally = {}
 	return true
+
+
+func set_acting_unit(unit: Dictionary) -> void:
+
+	if is_ally(unit):
+		acting_ally = unit
+	else:
+		acting_ally = {}
+		acting_enemy_index = find_enemy_index(unit)
 
 
 func begin_player_turn(message: String) -> void:
@@ -696,6 +734,9 @@ func roll_initiative() -> void:
 
 		enemy["initiative"] = shared[enemy["id"]]
 
+	for ally in allies:
+		ally["initiative"] = dice.roll(1, 20, int(ally["dex_mod"]))["total"]
+
 
 # SERI: MOD DEX LEBIH TINGGI DULU; MASIH SERI, PEMAIN DULU
 
@@ -712,13 +753,13 @@ func goes_before_player(enemy: Dictionary) -> bool:
 	return int(enemy.get("dex_mod", 0)) > player_dex_mod
 
 
-# SEMUA MUSUH DARI INITIATIVE TERTINGGI; SERI SESAMA MUSUH = URUTAN DAFTAR
+# SEMUA MUSUH DAN NPC DARI INITIATIVE TERTINGGI; SERI = URUTAN DAFTAR (MUSUH DULU)
 
-func get_sorted_enemies() -> Array[Dictionary]:
+func get_sorted_units() -> Array[Dictionary]:
 
 	var sorted: Array[Dictionary] = []
 
-	for enemy in enemies:
+	for enemy in enemies + allies:
 
 		var at: int = sorted.size()
 
@@ -737,11 +778,11 @@ func get_sorted_enemies() -> Array[Dictionary]:
 	return sorted
 
 
-func get_enemies_in_order(before_player: bool) -> Array[Dictionary]:
+func get_units_in_order(before_player: bool) -> Array[Dictionary]:
 
 	var result: Array[Dictionary] = []
 
-	for enemy in get_sorted_enemies():
+	for enemy in get_sorted_units():
 		if goes_before_player(enemy) == before_player:
 			result.append(enemy)
 
@@ -783,23 +824,27 @@ func get_turn_order() -> Array[Dictionary]:
 	var order: Array[Dictionary] = []
 	var player_added: bool = false
 
-	for enemy in get_sorted_enemies():
+	for unit in get_sorted_units():
 
-		if not player_added and not goes_before_player(enemy):
+		if not player_added and not goes_before_player(unit):
 			order.append(player_entry)
 			player_added = true
 
-		if int(enemy["hp"]) <= 0:
+		if int(unit["hp"]) <= 0:
 			continue
 
-		var index: int = find_enemy_index(enemy)
+		var ally: bool = is_ally(unit)
+		var index: int = find_ally_index(unit) if ally else find_enemy_index(unit)
+		var active: bool = (
+			is_same(acting_ally, unit) if ally
+			else acting_ally.is_empty() and index == acting_enemy_index)
 
 		order.append({
-			"id": "%s#%d" % [enemy.get("id", "enemy"), index],
-			"name": str(enemy["name"]),
-			"side": "enemy",
-			"initiative": int(enemy.get("initiative", 0)),
-			"active": current_turn_phase == PHASE_ENEMY and index == acting_enemy_index})
+			"id": "%s#%d" % ["ally" if ally else str(unit.get("id", "enemy")), index],
+			"name": str(unit["name"]),
+			"side": "ally" if ally else "enemy",
+			"initiative": int(unit.get("initiative", 0)),
+			"active": current_turn_phase == PHASE_ENEMY and active})
 
 	if not player_added:
 		order.append(player_entry)
@@ -819,6 +864,49 @@ func create_enemy(id: String, tile: Vector2i) -> Dictionary:
 	# "goblin_scout" -> "goblin"; id yang punya gambar sendiri tetap utuh
 	enemy["token"] = id if ENEMY_TOKENS.has(id) else id.get_slice("_", 0)
 	return enemy
+
+
+func create_ally(id: String, tile: Vector2i) -> Dictionary:
+
+	var ally: Dictionary = AllyDatabase.ALLY_DATABASE[id].duplicate(true)
+	ally["id"] = id
+	ally["grid_position"] = tile
+	return ally
+
+
+func find_ally_index(ally: Dictionary) -> int:
+
+	for i in range(allies.size()):
+		if is_same(allies[i], ally):
+			return i
+
+	return -1
+
+
+func is_ally(unit: Dictionary) -> bool:
+
+	return find_ally_index(unit) != -1
+
+
+# NPC HIDUP DI TILE INI, -1 JIKA TIDAK ADA (NPC TUMBANG HILANG DARI PETA)
+func find_ally_at(tile: Vector2i) -> int:
+
+	for i in range(allies.size()):
+		if allies[i]["grid_position"] == tile and int(allies[i]["hp"]) > 0:
+			return i
+
+	return -1
+
+
+# target KOSONG = PEMAIN
+func target_tile(target: Dictionary) -> Vector2i:
+
+	return player_grid_position if target.is_empty() else target["grid_position"]
+
+
+static func tile_distance(a: Vector2i, b: Vector2i) -> int:
+
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
 
 
 func get_selected_enemy() -> Dictionary:
@@ -960,37 +1048,43 @@ func has_player_disadvantage() -> bool:
 		or (is_player_ranged() and is_enemy_adjacent_to_player()))
 
 
-func can_enemy_hit(enemy: Dictionary) -> bool:
+func unit_can_hit(unit: Dictionary, tile: Vector2i) -> bool:
 
 	return (
-		get_distance_to_player(enemy) <= int(enemy.get("attack_range", 1))
-		and has_line_of_sight(enemy["grid_position"], player_grid_position))
+		tile_distance(unit["grid_position"], tile) <= int(unit.get("attack_range", 1))
+		and has_line_of_sight(unit["grid_position"], tile))
 
 
-# JALUR KE TILE TEMBAK TERDEKAT. JIKA SAMA DEKAT, PILIH YANG LEBIH JAUH DARI PEMAIN
+func can_enemy_hit(enemy: Dictionary, target: Dictionary = {}) -> bool:
 
-func find_firing_path(enemy: Dictionary) -> Array[Vector2i]:
+	return unit_can_hit(enemy, target_tile(target))
+
+
+# JALUR KE TILE TEMBAK TERDEKAT. JIKA SAMA DEKAT, PILIH YANG LEBIH JAUH DARI TARGET
+
+func find_firing_path(enemy: Dictionary, target: Dictionary = {}) -> Array[Vector2i]:
 
 	var best_path: Array[Vector2i] = []
 	var best_distance: int = 0
 	var attack_range: int = int(enemy.get("attack_range", 1))
+	var goal: Vector2i = target_tile(target)
 
 	# SATU KALI BFS DARI MUSUH UNTUK SEMUA TILE KANDIDAT
 
 	var came_from: Dictionary = build_came_from(enemy["grid_position"])
 
-	for x in range(player_grid_position.x - attack_range, player_grid_position.x + attack_range + 1):
-		for y in range(player_grid_position.y - attack_range, player_grid_position.y + attack_range + 1):
+	for x in range(goal.x - attack_range, goal.x + attack_range + 1):
+		for y in range(goal.y - attack_range, goal.y + attack_range + 1):
 
 			var tile: Vector2i = Vector2i(x, y)
 
 			# came_from HANYA BERISI TILE YANG BISA DILEWATI DAN TERJANGKAU
 			# (PLUS TILE AWAL MUSUH SENDIRI, YANG JALURNYA KOSONG)
 
-			if tile == player_grid_position or not came_from.has(tile):
+			if tile == goal or not came_from.has(tile):
 				continue
 
-			if not has_line_of_sight(tile, player_grid_position):
+			if not has_line_of_sight(tile, goal):
 				continue
 
 			var path: Array[Vector2i] = trace_path(came_from, enemy["grid_position"], tile)
@@ -998,9 +1092,7 @@ func find_firing_path(enemy: Dictionary) -> Array[Vector2i]:
 			if path.is_empty():
 				continue
 
-			var distance: int = maxi(
-				absi(player_grid_position.x - x),
-				absi(player_grid_position.y - y))
+			var distance: int = tile_distance(goal, tile)
 
 			if (best_path.is_empty()
 				or path.size() < best_path.size()
@@ -1009,6 +1101,68 @@ func find_firing_path(enemy: Dictionary) -> Array[Vector2i]:
 				best_distance = distance
 
 	return best_path
+
+
+# JALUR SAMPAI SEBELAH goal (TILE goal SENDIRI BOLEH TERISI UNIT)
+func find_approach_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
+
+	var path: Array[Vector2i] = trace_path(build_came_from(start, goal), start, goal)
+
+	if not path.is_empty():
+		path.pop_back()
+
+	return path
+
+
+# LAWAN MUSUH: PEMAIN ({}) DAN NPC HIDUP, DARI YANG TERDEKAT.
+# SAMA DEKAT: YANG SUDAH BISA DISERANG DULU, LALU PEMAIN
+func get_enemy_targets(enemy: Dictionary) -> Array[Dictionary]:
+
+	var targets: Array[Dictionary] = [{}]
+
+	for ally in allies:
+
+		if int(ally["hp"]) <= 0:
+			continue
+
+		var at: int = 0
+
+		while at < targets.size():
+			var mine: int = tile_distance(enemy["grid_position"], ally["grid_position"])
+			var theirs: int = tile_distance(enemy["grid_position"], target_tile(targets[at]))
+
+			if mine < theirs or (mine == theirs
+					and can_enemy_hit(enemy, ally) and not can_enemy_hit(enemy, targets[at])):
+				break
+
+			at += 1
+
+		targets.insert(at, ally)
+
+	return targets
+
+
+# TARGET TERDEKAT YANG BISA DISERANG ATAU DIDATANGI
+func choose_enemy_target(enemy: Dictionary) -> Dictionary:
+
+	for target in get_enemy_targets(enemy):
+		if (can_enemy_hit(enemy, target)
+				or not find_approach_path(enemy["grid_position"], target_tile(target)).is_empty()):
+			return target
+
+	return {}
+
+
+func is_opponent_adjacent(enemy: Dictionary) -> bool:
+
+	if get_distance_to_player(enemy) <= 1:
+		return true
+
+	for ally in allies:
+		if int(ally["hp"]) > 0 and tile_distance(enemy["grid_position"], ally["grid_position"]) <= 1:
+			return true
+
+	return false
 
 
 # PILIHAN YANG SUDAH MATI DIPINDAH KE MUSUH HIDUP (UTAMAKAN YANG TERJANGKAU)
@@ -1051,36 +1205,30 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 		enemy_speed = maxi(0, enemy_speed - 2)
 
 	var reaction_log: Array[String] = []
+	var target: Dictionary = choose_enemy_target(enemy)
+	var target_name: String = "YOU" if target.is_empty() else str(target["name"]).to_upper()
 
-	# 1. MOVE UNTIL THE PLAYER IS IN RANGE AND VISIBLE
+	# 1. MOVE UNTIL THE TARGET IS IN RANGE AND VISIBLE
 
-	if not can_enemy_hit(enemy):
+	if not can_enemy_hit(enemy, target):
 
 		var path: Array[Vector2i] = []
 
 		if is_ranged:
-			path = find_firing_path(enemy)
+			path = find_firing_path(enemy, target)
 
-		# MUSUH JARAK DEKAT, ATAU PEMANAH TANPA TILE TEMBAK: DEKATI PEMAIN
-
-		if path.is_empty():
-
-			path = find_path(
-				enemy["grid_position"],
-				player_grid_position)
-
-			# LAST TILE IS THE PLAYER'S TILE, SO DROP IT
-
-			if not path.is_empty():
-				path.pop_back()
+		# MUSUH JARAK DEKAT, ATAU PEMANAH TANPA TILE TEMBAK: DEKATI TARGET
 
 		if path.is_empty():
-			summary = "%s CANNOT REACH YOU" % enemy_name
+			path = find_approach_path(enemy["grid_position"], target_tile(target))
+
+		if path.is_empty():
+			summary = "%s CANNOT REACH %s" % [enemy_name, target_name]
 
 		else:
 
 			reaction_log = await move_enemy(
-				enemy, path.slice(0, mini(path.size(), enemy_speed)), true)
+				enemy, path.slice(0, mini(path.size(), enemy_speed)), true, target)
 
 			summary = "%s APPROACHES" % enemy_name
 
@@ -1091,16 +1239,24 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 		return " | ".join(reaction_log)
 
 	# 2. ATTACK IF IN RANGE AND VISIBLE
-	if can_enemy_hit(enemy):
+	var attacks: Array[String] = []
 
-		var attacks: Array[String] = []
+	for i in range(int(ATTACKS_PER_TURN.get(enemy.get("id", ""), 1))):
+		if GameManager.get_player_stat("hp") <= 0 or int(enemy["hp"]) <= 0:
+			break
 
-		for i in range(int(ATTACKS_PER_TURN.get(enemy.get("id", ""), 1))):
-			if GameManager.get_player_stat("hp") <= 0 or int(enemy["hp"]) <= 0:
+		# TARGET TUMBANG ATAU TIDAK TERJANGKAU: PINDAH KE LAWAN LAIN YANG TERJANGKAU
+		if (not target.is_empty() and int(target["hp"]) <= 0) or not can_enemy_hit(enemy, target):
+			var reachable: Array[Dictionary] = get_enemy_targets(enemy).filter(
+				func(other: Dictionary) -> bool: return can_enemy_hit(enemy, other))
+			if reachable.is_empty():
 				break
-			await get_tree().create_timer(0.4).timeout
-			attacks.append(enemy_attack(enemy, is_ranged))
+			target = reachable[0]
 
+		await get_tree().create_timer(0.4).timeout
+		attacks.append(enemy_attack(enemy, is_ranged, target))
+
+	if not attacks.is_empty():
 		summary = " | ".join(reaction_log + attacks)
 
 	# DISADVANTAGE VICIOUS MOCKERY HABIS DI AKHIR GILIRAN MUSUH
@@ -1109,10 +1265,14 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 	return summary
 
 
-func enemy_attack(enemy: Dictionary, is_ranged: bool) -> String:
+func enemy_attack(enemy: Dictionary, is_ranged: bool, target: Dictionary = {}) -> String:
 
-	var result: Dictionary = enemy_attack_roll(
-		enemy, is_ranged and get_distance_to_player(enemy) <= 1)
+	var ranged_adjacent: bool = is_ranged and is_opponent_adjacent(enemy)
+
+	if not target.is_empty():
+		return enemy_attack_ally(enemy, target, ranged_adjacent, "")
+
+	var result: Dictionary = enemy_attack_roll(enemy, ranged_adjacent)
 
 	print("================================")
 	print("ENEMY ATTACK: ", Dice.describe(result))
@@ -1157,6 +1317,185 @@ func enemy_attack(enemy: Dictionary, is_ranged: bool) -> String:
 	return summary
 
 
+# MUSUH MENYERANG NPC. SHIELD / REBUKE / CONCENTRATION HANYA MILIK PEMAIN
+func enemy_attack_ally(
+		enemy: Dictionary,
+		ally: Dictionary,
+		ranged_adjacent: bool,
+		label: String) -> String:
+
+	var mode: String = attack_mode(false, ranged_adjacent or enemy.get("mocked", false))
+	enemy["mocked"] = false
+	var result: Dictionary = dice.attack_test(int(enemy["attack_bonus"]), int(ally["ac"]), mode)
+
+	sfx.play_attack("Ranger" if int(enemy["attack_range"]) > 1 else "", result["success"])
+
+	var summary: String = "%s %s> %s %s" % [
+		str(enemy["name"]).to_upper(), label, ally["name"], Dice.describe(result)]
+	var damage: int = 0
+
+	if result["success"]:
+		damage = dice.damage(enemy["damage"], result["critical"])["total"]
+
+	summary += apply_unit_damage(ally, damage, Color(1.0, 0.35, 0.3))
+
+	print(summary)
+
+	return summary
+
+
+# DAMAGE KE MUSUH ATAU NPC + EFEK. 0 = MELESET. MENGEMBALIKAN TAMBAHAN TEKS
+func apply_unit_damage(unit: Dictionary, damage: int, color: Color) -> String:
+
+	var where: Vector2 = grid_to_pixel(unit["grid_position"])
+
+	if damage <= 0:
+		show_floating_text(where, tr("MISS"), Color(0.85, 0.85, 0.9))
+		return ""
+
+	unit["hp"] = maxi(0, int(unit["hp"]) - damage)
+	show_hit_effect(where)
+	show_floating_text(where, "-%d" % damage, color)
+	queue_redraw()
+
+	var text: String = ", -%d HP" % damage
+
+	if int(unit["hp"]) <= 0:
+		text += ", %s DOWN!" % str(unit["name"]).to_upper()
+
+	return text
+
+
+# ==================================================
+# 5B. GILIRAN NPC PEMBANTU (T-092)
+# ==================================================
+
+# DEKATI MUSUH TERDEKAT YANG BISA DIJANGKAU, LALU SERANG
+func ally_take_turn(ally: Dictionary) -> String:
+
+	ally["reaction_used"] = false
+
+	var log: Array[String] = []
+	var target: Dictionary = choose_ally_target(ally)
+
+	if target.is_empty():
+		return ""
+
+	if not unit_can_hit(ally, target["grid_position"]):
+		var path: Array[Vector2i] = find_approach_path(
+			ally["grid_position"], target["grid_position"])
+		log = await move_ally(
+			ally, path.slice(0, mini(path.size(), int(ally["movement"]))), target)
+
+		if int(ally["hp"]) <= 0:
+			return " | ".join(log)
+
+		# SESUDAH BERGERAK MUNGKIN ADA MUSUH LAIN YANG TERJANGKAU
+		if not unit_can_hit(ally, target["grid_position"]):
+			target = choose_ally_target(ally)
+
+	if not target.is_empty() and unit_can_hit(ally, target["grid_position"]):
+		await get_tree().create_timer(0.4).timeout
+		log.append(ally_attack(ally, target, ""))
+	elif log.is_empty():
+		log.append("%s APPROACHES" % str(ally["name"]).to_upper())
+
+	return " | ".join(log)
+
+
+# MUSUH TERDEKAT YANG BISA DISERANG ATAU DIDATANGI. {} = TIDAK ADA
+func choose_ally_target(ally: Dictionary) -> Dictionary:
+
+	var best: Dictionary = {}
+	var best_score: int = 0
+
+	for enemy in enemies:
+
+		if int(enemy["hp"]) <= 0:
+			continue
+
+		var hit: bool = unit_can_hit(ally, enemy["grid_position"])
+
+		if not hit and find_approach_path(ally["grid_position"], enemy["grid_position"]).is_empty():
+			continue
+
+		# JARAK DULU; SAMA DEKAT, YANG SUDAH TERJANGKAU
+		var score: int = tile_distance(ally["grid_position"], enemy["grid_position"]) * 2 - int(hit)
+
+		if best.is_empty() or score < best_score:
+			best = enemy
+			best_score = score
+
+	return best
+
+
+func move_ally(ally: Dictionary, path: Array[Vector2i], target: Dictionary) -> Array[String]:
+
+	var log: Array[String] = []
+
+	for next_tile in path:
+
+		# KELUAR DARI JANGKAUAN MUSUH: SERANGAN SEBELUM MELANGKAH
+		for enemy in enemies:
+			if not can_opportunity_attack(enemy, ally, next_tile):
+				continue
+			enemy["reaction_used"] = true
+			log.append(enemy_attack_ally(enemy, ally, false, "OPPORTUNITY "))
+			await get_tree().create_timer(0.4).timeout
+			if int(ally["hp"]) <= 0:
+				return log
+
+		ally["grid_position"] = next_tile
+		sfx.play("step_light")
+		focus_on(grid_to_pixel(next_tile))
+		queue_redraw()
+
+		await get_tree().create_timer(ENEMY_STEP_DELAY).timeout
+
+		if unit_can_hit(ally, target["grid_position"]):
+			break
+
+	return log
+
+
+# REACTION MELEE ANTAR MUSUH DAN NPC
+func can_opportunity_attack(watcher: Dictionary, mover: Dictionary, next_tile: Vector2i) -> bool:
+
+	return (
+		int(watcher["hp"]) > 0
+		and int(watcher.get("attack_range", 1)) == 1
+		and not watcher.get("reaction_used", false)
+		and not mover.get("disengaged", false)
+		and leaves_reach(watcher["grid_position"], mover["grid_position"], next_tile)
+		and has_line_of_sight(watcher["grid_position"], mover["grid_position"]))
+
+
+func ally_attack(ally: Dictionary, enemy: Dictionary, label: String) -> String:
+
+	var mode: String = attack_mode(is_guided(enemy), false)
+	enemy["guided_until"] = 0
+	var result: Dictionary = dice.attack_test(int(ally["attack_bonus"]), int(enemy["ac"]), mode)
+
+	sfx.play_attack("", result["success"])
+
+	var summary: String = "%s %s> %s %s" % [
+		str(ally["name"]).to_upper(), label, enemy["name"], Dice.describe(result)]
+	var damage: int = 0
+
+	if result["success"]:
+		damage = dice.damage(ally["damage"], result["critical"])["total"]
+
+	summary += apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2))
+
+	# TUTUP KARTU & RING MUSUH YANG BARU MATI
+	if (int(enemy["hp"]) <= 0 and is_same(get_selected_enemy(), enemy)
+			and get_living_enemy_count() > 0):
+		enemy_status_visible = false
+		select_living_enemy()
+
+	print(summary)
+
+	return summary
 
 
 # ==================================================
@@ -1615,7 +1954,11 @@ func path_provokes(path: Array[Vector2i]) -> bool:
 
 # JALANKAN MUSUH MENYUSURI path (SUDAH DIPOTONG SESUAI GERAK). MENGEMBALIKAN LOG REACTION.
 # stop_in_range = true: berhenti begitu bisa menyerang (false untuk mundur, T-025d)
-func move_enemy(enemy: Dictionary, path: Array[Vector2i], stop_in_range: bool) -> Array[String]:
+func move_enemy(
+		enemy: Dictionary,
+		path: Array[Vector2i],
+		stop_in_range: bool,
+		target: Dictionary = {}) -> Array[String]:
 
 	var log: Array[String] = []
 
@@ -1630,6 +1973,16 @@ func move_enemy(enemy: Dictionary, path: Array[Vector2i], stop_in_range: bool) -
 			if int(enemy["hp"]) <= 0:
 				break
 
+		for ally in allies:
+			if int(enemy["hp"]) <= 0 or not can_opportunity_attack(ally, enemy, next_tile):
+				continue
+			ally["reaction_used"] = true
+			log.append(ally_attack(ally, enemy, "OPPORTUNITY "))
+			await get_tree().create_timer(0.4).timeout
+
+		if int(enemy["hp"]) <= 0:
+			break
+
 		enemy["grid_position"] = next_tile
 		sfx.play("step_heavy")
 		focus_on(grid_to_pixel(next_tile))
@@ -1640,7 +1993,7 @@ func move_enemy(enemy: Dictionary, path: Array[Vector2i], stop_in_range: bool) -
 
 		await get_tree().create_timer(ENEMY_STEP_DELAY).timeout
 
-		if stop_in_range and can_enemy_hit(enemy):
+		if stop_in_range and can_enemy_hit(enemy, target):
 			break
 
 	return log
@@ -1655,7 +2008,9 @@ func use_nimble_escape(enemy: Dictionary, path: Array[Vector2i]) -> void:
 	var from: Vector2i = enemy["grid_position"]
 
 	for tile in path:
-		if leaves_reach(player_grid_position, from, tile):
+		var leaves_ally: bool = allies.any(func(ally: Dictionary) -> bool:
+			return int(ally["hp"]) > 0 and leaves_reach(ally["grid_position"], from, tile))
+		if leaves_reach(player_grid_position, from, tile) or leaves_ally:
 			enemy["disengaged"] = true
 			print(str(enemy["name"]).to_upper(), " DISENGAGES (NIMBLE ESCAPE)")
 			return
@@ -2455,7 +2810,7 @@ func is_tile_walkable(tile: Vector2i) -> bool:
 	if BLOCKED_TILES.has(tile) or WATER_TILES.has(tile):
 		return false
 
-	if find_enemy_at(tile) != -1:
+	if find_enemy_at(tile) != -1 or find_ally_at(tile) != -1:
 		return false
 
 	return true
@@ -2511,7 +2866,11 @@ func build_came_from(
 			var next_position = current + direction
 			# CHECK GRID AND OBSTACLE
 
-			if not is_tile_walkable(next_position):
+			# stop_at BOLEH TERISI (TILE TARGET); UNIT LAIN TIDAK MENEMBUS TILE PEMAIN
+			if not is_tile_walkable(next_position) and next_position != stop_at:
+				continue
+
+			if next_position == player_grid_position and next_position != stop_at:
 				continue
 
 			if came_from.has(next_position):
@@ -3194,6 +3553,10 @@ func _draw() -> void:
 	for enemy in enemies:
 		if is_enemy_on_map(enemy):
 			draw_enemy_token(enemy)
+	for ally in allies:
+		if int(ally["hp"]) > 0:
+			draw_round_token(
+				grid_to_pixel(ally["grid_position"]), ALLY_TOKENS[ally["id"]], ALLY_RING_COLOR)
 	draw_selection_rings()
 	draw_attack_target_ring()
 	draw_token_hp_bars()
@@ -3415,8 +3778,14 @@ func draw_player_token() -> void:
 
 func draw_enemy_token(enemy: Dictionary) -> void:
 
-	var center: Vector2 = grid_to_pixel(enemy["grid_position"])
-	var art: Dictionary = ENEMY_TOKENS[enemy["token"]]
+	# CINCIN MERAH = MUSUH
+	draw_round_token(
+		grid_to_pixel(enemy["grid_position"]),
+		ENEMY_TOKENS[enemy["token"]],
+		Color(0.75, 0.22, 0.18))
+
+
+func draw_round_token(center: Vector2, art: Dictionary, ring_color: Color) -> void:
 
 	# BAYANGAN
 	draw_circle(center + Vector2(0, 4), ENEMY_TOKEN_RADIUS, Color(0.05, 0.05, 0.05, 0.45))
@@ -3428,12 +3797,11 @@ func draw_enemy_token(enemy: Dictionary) -> void:
 	for i in range(40):
 		var direction: Vector2 = Vector2.from_angle(TAU * i / 40.0)
 		points.append(center + direction * ENEMY_TOKEN_RADIUS)
-		uvs.append(art["center"] + direction * float(art["radius"]))
+		uvs.append(art["center"] + direction * art["radius"])
 
 	draw_colored_polygon(points, Color.WHITE, uvs, art["texture"])
 
-	# CINCIN MERAH = MUSUH
-	draw_arc(center, ENEMY_TOKEN_RADIUS, 0, TAU, 48, Color(0.75, 0.22, 0.18), 2.5, true)
+	draw_arc(center, ENEMY_TOKEN_RADIUS, 0, TAU, 48, ring_color, 2.5, true)
 
 
 # HP BAR DI BAWAH TOKEN
@@ -3451,6 +3819,11 @@ func draw_token_hp_bars() -> void:
 				grid_to_pixel(enemy["grid_position"]),
 				int(enemy["hp"]),
 				int(enemy["max_hp"]))
+
+	for ally in allies:
+		if int(ally["hp"]) > 0:
+			draw_hp_bar(
+				grid_to_pixel(ally["grid_position"]), int(ally["hp"]), int(ally["max_hp"]))
 
 
 func draw_hp_bar(center: Vector2, hp: int, max_hp: int) -> void:
@@ -3674,7 +4047,8 @@ func build_hud_state() -> Dictionary:
 
 	return {
 		"map_name": tr(MAP_NAME),
-		"turn_text": "TURN %d - %s" % [current_turn_number, current_turn_phase],
+		"turn_text": "TURN %d - %s" % [
+			current_turn_number, current_turn_phase if acting_ally.is_empty() else "ALLY"],
 		"commands_visible": is_player_phase,
 
 		"player_visible": token_is_selected(),
@@ -3727,7 +4101,9 @@ func _on_hud_command(command: String) -> void:
 	# CENTER BOLEH KAPAN SAJA: KE UNIT YANG SEDANG GILIRAN
 
 	if command == "center":
-		if current_turn_phase == PHASE_ENEMY:
+		if not acting_ally.is_empty():
+			focus_on(grid_to_pixel(acting_ally["grid_position"]))
+		elif current_turn_phase == PHASE_ENEMY:
 			focus_on(grid_to_pixel(enemies[acting_enemy_index]["grid_position"]))
 		else:
 			focus_on_player()
@@ -3741,7 +4117,8 @@ func _on_hud_command(command: String) -> void:
 			focus_on_player()
 		else:
 			var index: int = int(unit_id.get_slice("#", 1))
-			focus_on(grid_to_pixel(enemies[index]["grid_position"]))
+			var list: Array[Dictionary] = allies if unit_id.begins_with("ally#") else enemies
+			focus_on(grid_to_pixel(list[index]["grid_position"]))
 		return
 
 	# TOMBOL X DI KARTU MUSUH: BOLEH KAPAN SAJA
