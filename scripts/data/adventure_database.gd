@@ -25,7 +25,7 @@ const SCENES: Dictionary = {
 			"success": {"lines": ["YARD_OK"], "player_first": true},
 			"failure": {"lines": ["YARD_FAIL"], "player_first": false}, "autosave": true, "next": "E2"},
 		"E2": {"type": "combat", "lines": ["ALLY_SOLDIER"], "enemies": ["goblin_scout", "skeleton_archer"], "allies": ["keep_soldier"], "autosave": false, "next": "S5"},
-		"S5": {"type": "rest", "lines": ["CAMP_01"], "long_rest": true, "level_up_to": 2, "autosave": true, "next": "E3"},
+		"S5": {"type": "rest", "lines": ["CAMP_01", "CAMP_02", "CAMP_03", "CAMP_04"], "long_rest": true, "level_up_to": 2, "autosave": true, "next": "E3"},
 		"E3": {"type": "combat", "lines": ["BOSS_00", "BOSS_01", "ALLY_MAREN"], "enemies": ["goblin_boss"], "allies": ["warden_maren"], "autosave": false, "next": "S5B"},
 		"S5B": {"type": "narration", "lines": ["LIGHT_01"], "autosave": false, "next": "S6"},
 		"S6": {"type": "ending", "lines": ["END_01", "END_02"], "autosave": false, "next": ""}
@@ -43,13 +43,16 @@ const LINES: Dictionary = {
 	"YARD_01": {"speaker": "", "text": "The courtyard is silent. Far too silent."},
 	"YARD_OK": {"speaker": "", "text": "A bowstring creaks behind the broken arch. You hear it in time to move first."},
 	"YARD_FAIL": {"speaker": "", "text": "Something shifts in the dark. By the time you turn, your enemies are ready."},
-	"CAMP_01": {"speaker": "", "text": "The fire is small, but it is enough. You rest, and wake stronger than before."},
+	"CAMP_01": {"speaker": "", "text": "Night falls. Warden Maren joins you and the soldier beside a small fire."},
+	"CAMP_02": {"speaker": "Maren", "text": "Rest now. The goblin chief waits at the lantern tower."},
+	"CAMP_03": {"speaker": "Soldier", "text": "I will hold the lower gate, so nothing comes up behind you."},
+	"CAMP_04": {"speaker": "", "text": "You rest, and wake stronger than before."},
 	"BOSS_00": {"speaker": "", "text": "At the foot of the lantern tower, a goblin chief clutches a glowing stone."},
 	"BOSS_01": {"speaker": "", "text": "\"My shiny!\" the goblin chief snarls. \"Mine! You no take!\""},
 	"DEFEAT_01": {"speaker": "", "text": "Your strength fails, and the lantern stays dark. For now."},
-	"LIGHT_01": {"speaker": "", "text": "You set the flame-stone in its cradle and touch your torch to it. The flame catches."},
+	"LIGHT_01": {"speaker": "", "text": "You set the flame-stone in its cradle. Maren lifts his torch beside yours, and the lantern catches."},
 	"END_01": {"speaker": "", "text": "Light pours from the tower and spills across the valley."},
 	"END_02": {"speaker": "", "text": "Tonight, for the first time in a hundred nights, Ashford sleeps."},
 	"ALLY_SOLDIER": {"speaker": "Soldier", "text": "The Warden sent me. I will watch your back."},
-	"ALLY_MAREN": {"speaker": "Maren", "text": "Not alone, you don't. I have held that gate long enough."}
+	"ALLY_MAREN": {"speaker": "Maren", "text": "Stay close. We finish this together."}
 }
