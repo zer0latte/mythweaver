@@ -104,6 +104,12 @@ const ALLY_TOKENS: Dictionary = {
 		"radius": Vector2(0.31, 0.31)}}
 const ALLY_RING_COLOR: Color = Color(0.3, 0.85, 0.4)
 
+# TOKEN PEMAIN DARI POTRET TERPILIH (T-096). DAFTAR POTRET MILIK character_select (HANYA DIBACA)
+const CharacterSelect = preload("res://scripts/main/character_select.gd")
+const PLAYER_CROP: float = 0.28 # setengah lebar potongan (kepala + bahu), sama dengan layar pilih
+const PLAYER_RING_COLOR: Color = Color(0.35, 0.6, 1.0)
+var player_art: Dictionary = {} # kosong = token gambar lama
+
 # SAVING THROW MUSUH (SRD). DEX MEMAKAI dex_mod DARI enemy_database
 const ENEMY_SAVES: Dictionary = {
 	"goblin_scout": {"wis": -1, "con": 0},
@@ -324,6 +330,8 @@ func _ready() -> void:
 	# GAMBAR TOKEN 512 px DIKECILKAN: MIPMAP MENCEGAH BINTIK-BINTIK
 
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	load_player_art()
 
 	# DARI ability_database (HANYA FIGHTER / WARRIOR YANG PUNYA)
 
@@ -3718,9 +3726,39 @@ func draw_move_preview() -> void:
 			3.0)
 
 
+func load_player_art() -> void:
+
+	player_art = {}
+	var portrait_id: String = str(GameManager.player_data.get("portrait_id", ""))
+
+	for portrait in CharacterSelect.PORTRAITS:
+
+		if portrait["id"] != portrait_id or not ResourceLoader.exists(portrait["path"]):
+			continue
+
+		# POTRET DIIMPOR TANPA MIPMAP: BUAT DI SINI SUPAYA TOKEN KECIL TIDAK BINTIK
+		var image: Image = (load(portrait["path"]) as Texture2D).get_image()
+
+		if image.is_compressed():
+			image.decompress()
+
+		image.generate_mipmaps()
+
+		player_art = {
+			"texture": ImageTexture.create_from_image(image),
+			"center": portrait["face_center"],
+			"radius": Vector2(
+				PLAYER_CROP,
+				PLAYER_CROP * image.get_width() / image.get_height())}
+
+
 func draw_player_token() -> void:
 
-	# PLAYER TOKEN
+	if not player_art.is_empty():
+		draw_round_token(player_pixel_position, player_art, PLAYER_RING_COLOR)
+		return
+
+	# TOKEN LAMA (TANPA POTRET)
 
 	# Shadow
 	draw_circle(
