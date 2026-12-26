@@ -472,7 +472,14 @@ func update_turn_chips(order: Array) -> void:
 			var color: Color = Color(0.28, 0.28, 0.34)
 			for unit in shown:
 				if str(unit["id"]) == id:
-					color = Color(0.16, 0.36, 0.60) if unit["side"] == "player" else Color(0.55, 0.18, 0.16)
+					# player biru, ally hijau, enemy merah
+					match unit["side"]:
+						"player":
+							color = Color(0.16, 0.36, 0.60)
+						"ally":
+							color = Color(0.18, 0.42, 0.24)
+						_:
+							color = Color(0.55, 0.18, 0.16)
 			var chip: Button = make_button("", "" if id == "+" else "focus:" + id, color, 88)
 			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			turn_chips.add_child(chip)
