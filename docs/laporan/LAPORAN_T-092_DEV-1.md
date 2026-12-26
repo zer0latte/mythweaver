@@ -1,6 +1,6 @@
 # LAPORAN T-092: NPC pembantu di combat
 
-**ID:** T-092 | **Akun:** DEV-1 | **Tanggal:** 26 Des 2026 | **Commit basis:** faba735
+**ID:** T-092 | **Akun:** DEV-1 | **Tanggal:** 26 Des 2026 | **Commit basis:** 8991b0f (rebase)
 **File diubah:** `scripts/main/main.gd`, laporan ini
 **Hasil tes user:** belum
 **Commit:** "[DEV-1][T-092] NPC pembantu di combat" (branch `dev1/t-092-t-095`, belum masuk main)
