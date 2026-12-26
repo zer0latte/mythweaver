@@ -16,4 +16,4 @@
 - Potongan 28 potret dicek lewat lembar kontak: wajah tidak terpotong.
 
 ## Catatan
-- 29 file `.png.import` potret belum ada di repo (muncul saat import). Tidak di-commit di tiket ini.
+- 29 file `.png.import` potret di-commit terpisah di branch yang sama (diminta stop hook).
