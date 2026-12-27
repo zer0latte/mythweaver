@@ -279,6 +279,11 @@ var dice: Dice = Dice.new()
 var player_initiative: int = 0
 var player_dex_mod: int = 0
 
+# DADU d20 (T-116): HANYA UNTUK LEMPARAN PEMAIN. true SELAMA DADU TAMPIL
+var dice_rolling: bool = false
+# KHUSUS UJI: TES HEADLESS MELEWATI DADU; true = TETAP TAMPILKAN
+static var dice_in_headless: bool = false
+
 # KHUSUS TES: PEMAIN SELALU DULUAN
 
 static var test_player_first: bool = false
@@ -559,7 +564,7 @@ func _notification(what: int) -> void:
 	# TOMBOL / GESTUR BACK = MUNDUR SATU LEVEL, HANYA SAAT GILIRAN PEMAIN
 	# (go_back() SUDAH MENGABAIKAN STATE IDLE DAN MOVING)
 
-	if current_turn_phase == PHASE_PLAYER and not story_active:
+	if current_turn_phase == PHASE_PLAYER and not story_active and not dice_rolling:
 		go_back()
 
 
@@ -1406,7 +1411,7 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 			target = reachable[0]
 
 		await get_tree().create_timer(0.4).timeout
-		attacks.append(enemy_attack(enemy, is_ranged, target))
+		attacks.append(await enemy_attack(enemy, is_ranged, target))
 
 	if not attacks.is_empty():
 		summary = " | ".join(reaction_log + attacks)
@@ -1440,14 +1445,14 @@ func enemy_attack(enemy: Dictionary, is_ranged: bool, target: Dictionary = {}) -
 
 		GameManager.take_damage(damage)
 
-		var after: String = on_player_damaged(damage, enemy)
-
 		show_hit_effect(player_pixel_position)
 
 		show_floating_text(
 			player_pixel_position,
 			"-%d" % damage,
 			Color(1.0, 0.35, 0.3))
+
+		var after: String = await on_player_damaged(damage, enemy)
 
 		summary += ", -%d HP" % damage
 
@@ -1892,6 +1897,7 @@ func attack_enemy() -> void:
 
 	player_attack_used = true
 	var result: Dictionary = weapon_attack_roll(enemy)
+	await show_player_die(result["chosen"])
 
 	print("================================")
 	print("PLAYER ATTACK: ", Dice.describe(result))
@@ -2123,7 +2129,7 @@ func move_enemy(
 
 		# KELUAR DARI JANGKAUAN PEMAIN: SERANGAN SEBELUM MELANGKAH
 		if player_can_opportunity_attack(enemy, next_tile):
-			turn_log.append(player_opportunity_attack(enemy))
+			turn_log.append(await player_opportunity_attack(enemy))
 			await get_tree().create_timer(0.4).timeout
 			if int(enemy["hp"]) <= 0:
 				break
@@ -2187,9 +2193,9 @@ func enemy_opportunity_attack(enemy: Dictionary) -> String:
 	if result["success"]:
 		var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
 		GameManager.take_damage(damage)
-		var after: String = on_player_damaged(damage, enemy)
 		show_hit_effect(player_pixel_position)
 		show_floating_text(player_pixel_position, "-%d" % damage, Color(1.0, 0.35, 0.3))
+		var after: String = await on_player_damaged(damage, enemy)
 		summary += ", -%d HP%s" % [damage, after]
 	else:
 		show_floating_text(player_pixel_position, tr("MISS"), Color(0.85, 0.85, 0.9))
@@ -2204,6 +2210,7 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 	player_reaction_used = true
 
 	var result: Dictionary = weapon_attack_roll(enemy)
+	await show_player_die(result["chosen"])
 
 	sfx.play_attack("", result["success"])
 
@@ -2689,7 +2696,7 @@ func cast_spell(id: String) -> void:
 		text += " | " + damage_by_spell(targets[0], total)
 
 	elif spell.has("attack"):
-		text += " | " + spell_attack(spell, targets[0], numbers)
+		text += " | " + await spell_attack(spell, targets[0], numbers)
 
 	else:
 		sfx.play_attack(GameManager.selected_class, true)
@@ -2711,6 +2718,7 @@ func spell_attack(spell: Dictionary, enemy: Dictionary, numbers: Dictionary) -> 
 	var bless: int = bless_die()
 	var result: Dictionary = dice.attack_test(
 		int(numbers["spell_attack_bonus"]) + bless, int(enemy["ac"]), mode)
+	await show_player_die(result["chosen"])
 
 	sfx.play_attack(GameManager.selected_class, result["success"])
 
@@ -2828,6 +2836,19 @@ func weapon_damage(enemy: Dictionary, critical: bool) -> int:
 	return damage
 
 
+# TAMPILKAN DADU DENGAN ANGKA YANG SUDAH DIDAPAT, TUNGGU SAMPAI SELESAI / DI-SKIP.
+# DAMAGE, LOG, DAN GILIRAN DIPROSES SESUDAH "await" INI
+func show_player_die(value: int) -> void:
+
+	if hud == null or (DisplayServer.get_name() == "headless" and not dice_in_headless):
+		return
+
+	dice_rolling = true
+	hud.play_d20(value)
+	await hud.dice_finished
+	dice_rolling = false
+
+
 # ADVANTAGE DAN DISADVANTAGE SALING MENIADAKAN (SRD)
 static func attack_mode(advantage: bool, disadvantage: bool) -> String:
 
@@ -2890,7 +2911,9 @@ func on_player_damaged(damage: int, source: Dictionary) -> String:
 			var bonus: int = StatBuilder.modifier(data["abilities"]["con"])
 			if "con" in StatBuilder.class_record(GameManager.selected_class)["saving_throws"]:
 				bonus += StatBuilder.proficiency_bonus(data["level"])
-			if int(dice.roll(1, 20, bonus + bless_die())["total"]) < dc:
+			var save: Dictionary = dice.roll(1, 20, bonus + bless_die())
+			await show_player_die(save["rolls"][0])
+			if int(save["total"]) < dc:
 				text += " (concentration lost)"
 				end_concentration()
 
@@ -3512,7 +3535,7 @@ func execute_movement(path: Array[Vector2i]) -> void:
 		for enemy in enemies:
 			if not enemy_can_opportunity_attack(enemy, next_tile):
 				continue
-			reaction_log.append(enemy_opportunity_attack(enemy))
+			reaction_log.append(await enemy_opportunity_attack(enemy))
 			combat_message = " | ".join(reaction_log)
 			queue_redraw()
 			await get_tree().create_timer(0.4).timeout
