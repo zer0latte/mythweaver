@@ -1069,6 +1069,12 @@ func weapon_range() -> int:
 	return feet_to_tiles(int(GameManager.player_data["weapon"]["range_ft"]))
 
 
+# SENJATA JARAK JAUH BOLEH SAMPAI long_range_ft, DENGAN DISADVANTAGE (SRD)
+func weapon_max_range() -> int:
+
+	return maxi(weapon_range(), feet_to_tiles(int(GameManager.player_data["weapon"]["long_range_ft"])))
+
+
 func spell_range(id: String) -> int:
 
 	return feet_to_tiles(int(SpellData.SPELL_DATABASE[id]["range_ft"]))
@@ -1090,13 +1096,15 @@ func is_enemy_adjacent_to_player() -> bool:
 	return false
 
 
-# SENJATA HEAVY UNTUK SMALL, ATAU SENJATA JARAK JAUH SAAT MUSUH MENEMPEL (TIDAK MENUMPUK)
+# SENJATA HEAVY UNTUK SMALL, SENJATA JARAK JAUH SAAT MUSUH MENEMPEL, ATAU TARGET
+# DI LUAR JARAK NORMAL (TIDAK MENUMPUK)
 
-func has_player_disadvantage() -> bool:
+func has_player_disadvantage(enemy: Dictionary = {}) -> bool:
 
 	return (
 		GameManager.player_data["attack_disadvantage"]
-		or (is_player_ranged() and is_enemy_adjacent_to_player()))
+		or (is_player_ranged() and is_enemy_adjacent_to_player())
+		or (not enemy.is_empty() and get_distance_to_player(enemy) > weapon_range()))
 
 
 func unit_can_hit(unit: Dictionary, tile: Vector2i) -> bool:
@@ -1223,7 +1231,7 @@ func select_living_enemy() -> void:
 	if int(get_selected_enemy()["hp"]) > 0:
 		return
 
-	var player_range: int = weapon_range()
+	var player_range: int = weapon_max_range()
 
 	for i in range(enemies.size()):
 
@@ -1712,7 +1720,7 @@ func request_attack() -> void:
 	if int(enemy["hp"]) <= 0:
 		return
 
-	if get_distance_to_player(enemy) > weapon_range():
+	if get_distance_to_player(enemy) > weapon_max_range():
 		combat_message = "Target is out of range!"
 		queue_redraw()
 		return
@@ -1777,7 +1785,7 @@ func attack_enemy() -> void:
 
 	var player_data: Dictionary = GameManager.get_player_data()
 
-	var player_range: int = weapon_range()
+	var player_range: int = weapon_max_range()
 
 	if get_distance_to_player(enemy) > player_range:
 		combat_message = "Target is out of range!"
@@ -2617,7 +2625,7 @@ func is_guided(enemy: Dictionary) -> bool:
 
 func weapon_attack_roll(enemy: Dictionary) -> Dictionary:
 
-	var mode: String = attack_mode(is_guided(enemy), has_player_disadvantage())
+	var mode: String = attack_mode(is_guided(enemy), has_player_disadvantage(enemy))
 	enemy["guided_until"] = 0
 	var bless: int = bless_die()
 
@@ -3021,7 +3029,7 @@ func can_attack_enemy(enemy: Dictionary) -> bool:
 	return (
 		not player_attack_used
 		and int(enemy["hp"]) > 0
-		and get_distance_to_player(enemy) <= weapon_range()
+		and get_distance_to_player(enemy) <= weapon_max_range()
 		and has_line_of_sight(player_grid_position, enemy["grid_position"]))
 
 
