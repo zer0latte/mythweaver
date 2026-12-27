@@ -84,6 +84,22 @@ var WATER_TILES: Array = [
 # MAP BERGAMBAR PER ENCOUNTER (T-107). "rows": 12 BARIS x 18 KOLOM, "#" = RINTANGAN, "." = BEBAS
 # BARIS PERTAMA = y 0, HURUF PERTAMA = x 0. UBAH HURUFNYA UNTUK MENGGESER RINTANGAN
 const MAPS: Dictionary = {
+	"E1": {
+		"name": "Ashford Road",
+		"texture": preload("res://assets/art/maps/map_ashford_road_01.png"),
+		"rows": [
+			"##################",
+			"##################",
+			"##################",
+			"########..########",
+			"#######....#######",
+			"#######......#####",
+			"#######......#####",
+			"######......######",
+			"#####........#####",
+			"#####........#####",
+			"#######....#######",
+			"########...#######"]},
 	"E2": {
 		"name": "Fortress Ruins",
 		"texture": preload("res://assets/art/maps/map_fortress_ruins_01.png"),
@@ -99,6 +115,22 @@ const MAPS: Dictionary = {
 			"###..#........####",
 			"###.##.....#######",
 			"########..########",
+			"########..########"]},
+	"E3": {
+		"name": "Ashford Tower",
+		"texture": preload("res://assets/art/maps/map_ashford_tower_01.png"),
+		"rows": [
+			"##################",
+			"#######....#######",
+			"#######....#######",
+			"####...#..#...####",
+			"####...........###",
+			"###..........#####",
+			"###..........#####",
+			"###............###",
+			"####...........###",
+			"#####........#####",
+			"#####..#..##.#####",
 			"########..########"]}
 }
 const MAP_GRID_COLOR: Color = Color(1.0, 1.0, 1.0, 0.16)
@@ -176,11 +208,11 @@ const ATTACKS_PER_TURN: Dictionary = {"goblin_boss": 2}
 # ALUR ADVENTURE (T-072). DAFTAR MUSUH DARI AdventureData, POSISI DIATUR DI SINI
 const ADVENTURE_ID: String = "ashford_lantern"
 const ENCOUNTER_SETUP: Dictionary = {
-	"E1": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4)]},
+	"E1": {"player": Vector2i(8, 11), "enemies": [Vector2i(9, 4)]},
 	"E2": {"player": Vector2i(3, 6), "enemies": [Vector2i(11, 4), Vector2i(15, 4), Vector2i(12, 8)],
 		"allies": [Vector2i(3, 7)]},
-	"E3": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 5), Vector2i(14, 3)],
-		"allies": [Vector2i(3, 6)]}
+	"E3": {"player": Vector2i(3, 6), "enemies": [Vector2i(11, 5), Vector2i(13, 3)],
+		"allies": [Vector2i(3, 7)]}
 }
 # KHUSUS UJI COBA: ISI "E1" / "E2" / "E3" LALU JALANKAN main.tscn (F6). KOSONGKAN SEBELUM COMMIT
 const DEBUG_SCENE_ID: String = ""
