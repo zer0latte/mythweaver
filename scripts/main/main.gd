@@ -383,8 +383,13 @@ func load_encounter() -> void:
 	player_grid_position = setup["player"]
 	enemies.clear()
 
-	for i in range(data["enemies"].size()):
-		enemies.append(create_enemy(data["enemies"][i], setup["enemies"][i]))
+	# PERCEPTION BERHASIL BISA MEMAKAI DAFTAR MUSUH YANG LEBIH SEDIKIT (E2)
+	var enemy_ids: Array = data["enemies"]
+	if player_goes_first:
+		enemy_ids = data.get("enemies_player_first", enemy_ids)
+
+	for i in range(enemy_ids.size()):
+		enemies.append(create_enemy(enemy_ids[i], setup["enemies"][i]))
 
 	allies.clear()
 	var ally_ids: Array = data.get("allies", [])
@@ -1071,7 +1076,7 @@ func weapon_damage_dice() -> String:
 # JARAK SRD: TILE = FEET / 5
 static func feet_to_tiles(feet: int) -> int:
 
-	return feet / 5
+	return int(feet / 5.0)
 
 
 func weapon_range() -> int:
@@ -1444,7 +1449,7 @@ func ally_take_turn(ally: Dictionary) -> String:
 
 	ally["reaction_used"] = false
 
-	var log: Array[String] = []
+	var turn_log: Array[String] = []
 	var target: Dictionary = choose_ally_target(ally)
 
 	if target.is_empty():
@@ -1453,11 +1458,11 @@ func ally_take_turn(ally: Dictionary) -> String:
 	if not unit_can_hit(ally, target["grid_position"]):
 		var path: Array[Vector2i] = find_approach_path(
 			ally["grid_position"], target["grid_position"])
-		log = await move_ally(
+		turn_log = await move_ally(
 			ally, path.slice(0, mini(path.size(), int(ally["movement"]))), target)
 
 		if int(ally["hp"]) <= 0:
-			return " | ".join(log)
+			return " | ".join(turn_log)
 
 		# SESUDAH BERGERAK MUNGKIN ADA MUSUH LAIN YANG TERJANGKAU
 		if not unit_can_hit(ally, target["grid_position"]):
@@ -1465,11 +1470,11 @@ func ally_take_turn(ally: Dictionary) -> String:
 
 	if not target.is_empty() and unit_can_hit(ally, target["grid_position"]):
 		await get_tree().create_timer(0.4).timeout
-		log.append(ally_attack(ally, target, ""))
-	elif log.is_empty():
-		log.append("%s APPROACHES" % str(ally["name"]).to_upper())
+		turn_log.append(ally_attack(ally, target, ""))
+	elif turn_log.is_empty():
+		turn_log.append("%s APPROACHES" % str(ally["name"]).to_upper())
 
-	return " | ".join(log)
+	return " | ".join(turn_log)
 
 
 # MUSUH TERDEKAT YANG BISA DISERANG ATAU DIDATANGI. {} = TIDAK ADA
@@ -1500,7 +1505,7 @@ func choose_ally_target(ally: Dictionary) -> Dictionary:
 
 func move_ally(ally: Dictionary, path: Array[Vector2i], target: Dictionary) -> Array[String]:
 
-	var log: Array[String] = []
+	var turn_log: Array[String] = []
 
 	for next_tile in path:
 
@@ -1509,10 +1514,10 @@ func move_ally(ally: Dictionary, path: Array[Vector2i], target: Dictionary) -> A
 			if not can_opportunity_attack(enemy, ally, next_tile):
 				continue
 			enemy["reaction_used"] = true
-			log.append(enemy_attack_ally(enemy, ally, false, "OPPORTUNITY "))
+			turn_log.append(enemy_attack_ally(enemy, ally, false, "OPPORTUNITY "))
 			await get_tree().create_timer(0.4).timeout
 			if int(ally["hp"]) <= 0:
-				return log
+				return turn_log
 
 		ally["grid_position"] = next_tile
 		sfx.play("step_light")
@@ -1524,7 +1529,7 @@ func move_ally(ally: Dictionary, path: Array[Vector2i], target: Dictionary) -> A
 		if unit_can_hit(ally, target["grid_position"]):
 			break
 
-	return log
+	return turn_log
 
 
 # REACTION MELEE ANTAR MUSUH DAN NPC
@@ -1793,8 +1798,6 @@ func attack_enemy() -> void:
 		queue_redraw()
 		return
 
-	var player_data: Dictionary = GameManager.get_player_data()
-
 	var player_range: int = weapon_max_range()
 
 	if get_distance_to_player(enemy) > player_range:
@@ -2034,7 +2037,7 @@ func move_enemy(
 		stop_in_range: bool,
 		target: Dictionary = {}) -> Array[String]:
 
-	var log: Array[String] = []
+	var turn_log: Array[String] = []
 
 	use_nimble_escape(enemy, path)
 
@@ -2042,7 +2045,7 @@ func move_enemy(
 
 		# KELUAR DARI JANGKAUAN PEMAIN: SERANGAN SEBELUM MELANGKAH
 		if player_can_opportunity_attack(enemy, next_tile):
-			log.append(player_opportunity_attack(enemy))
+			turn_log.append(player_opportunity_attack(enemy))
 			await get_tree().create_timer(0.4).timeout
 			if int(enemy["hp"]) <= 0:
 				break
@@ -2051,7 +2054,7 @@ func move_enemy(
 			if int(enemy["hp"]) <= 0 or not can_opportunity_attack(ally, enemy, next_tile):
 				continue
 			ally["reaction_used"] = true
-			log.append(ally_attack(ally, enemy, "OPPORTUNITY "))
+			turn_log.append(ally_attack(ally, enemy, "OPPORTUNITY "))
 			await get_tree().create_timer(0.4).timeout
 
 		if int(enemy["hp"]) <= 0:
@@ -2070,7 +2073,7 @@ func move_enemy(
 		if stop_in_range and can_enemy_hit(enemy, target):
 			break
 
-	return log
+	return turn_log
 
 
 # GOBLIN: DISENGAGE DULU (BONUS ACTION) KALAU JALURNYA AKAN KENA SERANGAN
@@ -2121,8 +2124,6 @@ func enemy_opportunity_attack(enemy: Dictionary) -> String:
 func player_opportunity_attack(enemy: Dictionary) -> String:
 
 	player_reaction_used = true
-
-	var player_data: Dictionary = GameManager.get_player_data()
 
 	var result: Dictionary = weapon_attack_roll(enemy)
 
@@ -2323,7 +2324,7 @@ func area_tiles(shape: String, aim: Vector2i) -> Array[Vector2i]:
 		var side: Vector2i = Vector2i(dir.y, dir.x)
 		for forward in range(1, 4):
 			for lateral in range(-1, 2):
-				if cone and absi(lateral) > forward / 2:
+				if cone and absi(lateral) > int(forward / 2.0):
 					continue
 				tiles.append(player_grid_position + dir * forward + side * lateral)
 	else:
@@ -2660,7 +2661,7 @@ func spell_save(spell: Dictionary, enemy: Dictionary, dc: int, rolled: int) -> S
 	var damage: int = rolled
 
 	if saved:
-		damage = rolled / 2 if spell["save_success"] == "half" else 0
+		damage = int(rolled / 2.0) if spell["save_success"] == "half" else 0
 
 	var text: String = "%s %s save %d vs DC %d %s" % [
 		enemy["name"], ability.to_upper(), total, dc, "OK" if saved else "FAIL"]
@@ -2806,7 +2807,7 @@ func on_player_damaged(damage: int, source: Dictionary) -> String:
 		if GameManager.get_player_stat("hp") <= 0:
 			end_concentration()
 		else:
-			var dc: int = maxi(10, damage / 2)
+			var dc: int = maxi(10, int(damage / 2.0))
 			var data: Dictionary = GameManager.get_player_data()
 			var bonus: int = StatBuilder.modifier(data["abilities"]["con"])
 			if "con" in StatBuilder.class_record(GameManager.selected_class)["saving_throws"]:
