@@ -23,7 +23,7 @@ const ENEMY_DATABASE: Dictionary = {
 		"dex_mod": 2
 	},
 	# SRD 5.1 Skeleton: AC 13, HP 13, Shortbow +4 to hit (80/320 ft).
-	# Adaptasi prototipe: defense = 1, attack_range = 4 (bukan 16 tile),
+	# Adaptasi prototipe: defense = 1, attack_range = 16 (80 ft; long range 320 ft tidak dipakai),
 	# movement = 3 (SRD 30 ft = 6 tile).
 	"skeleton_archer": {
 		"name": "Skeleton Archer",
@@ -32,7 +32,7 @@ const ENEMY_DATABASE: Dictionary = {
 		"attack": 4,
 		"defense": 1,
 		"ac": 13,
-		"attack_range": 4,
+		"attack_range": 16,
 		"movement": 3,
 		"attack_bonus": 4,
 		"damage": "1d6+2",
@@ -46,7 +46,7 @@ const ENEMY_DATABASE: Dictionary = {
 		"attack": 4,
 		"defense": 1,
 		"ac": 15,
-		"attack_range": 4,
+		"attack_range": 16,
 		"movement": 3,
 		"attack_bonus": 4,
 		"damage": "1d6+2",
