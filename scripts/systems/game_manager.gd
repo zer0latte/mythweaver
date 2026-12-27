@@ -10,8 +10,11 @@ signal adventure_started
 
 const ClassData = preload("res://scripts/data/class_database.gd")
 const AbilityData = preload("res://scripts/data/ability_database.gd")
+const SpellData = preload("res://scripts/data/spell_database.gd")
 const RaceData = preload("res://scripts/data/race_database.gd")
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
+const WeaponData = preload("res://scripts/data/weapon_database.gd")
+const ItemData = preload("res://scripts/data/item_database.gd")
 
 # Senjata SRD berproperti heavy: makhluk Small menyerang dengan disadvantage.
 const HEAVY_WEAPONS: Array[String] = ["greataxe", "longbow"]
@@ -59,6 +62,10 @@ var adventure_scene_id: String = ""
 var player_first: bool = false
 # Bertahan saat data dibangun ulang (mis. restart combat).
 var character_level: int = 1
+
+# [{"id": String, "qty": int}]. Terpisah dari player_data agar tidak hilang saat
+# data dibangun ulang (mis. RETRY combat).
+var inventory: Array = []
 
 const GENDERS: Array[String] = ["Male", "Female"]
 const EXPERTISE_COUNT: Dictionary = {"Rogue": 2}
@@ -158,8 +165,91 @@ func update_character_data() -> void:
 		"defense": 0
 	}
 
+	_apply_weapon(stats)
+
 	if character_level > 1:
 		level_up_to(character_level)
+
+
+# Senjata terbaik per class + race (T-101). Class yang serangan utamanya cantrip
+# tetap memakai cantrip; senjatanya disimpan di player_data["weapon"].
+func _apply_weapon(stats: Dictionary) -> void:
+	var weapon: Dictionary = WeaponData.weapon_for(stats["class_id"], selected_race)
+	var mods: Dictionary = stats["modifiers"]
+	var ability: String = "dex" if weapon["ranged"] else "str"
+	if (weapon["finesse"] or stats["class_id"] == "Monk") and mods["dex"] > mods["str"]:
+		ability = "dex"
+	weapon["attack_bonus"] = int(mods[ability]) + int(stats["proficiency_bonus"])
+	weapon["damage"] = "%s%+d" % [weapon["damage"], mods[ability]]
+	player_data["weapon"] = weapon
+
+	var starting: Dictionary = ClassData.ITEM_DATABASE[stats["weapon_id"]]
+	if starting["type"] == "cantrip":
+		# Semua cantrip serang saat ini berjarak 120 ft atau kurang; angka
+		# per spell ada di spell_database.gd.
+		player_data["attack_range_ft"] = int(SpellData.SPELL_DATABASE[stats["weapon_id"]]["range_ft"])
+		return
+
+	player_data["attack_bonus"] = weapon["attack_bonus"]
+	player_data["attack"] = weapon["attack_bonus"]
+	player_data["damage"] = weapon["damage"]
+	player_data["attack_range_ft"] = weapon["range_ft"]
+	# Jarak tile lama (1 atau 4) dipertahankan sampai main.gd memakai feet (T-104).
+	player_data["attack_range"] = 4 if weapon["ranged"] else 1
+	# Senjata yang dipilih untuk Small tidak ada yang heavy.
+	player_data["attack_disadvantage"] = selected_race in ["Halfling", "Gnome"] and weapon["id"] in HEAVY_WEAPONS
+
+	var shield_id: String = StatBuilder.class_record(selected_class)["starting_equipment"]["shield_id"]
+	if weapon["two_handed"] and shield_id != "":
+		player_data["ac"] -= int(ClassData.ITEM_DATABASE[shield_id]["ac_bonus"])
+
+
+# ---------- INVENTORY (T-101) ----------
+
+func get_item_qty(item_id: String) -> int:
+	for entry in inventory:
+		if entry["id"] == item_id:
+			return entry["qty"]
+	return 0
+
+
+func add_item(item_id: String, qty: int = 1) -> bool:
+	if not ItemData.ITEM_DATABASE.has(item_id) or qty < 1:
+		return false
+	for entry in inventory:
+		if entry["id"] == item_id:
+			entry["qty"] += qty
+			character_changed.emit()
+			return true
+	inventory.append({"id": item_id, "qty": qty})
+	character_changed.emit()
+	return true
+
+
+func remove_item(item_id: String, qty: int = 1) -> bool:
+	if qty < 1 or get_item_qty(item_id) < qty:
+		return false
+	for i in inventory.size():
+		if inventory[i]["id"] == item_id:
+			inventory[i]["qty"] -= qty
+			if inventory[i]["qty"] == 0:
+				inventory.remove_at(i)
+			break
+	character_changed.emit()
+	return true
+
+
+# Memulihkan HP; mengembalikan jumlah yang dilempar, 0 bila tidak punya potion.
+# Biaya action diatur pemanggil.
+func use_potion(dice: RefCounted = null) -> int:
+	if not remove_item("potion_of_healing"):
+		return 0
+	var potion: Dictionary = ItemData.ITEM_DATABASE["potion_of_healing"]
+	var roller: RefCounted = dice if dice != null else SkillDice.new()
+	var amount: int = roller.roll(potion["heal_dice_count"], potion["heal_die"])["total"] + potion["heal_bonus"]
+	heal_player(amount)
+	character_changed.emit()
+	return amount
 
 
 # ---------- DATA KARAKTER (T-041) ----------
@@ -389,6 +479,7 @@ func long_rest() -> void:
 func get_player_data() -> Dictionary:
 	var data: Dictionary = player_data.duplicate(true)
 	data["dex_mod"] = StatBuilder.modifier(data["abilities"]["dex"])
+	data["inventory"] = inventory.duplicate(true)
 	return data
 
 
@@ -414,6 +505,7 @@ func start_new_adventure() -> void:
 	adventure_scene_id = ""
 	player_first = false
 	character_level = 1
+	inventory.clear()
 	update_character_data()
 	adventure_active = true
 	current_turn = 1
@@ -438,6 +530,7 @@ func reset_game() -> void:
 	player_first = false
 	character_level = 1
 	character = {}
+	inventory.clear()
 	selected_class = "Warrior"
 	selected_race = "Human"
 	adventure_active = false
