@@ -117,6 +117,7 @@ func open_adventures() -> void:
 func add_card(list: Control, data: Dictionary, group: ButtonGroup) -> void:
 	var card := make_button(list, "", Callable(), Vector2(0, 140))
 	card.name = data["id"]
+	card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.toggle_mode = true
 	card.button_group = group
 	card.disabled = not data["available"]
