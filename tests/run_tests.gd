@@ -190,8 +190,8 @@ func wait_until_idle() -> void:
 func test_01_data_karakter() -> void:
 	check(gm.get_player_stat("max_hp") == 12, "Fighter Human HP 12")
 	check(gm.get_player_stat("attack_bonus") == 5, "Fighter Human ATK +5")
-	check(gm.player_data["damage"] == "1d8+3", "damage 1d8+3")
-	check(gm.get_player_stat("ac") == 18, "AC 18")
+	check(gm.player_data["damage"] == "2d6+3", "greatsword 2d6+3")
+	check(gm.get_player_stat("ac") == 16, "AC 16: chain mail, tanpa shield")
 	check(gm.get_player_stat("attack_range") == 1, "Fighter Human range 1")
 	gm.select_race("Elf")
 	check(gm.get_player_stat("attack_range") == 1, "Fighter Elf range 1 (T-009)")
@@ -812,7 +812,7 @@ func test_40_critical_dan_natural_1_di_combat() -> void:
 	tap(enemy_pos())
 	m._on_hud_command("confirm")
 	var damage: int = 100 - enemy_hp()
-	check(damage >= 5 and damage <= 19, "critical 2d8+3 (dapat %d)" % damage)
+	check(damage >= 7 and damage <= 27, "critical 4d6+3 (dapat %d)" % damage)
 	check(str(hud()["message"]).contains("CRITICAL"), "pesan CRITICAL")
 	m.player_attack_used = false
 	set_enemy_stat("ac", 1)
@@ -824,15 +824,19 @@ func test_40_critical_dan_natural_1_di_combat() -> void:
 	reached_end = true
 
 
+# T-101: Halfling/Gnome tidak lagi memakai senjata heavy
 func test_41_disadvantage_small_heavy() -> void:
-	var cases: Array = [["Ranger", "Halfling", true], ["Ranger", "Gnome", true], ["Barbarian", "Halfling", true],
-		["Ranger", "Human", false], ["Fighter", "Halfling", false]]
-	for case in cases:
-		await teardown()
-		await setup(case[0], case[1])
-		check(gm.player_data["attack_disadvantage"] == case[2], "%s %s" % [case[1], case[0]])
+	var cases: Array = [["Ranger", "shortbow"], ["Barbarian", "battleaxe"], ["Fighter", "longsword"], ["Paladin", "longsword"]]
+	for race_id in ["Halfling", "Gnome"]:
+		for case in cases:
+			await teardown()
+			await setup(case[0], race_id)
+			check(gm.player_data["weapon"]["id"] == case[1], "%s %s memakai %s" % [race_id, case[0], case[1]])
+			check(not gm.player_data["attack_disadvantage"], "%s %s tanpa disadvantage" % [race_id, case[0]])
+	# Mekanik disadvantage di combat tetap diuji dengan menyalakannya langsung
 	await teardown()
-	await setup("Ranger", "Halfling")
+	await setup("Ranger")
+	gm.player_data["attack_disadvantage"] = true
 	place(Vector2i(3, 7), Vector2i(6, 7))
 	tap(enemy_pos())
 	check(str(hud()["context_info"]).ends_with("(disadvantage)"), "konfirmasi menyebut disadvantage")
@@ -843,7 +847,7 @@ func test_41_disadvantage_small_heavy() -> void:
 
 
 func test_42_teks_kartu_hud() -> void:
-	check(hud()["player_stats"] == "ATK +5  DMG 1d8+3  AC 18  RNG 1", "kartu pemain")
+	check(hud()["player_stats"] == "ATK +5  DMG 2d6+3  AC 16  RNG 1", "kartu pemain")
 	check(hud()["enemy_stats"] == "ATK +4  DMG 1d6+2  AC 15", "kartu Goblin")
 	reached_end = true
 
@@ -862,16 +866,45 @@ func test_43_damage_musuh_dari_database() -> void:
 	reached_end = true
 
 
+# Senjata dan AC diketik dari docs/TIKET_PT1.md, bukan dari weapon_database
 func test_44_game_manager_sama_dengan_stat_builder() -> void:
+	var weapons: Dictionary = {"Barbarian": ["greataxe", "1d12"], "Bard": ["rapier", "1d8"], "Cleric": ["greatclub", "1d8"],
+		"Druid": ["quarterstaff", "1d8"], "Fighter": ["greatsword", "2d6"], "Monk": ["quarterstaff", "1d8"],
+		"Paladin": ["greatsword", "2d6"], "Ranger": ["longbow", "1d8"], "Rogue": ["rapier", "1d8"],
+		"Sorcerer": ["light_crossbow", "1d8"], "Warlock": ["light_crossbow", "1d8"], "Wizard": ["light_crossbow", "1d8"]}
+	var small: Dictionary = {"Barbarian": ["battleaxe", "1d10"], "Fighter": ["longsword", "1d10"],
+		"Paladin": ["longsword", "1d10"], "Ranger": ["shortbow", "1d6"]}
 	for class_id in gm.CLASS_METADATA:
 		for race_id in gm.RACE_METADATA:
 			gm.select_class(class_id)
 			gm.select_race(race_id)
+			var tag: String = "%s %s" % [race_id, class_id]
 			var want: Dictionary = Builder.build(class_id, race_id, 1)
-			var same: bool = true
-			for key in ["max_hp", "ac", "attack_bonus", "attack_range", "movement"]:
-				same = same and gm.get_player_stat(key) == want[key]
-			check(same and gm.get_player_stat("hp") == want["max_hp"], "%s %s" % [race_id, class_id])
+			var weapon: Array = weapons[class_id]
+			if race_id in ["Halfling", "Gnome"]:
+				weapon = small.get(class_id, weapon)
+			if race_id == "Dwarf" and class_id == "Cleric":
+				weapon = ["warhammer", "1d10"]
+			# Keempat class berperisai kini memakai senjata dua tangan: shield (+2) hilang
+			var ac: int = want["ac"] - (2 if class_id in ["Cleric", "Druid", "Fighter", "Paladin"] else 0)
+			check(gm.player_data["weapon"]["id"] == weapon[0], tag + " senjata")
+			check(gm.get_player_stat("ac") == ac, tag + " AC")
+			for key in ["max_hp", "attack_range", "movement"]:
+				check(gm.get_player_stat(key) == want[key], "%s %s" % [tag, key])
+			check(gm.get_player_stat("hp") == want["max_hp"], tag + " HP penuh")
+			# Sorcerer, Warlock, Wizard masih menyerang dengan cantrip (dipisah di T-104)
+			if class_id in ["Sorcerer", "Warlock", "Wizard"]:
+				check(gm.get_player_stat("attack_bonus") == want["attack_bonus"], tag + " cantrip ATK")
+				continue
+			var str_mod: int = want["modifiers"]["str"]
+			var dex_mod: int = want["modifiers"]["dex"]
+			var mod: int = str_mod
+			if class_id == "Ranger":
+				mod = dex_mod
+			elif class_id in ["Bard", "Rogue", "Monk"]:
+				mod = maxi(str_mod, dex_mod)
+			check(gm.get_player_stat("attack_bonus") == mod + 2, tag + " ATK")
+			check(gm.player_data["damage"] == "%s%+d" % [weapon[1], mod], tag + " damage")
 	reached_end = true
 
 
