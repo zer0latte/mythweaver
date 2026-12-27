@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v72 (RINGKAS)
-Updated: 27 Des 2026, 19:23 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v73 (RINGKAS)
+Updated: 28 Des 2026, 03:15 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -15,24 +15,17 @@ DEV-3 scripts/data, game_manager | DEV-4 tests | DEV-5 audio teknis, build | DES
 GPT-0..7 art/audio | ALT-1 art ringan.
 
 ## Status
-SELESAI: s.d. T-103, termasuk naskah PT1, token goblin/skeleton archer, revisi prolog.
-TES: run_tests gagal di test_01/40/41/42/44 (senjata/AC lama) -> T-110.
-BUG: RETRY mengembalikan HP penuh -> T-112. Tampilan pilih adventure -> T-111.
+SELESAI: s.d. T-106, T-110 s.d. T-113.
+TES: 1 tes gagal (test_57, usang) -> T-115. Stat Gagal 0.
+Potret 58/216; Ranger lengkap 18/18.
+Keputusan: archer goblin/skeleton tetap stat SRD; jarak shortbow SRD (T-114).
 
-## Antrean (detail: TIKET_PT1.md)
-| Akun | Urutan |
-|---|---|
-| DEV-1 (main.gd) | T-112 -> T-104 |
-| DEV-2 (menu, prologue, hud) | T-111 -> T-106 (sesudah T-105) |
-| DEV-3 (data) | T-105 (commit pertama: druid + data kartu) |
-| DEV-4 (tests) | T-110 sesudah commit pertama DEV-3 |
-Berikutnya: T-107 map, T-108 dadu, T-109 tes, lalu gelombang 4 dan Playtest 1.
-
-## Limit GPT
-GPT-4: 28 Des sesudah 16:50. GPT-1: sisa belum dicek.
+## Antrean (detail: TIKET_PT1.md, bagian Sprint Penutup)
+Gelombang A: T-115 (DEV-4), T-114 (DEV-3), T-107 (DEV-1), T-108 (DEV-2).
+Gelombang B: T-116, T-077, T-076, T-078. Gelombang C: T-109, T-070, Playtest 1.
 
 ## Log
-62j10m (s.d. 18:43) + 18:43-19:23 (40m - rokok 5m = 35m) = 62 jam 45 menit.
+64j06m (s.d. 27 Des 23:16) + 28 Des 01:03-03:15 (2j12m) = 66 jam 18 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.

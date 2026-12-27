@@ -74,3 +74,30 @@ Token goblin_archer dan skeleton_archer memakai token_goblin_archer_01 dan token
 
 ## T-110 | DEV-4 | perbarui tes
 File: tests/. Sesudah commit pertama DEV-3. test_01/40/41/42/44 mengikuti senjata dan AC baru. Selesai: Gagal 0.
+
+# SPRINT PENUTUP PT1 (28 Des 2026)
+Stat block archer goblin/skeleton tetap SRD (bonus serangan dan damage tidak diubah).
+
+## Gelombang A (sekarang)
+### T-115 | DEV-4 | test_57
+File: tests/. Naskah S4 sekarang 2 baris; lanjutkan baris sebelum mengecek lemparan. Selesai: Gagal 0.
+### T-114 | DEV-3 | jarak archer SRD
+File: scripts/data/enemy_database.gd. goblin_archer dan skeleton_archer: shortbow 80 ft = attack_range 16.
+Cek main.gd (hanya dibaca) apakah long range perlu field lain; lapor bila perlu. Stat lain tetap.
+### T-107 | DEV-1 | 3 map combat
+File: main.gd, data map. E1 map_ashford_road_01, E2 map_fortress_ruins_01, E3 map_ashford_tower_01 (grid 18x12).
+Mulai dari E2, serahkan, baru E1 dan E3. Selesai: [ ] gambar tampil pas grid [ ] rintangan cocok [ ] spawn tidak di rintangan.
+### T-108 | DEV-2 | dadu d20 3D
+File: scene/script dadu baru, combat_hud.gd. Antarmuka: play_d20(final_value) lalu signal dice_finished.
+Bisa di-skip dengan tap; ringan untuk renderer Compatibility. Hanya untuk lemparan pemain.
+
+## Gelombang B
+| ID | Akun | Isi |
+|---|---|---|
+| T-116 | DEV-1 | panggil play_d20 dari combat (sesudah T-107 + T-108) |
+| T-077 | DEV-3, lalu DEV-2 | auto-save di tiap pergantian adegan + tombol Continue (satu slot) |
+| T-076 | DEV-2 | HUD: panel Movement tidak menutupi unit |
+| T-078 | DEV-5 | SFX serangan, dadu, tombol, menang, kalah |
+
+## Gelombang C
+T-109 (DEV-4 tes alur penuh + keseimbangan), T-070 build Android + Windows (DEV-5), Playtest 1 di HP.
