@@ -210,7 +210,7 @@ func test_02_awal_combat() -> void:
 	check(not m.player_attack_used, "serangan masih ada")
 	check(m.enemies.size() == 2, "combat mulai dengan 2 musuh")
 	check(m.enemies[1]["name"] == "Skeleton Archer" and enemy_pos(1) == Vector2i(15, 4), "Archer di (15,4)")
-	check(enemy_hp(1) == 13 and int(m.enemies[1]["attack_range"]) == 4, "Archer HP 13, range 4")
+	check(enemy_hp(1) == 13 and int(m.enemies[1]["attack_range"]) == 16, "Archer HP 13, range 16")
 	check(enemy_hp() == 7, "Goblin HP 7")
 	reached_end = true
 
