@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v73 (RINGKAS)
-Updated: 28 Des 2026, 03:15 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v74 (RINGKAS)
+Updated: 28 Des 2026, 03:29 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -15,17 +15,16 @@ DEV-3 scripts/data, game_manager | DEV-4 tests | DEV-5 audio teknis, build | DES
 GPT-0..7 art/audio | ALT-1 art ringan.
 
 ## Status
-SELESAI: s.d. T-106, T-110 s.d. T-113.
-TES: 1 tes gagal (test_57, usang) -> T-115. Stat Gagal 0.
-Potret 58/216; Ranger lengkap 18/18.
-Keputusan: archer goblin/skeleton tetap stat SRD; jarak shortbow SRD (T-114).
+SELESAI: s.d. T-106, T-108 (dadu belum tersambung), T-110 s.d. T-115; T-107 baru map E2.
+TES: 1 gagal (test_02, jarak archer baru) -> T-117. Stat Gagal 0.
+Potret 58/216; Ranger 18/18.
 
-## Antrean (detail: TIKET_PT1.md, bagian Sprint Penutup)
-Gelombang A: T-115 (DEV-4), T-114 (DEV-3), T-107 (DEV-1), T-108 (DEV-2).
-Gelombang B: T-116, T-077, T-076, T-078. Gelombang C: T-109, T-070, Playtest 1.
+## Antrean (detail: TIKET_PT1.md, Gelombang B)
+Sekarang: T-117 (DEV-4), T-107b + T-116 (DEV-1), T-077a (DEV-3).
+Sesudahnya: T-077b + T-076 (DEV-2), T-078 (DEV-5). Lalu T-109, T-070, Playtest 1.
 
 ## Log
-64j06m (s.d. 27 Des 23:16) + 28 Des 01:03-03:15 (2j12m) = 66 jam 18 menit.
+66j18m (s.d. 03:15) + 03:15-03:29 (14m) = 66 jam 32 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.

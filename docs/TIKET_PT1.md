@@ -101,3 +101,27 @@ Bisa di-skip dengan tap; ringan untuk renderer Compatibility. Hanya untuk lempar
 
 ## Gelombang C
 T-109 (DEV-4 tes alur penuh + keseimbangan), T-070 build Android + Windows (DEV-5), Playtest 1 di HP.
+
+# GELOMBANG B (28 Des 03:29)
+Selesai: T-107 bagian E2, T-108 (belum tersambung), T-114, T-115.
+
+## Sekarang
+### T-117 | DEV-4 | test_02
+File: tests/. Jarak archer sekarang 16 (T-114). Selesai: Gagal 0.
+### T-107b + T-116 | DEV-1 | File: main.gd, data map
+Commit 1: map E1 (map_ashford_road_01) dan E3 (map_ashford_tower_01) dengan rintangan.
+Commit 2: lemparan pemain memanggil hud.play_d20(angka tanpa bonus) lalu await hud.dice_finished; damage, log,
+giliran sesudah await. Cara pakai: LAPORAN_T-108. Selesai: [ ] 3 map pas [ ] input tidak dobel saat dadu tampil.
+### T-077a | DEV-3 | simpan/muat
+File: scripts/systems/game_manager.gd. save_game(), load_game() -> bool, has_save(), delete_save() ke user://
+(satu slot): karakter, HP, slot, Second Wind, inventory, adventure_scene_id, player_first, level.
+File rusak atau tidak ada tidak boleh crash.
+
+## Sesudahnya
+### T-077b + T-076 | DEV-2 | bergantung T-077a
+prologue.gd: save_game() saat masuk tiap adegan dan sebelum pindah ke combat; hapus save setelah ending.
+main_menu.gd: tombol Continue bila has_save(). Lapor bila main.gd menimpa HP hasil muat.
+combat_hud.gd (commit terpisah): panel Movement tidak menutupi unit.
+### T-078 | DEV-5 | SFX dadu + tombol
+File: sfx.gd (suara buatan seperti yang sudah ada); izin memanggilnya di dice_d20.gd.
+### Lalu: T-109 (DEV-4), T-070 build (DEV-5), Playtest 1.
