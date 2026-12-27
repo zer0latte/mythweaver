@@ -2201,12 +2201,10 @@ func get_spell_entries() -> Array[Dictionary]:
 
 	var list: Array[Dictionary] = []
 
-	for id in known_spells("action") + known_spells("bonus_action"):
+	for id in known_spells("action"):
 		var spell: Dictionary = SpellData.SPELL_DATABASE[id]
 		var label: String = str(spell["name"])
-		if spell["casting_time"] == "bonus_action":
-			label += " (bonus)"
-		elif int(spell["level"]) == 0:
+		if int(spell["level"]) == 0:
 			label += " (cantrip)"
 		list.append(feature_entry("spell:" + id, label, spell_block_reason(id)))
 
@@ -2240,9 +2238,9 @@ func get_spell_page() -> Array[Dictionary]:
 
 func has_spells() -> bool:
 
+	# SPELL BONUS ACTION ADA DI MENU BONUS ACTION (T-104)
 	return not (
 		known_spells("action").is_empty()
-		and known_spells("bonus_action").is_empty()
 		and known_spells("reaction").is_empty())
 
 
@@ -2786,6 +2784,12 @@ func get_bonus_actions() -> Array[Dictionary]:
 			"name": tr("Second Wind"),
 			"enabled": reason == "",
 			"reason": reason})
+
+	for id in known_spells("bonus_action"):
+		actions.append(feature_entry(
+			"spell:" + id,
+			str(SpellData.SPELL_DATABASE[id]["name"]) + slot_suffix(),
+			spell_block_reason(id)))
 
 	return actions
 
