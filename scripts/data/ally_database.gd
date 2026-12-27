@@ -16,7 +16,7 @@ const ALLY_DATABASE: Dictionary = {
 		"dex_mod": 1
 	},
 	"keep_soldier": {
-		"name": "Keep Soldier",
+		"name": "Bram",
 		"max_hp": 11,
 		"hp": 11,
 		"ac": 16,
