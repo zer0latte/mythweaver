@@ -235,6 +235,8 @@ var pending_spell: String = "" # spell yang menunggu CAST
 var concentration: String = "" # "" | "bless" | "hunters_mark"
 var bless_rounds: int = 0
 var marked_enemy: Dictionary = {}
+var support_target: Dictionary = {} # sasaran heal yang menunggu CAST; {} = diri sendiri
+var blessed_allies: Array[Dictionary] = []
 var shield_auto: bool = true
 var rebuke_auto: bool = true
 var shield_active: bool = false
@@ -1533,7 +1535,7 @@ func ally_attack(ally: Dictionary, enemy: Dictionary, label: String) -> String:
 
 	var mode: String = attack_mode(is_guided(enemy), false)
 	enemy["guided_until"] = 0
-	var result: Dictionary = dice.attack_test(int(ally["attack_bonus"]), int(enemy["ac"]), mode)
+	var result: Dictionary = dice.attack_test(int(ally["attack_bonus"]) + ally_bless_die(ally), int(enemy["ac"]), mode)
 
 	sfx.play_attack("", result["success"])
 
@@ -2288,7 +2290,7 @@ func spell_block_reason(id: String) -> String:
 		return "Cannot with a leveled spell"
 	if not is_bonus and level > 0 and cast_bonus_spell:
 		return "Only a cantrip this turn"
-	if spell.has("heal_dice") and GameManager.get_player_stat("hp") >= GameManager.get_player_stat("max_hp"):
+	if spell.has("heal_dice") and heal_candidates(id).is_empty():
 		return "HP is full"
 	if id == "bless" and concentration == "bless":
 		return "Already active"
@@ -2324,6 +2326,75 @@ func area_tiles(shape: String, aim: Vector2i) -> Array[Vector2i]:
 				tiles.append(player_grid_position + Vector2i(a * dir.x, b * dir.y))
 
 	return tiles
+
+
+# SUPPORT KE NPC (T-104). NPC TUMBANG TIDAK BISA DIPILIH
+func ally_in_spell_range(ally: Dictionary, id: String) -> bool:
+
+	return (
+		int(ally["hp"]) > 0
+		and tile_distance(player_grid_position, ally["grid_position"]) <= spell_range(id)
+		and has_line_of_sight(player_grid_position, ally["grid_position"]))
+
+
+# SASARAN HEAL YANG TERLUKA; {} = PEMAIN
+func heal_candidates(id: String) -> Array[Dictionary]:
+
+	var result: Array[Dictionary] = []
+
+	if GameManager.get_player_stat("hp") < GameManager.get_player_stat("max_hp"):
+		result.append({})
+
+	for ally in allies:
+		if ally_in_spell_range(ally, id) and int(ally["hp"]) < int(ally["max_hp"]):
+			result.append(ally)
+
+	return result
+
+
+# DEFAULT: SASARAN DENGAN SISA HP PALING KECIL (PERSENTASE)
+func default_heal_target(id: String) -> Dictionary:
+
+	var best: Dictionary = {}
+	var lowest: float = 2.0
+
+	for target in heal_candidates(id):
+		var ratio: float = (
+			float(GameManager.get_player_stat("hp")) / GameManager.get_player_stat("max_hp")
+			if target.is_empty() else float(target["hp"]) / int(target["max_hp"]))
+		if ratio < lowest:
+			best = target
+			lowest = ratio
+
+	return best
+
+
+# BLESS: PEMAIN + NPC DALAM JANGKAUAN, TOTAL MAKSIMAL max_targets (3)
+func bless_candidates() -> Array[Dictionary]:
+
+	var result: Array[Dictionary] = []
+	var limit: int = int(SpellData.SPELL_DATABASE["bless"]["max_targets"]) - 1
+
+	for ally in allies:
+		if result.size() < limit and ally_in_spell_range(ally, "bless"):
+			result.append(ally)
+
+	return result
+
+
+func ally_bless_die(ally: Dictionary) -> int:
+
+	if concentration == "bless" and blessed_allies.any(
+			func(other: Dictionary) -> bool: return is_same(other, ally)):
+		return int(dice.roll(1, 4)["total"])
+	return 0
+
+
+func heal_ally(ally: Dictionary, amount: int) -> int:
+
+	var before: int = int(ally["hp"])
+	ally["hp"] = mini(int(ally["max_hp"]), before + amount)
+	return int(ally["hp"]) - before
 
 
 # MUSUH YANG TERKENA BILA SPELL DIARAHKAN KE enemy. KOSONG = TARGET TIDAK SAH
@@ -2386,12 +2457,25 @@ func request_spell(id: String) -> void:
 		selected_enemy_index = find_spell_target(id)
 		enemy_status_visible = true
 
+	support_target = default_heal_target(id) if SpellData.SPELL_DATABASE[id].has("heal_dice") else {}
+
 	combat_message = "Cast %s? Confirm or Cancel." % SpellData.SPELL_DATABASE[id]["name"]
 	change_state(CmdState.CONFIRM_ATTACK)
 	pending_spell = id
 
 
 func retarget_spell(tile: Vector2i) -> void:
+
+	# HEAL: TAP NPC ATAU TOKEN SENDIRI UNTUK GANTI SASARAN
+	if SpellData.SPELL_DATABASE[pending_spell].has("heal_dice"):
+		var wanted: int = find_ally_at(tile)
+		for target in heal_candidates(pending_spell):
+			if ((target.is_empty() and tile == player_grid_position)
+					or (wanted != -1 and is_same(target, allies[wanted]))):
+				support_target = target
+				queue_redraw()
+				return
+		return
 
 	var index: int = find_enemy_at(tile)
 
@@ -2410,8 +2494,16 @@ func spell_confirm_text() -> String:
 
 	var spell: Dictionary = SpellData.SPELL_DATABASE[pending_spell]
 
+	if spell.has("roll_bonus_dice"):
+		var names: Array[String] = ["YOU"]
+		for ally in bless_candidates():
+			names.append(str(ally["name"]))
+		return "%s: %s?" % [spell["name"], ", ".join(names)]
+
 	if is_self_spell(pending_spell):
-		return "%s (yourself)?" % spell["name"]
+		if support_target.is_empty():
+			return "%s (yourself)?" % spell["name"]
+		return "%s -> %s?" % [spell["name"], support_target["name"]]
 
 	if spell.has("area"):
 		return "%s: hits %d" % [
@@ -2476,15 +2568,23 @@ func cast_spell(id: String) -> void:
 
 	if spell.has("heal_dice"):
 		var amount: int = maxi(0, int(dice.damage(spell["heal_dice"])["total"]) + int(numbers["mod"]))
-		var before: int = GameManager.get_player_stat("hp")
-		GameManager.heal_player(amount)
-		var healed: int = GameManager.get_player_stat("hp") - before
-		show_floating_text(player_pixel_position, "+%d" % healed, Color(0.4, 1.0, 0.5))
+		var healed: int = 0
+		var where: Vector2 = player_pixel_position
+		if support_target.is_empty():
+			var before: int = GameManager.get_player_stat("hp")
+			GameManager.heal_player(amount)
+			healed = GameManager.get_player_stat("hp") - before
+		else:
+			healed = heal_ally(support_target, amount)
+			where = grid_to_pixel(support_target["grid_position"])
+			text += " -> %s" % support_target["name"]
+		show_floating_text(where, "+%d" % healed, Color(0.4, 1.0, 0.5))
 		sfx.play("heal")
 		text += " | +%d HP" % healed
 
 	elif spell.has("roll_bonus_dice"):
 		start_concentration("bless")
+		blessed_allies = bless_candidates()
 		bless_rounds = BLESS_ROUNDS
 		sfx.play("heal")
 		text += " | +1d4 attacks and saves"
@@ -2732,6 +2832,7 @@ func start_concentration(id: String) -> void:
 func end_concentration() -> void:
 
 	concentration = ""
+	blessed_allies = []
 	bless_rounds = 0
 	marked_enemy = {}
 
@@ -3962,6 +4063,14 @@ func draw_selection_rings() -> void:
 
 
 func draw_attack_target_ring() -> void:
+
+	# LINGKARAN HIJAU DI SASARAN HEAL
+	if (cmd_state == CmdState.CONFIRM_ATTACK and pending_spell != ""
+			and SpellData.SPELL_DATABASE[pending_spell].has("heal_dice")):
+		draw_arc(
+			player_pixel_position if support_target.is_empty()
+				else grid_to_pixel(support_target["grid_position"]),
+			29, 0, TAU, 48, ALLY_RING_COLOR, 3.0)
 
 	# LINGKARAN MERAH DI TARGET SAAT MENUNGGU KONFIRMASI SERANGAN
 
