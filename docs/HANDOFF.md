@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v71 (RINGKAS)
-Updated: 27 Des 2026, 18:43 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v72 (RINGKAS)
+Updated: 27 Des 2026, 19:23 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -15,24 +15,24 @@ DEV-3 scripts/data, game_manager | DEV-4 tests | DEV-5 audio teknis, build | DES
 GPT-0..7 art/audio | ALT-1 art ringan.
 
 ## Status
-SELESAI: s.d. T-103 (T-100 potret otomatis, T-101 data senjata + inventory, T-102 naskah, T-103 art).
-TES: run_tests GAGAL 36 pemeriksaan (test_01/40/41/42/44 masih mengharap senjata/AC lama); stat Gagal 0.
-BELUM DI REPO: docs/NASKAH_PT1.md (T-102); art T-103 sampai director commit.
-ART KURANG: token_goblin_archer_01; SFX.
+SELESAI: s.d. T-103, termasuk naskah PT1, token goblin/skeleton archer, revisi prolog.
+TES: run_tests gagal di test_01/40/41/42/44 (senjata/AC lama) -> T-110.
+BUG: RETRY mengembalikan HP penuh -> T-112. Tampilan pilih adventure -> T-111.
 
-## Antrean (TIKET_PT1.md)
-Usulan sebelum gelombang 2: T-110 DEV-4 perbarui test_01/40/41/42/44 (Gagal 0).
-Gelombang 2: T-104 (DEV-1, main.gd), T-105 (DEV-3) dan T-106 (DEV-2) menunggu NASKAH_PT1.md.
-Sesi: pause.
-
-## Keputusan terbuka
-Druid scimitar + shield (DEV-3) vs quarterstaff; warna pendant; gambar 02b dan 10 dipakai di adegan mana.
+## Antrean (detail: TIKET_PT1.md)
+| Akun | Urutan |
+|---|---|
+| DEV-1 (main.gd) | T-112 -> T-104 |
+| DEV-2 (menu, prologue, hud) | T-111 -> T-106 (sesudah T-105) |
+| DEV-3 (data) | T-105 (commit pertama: druid + data kartu) |
+| DEV-4 (tests) | T-110 sesudah commit pertama DEV-3 |
+Berikutnya: T-107 map, T-108 dadu, T-109 tes, lalu gelombang 4 dan Playtest 1.
 
 ## Limit GPT
-GPT-4: 28 Des sesudah 16:50. GPT-1: belum limit (sisa diperkirakan sedikit).
+GPT-4: 28 Des sesudah 16:50. GPT-1: sisa belum dicek.
 
 ## Log
-59j52m (s.d. 08:08) + 16:25-18:43 (2j18m) = 62 jam 10 menit.
+62j10m (s.d. 18:43) + 18:43-19:23 (40m - rokok 5m = 35m) = 62 jam 45 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.

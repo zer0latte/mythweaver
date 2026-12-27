@@ -44,3 +44,33 @@ T-076 HUD v2, T-077 save/load, T-078 SFX, T-070 build Android + Windows, lalu PL
 | SP-3 | Level 3 | karakter bisa level 5 |
 | SP-4 | Level 4 | karakter bisa level 7 (keputusan level Adv 2 belum ada) |
 Spell utilitas (eksplorasi/interaksi) dicatat di database, efeknya menyusul bersama fase eksplorasi.
+
+# PEMBARUAN 27 Des 19:23
+Keputusan: Druid kembali quarterstaff dua tangan (tanpa shield). Pendant merah diterima. 02b dipakai saat bicara
+dengan Bram (S2A, mulai GATE_02); 10 dipakai di S5A (menggantikan latar campfire di naskah).
+
+## T-112 | DEV-1 | HP saat RETRY (kerjakan sebelum T-104)
+File: scripts/main/main.gd. Sekarang _on_restart_pressed memanggil update_character_data() sehingga HP penuh.
+- Saat combat adventure dimulai, simpan salinan player_data dan inventory (static var di main.gd).
+- RETRY memulihkan salinan itu (HP, slot, Second Wind sama seperti saat masuk combat).
+- Combat non-adventure tidak berubah.
+Selesai: [ ] terluka di E1, mati di E2, RETRY -> HP sama dengan saat masuk E2 [ ] slot juga sama [ ] sesudah S5 HP penuh.
+
+## T-111 | DEV-2 | kartu pilih adventure (sebelum T-106)
+File: scripts/main/main_menu.gd (add_card, open_adventures).
+Judul besar; baris tag + kesulitan + level berwarna berbeda; ringkasan rata kiri, bisa turun baris.
+Baca field "difficulty" dan "levels" dengan .get() supaya aman bila belum ada.
+Selesai: [ ] tiga info terbaca di HP [ ] kartu coming soon tetap redup.
+
+## T-105 tambahan | DEV-3 | commit pertama, terpisah
+- weapon_database: Druid quarterstaff dua tangan 1d8, tanpa shield.
+- ADVENTURES ashford_lantern: "tag":"Tutorial", "difficulty":"Easy", "levels":"Level 1-2", "summary":
+  "Goblins seized the keep and put out its lantern. Climb the hill, reclaim the flame-stone, and bring back
+  the light before the dead wake."
+Sesudah itu lanjut adegan dari docs/NASKAH_PT1.md.
+
+## T-104 tambahan | DEV-1
+Token goblin_archer dan skeleton_archer memakai token_goblin_archer_01 dan token_skeleton_archer_01.
+
+## T-110 | DEV-4 | perbarui tes
+File: tests/. Sesudah commit pertama DEV-3. test_01/40/41/42/44 mengikuti senjata dan AC baru. Selesai: Gagal 0.
