@@ -115,20 +115,13 @@ func open_adventures() -> void:
 
 
 func add_card(list: Control, data: Dictionary, group: ButtonGroup) -> void:
-	var lines: Array = [tr(data["title"])]
-	if data["tag"] != "":
-		lines[0] += "   [%s]" % tr(data["tag"])
-	if data["summary"] != "":
-		lines.append(tr(data["summary"]))
-
-	var card := make_button(list, "\n".join(lines), Callable(), Vector2(0, 140))
+	var card := make_button(list, "", Callable(), Vector2(0, 140))
 	card.name = data["id"]
-	card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.toggle_mode = true
 	card.button_group = group
 	card.disabled = not data["available"]
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	card.add_theme_color_override("font_disabled_color", Color(MUTED, 0.5))
+	fill_card(card, data)
 
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
@@ -146,6 +139,48 @@ func add_card(list: Control, data: Dictionary, group: ButtonGroup) -> void:
 	card.pressed.connect(func():
 		selected_adventure = data["id"]
 		next_button.disabled = false)
+
+
+# Isi kartu: judul besar, baris tag/kesulitan/level, ringkasan rata kiri.
+func fill_card(card: Button, data: Dictionary) -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	if not data["available"]:
+		margin.modulate.a = 0.45
+	card.add_child(margin)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 8)
+	margin.add_child(box)
+
+	wrap_text(make_label(box, tr(data.get("title", "")), 34, GOLD))
+
+	var info := HFlowContainer.new()
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_theme_constant_override("h_separation", 24)
+	for item in [["tag", GOLD], ["difficulty", Color(0.55, 0.82, 0.52)], ["levels", Color(0.53, 0.74, 0.92)]]:
+		var value := str(data.get(item[0], ""))
+		if value != "":
+			make_label(info, tr(value), 22, item[1]).name = item[0]
+	if info.get_child_count() > 0:
+		box.add_child(info)
+	else:
+		info.free()
+
+	var summary := str(data.get("summary", ""))
+	if summary != "":
+		wrap_text(make_label(box, tr(summary), 22, PARCHMENT))
+
+	# Button tidak ikut tinggi anaknya, jadi tinggi kartu diatur dari isi.
+	margin.minimum_size_changed.connect(func():
+		card.custom_minimum_size.y = maxf(140.0, margin.get_combined_minimum_size().y))
+
+
+func wrap_text(label: Label) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _on_next_pressed() -> void:
