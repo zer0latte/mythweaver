@@ -1058,9 +1058,20 @@ func weapon_damage_dice() -> String:
 	return str(GameManager.player_data["damage"])
 
 
+# JARAK SRD: TILE = FEET / 5
+static func feet_to_tiles(feet: int) -> int:
+
+	return feet / 5
+
+
 func weapon_range() -> int:
 
-	return 4 if GameManager.player_data["weapon"]["ranged"] else 1
+	return feet_to_tiles(int(GameManager.player_data["weapon"]["range_ft"]))
+
+
+func spell_range(id: String) -> int:
+
+	return feet_to_tiles(int(SpellData.SPELL_DATABASE[id]["range_ft"]))
 
 
 # SRD: SERANGAN JARAK JAUH DENGAN LAWAN DALAM 5 ft (1 TILE) = DISADVANTAGE
@@ -2332,7 +2343,7 @@ func spell_targets(id: String, enemy: Dictionary) -> Array[Dictionary]:
 		if not result.any(func(other: Dictionary) -> bool: return is_same(other, enemy)):
 			result.clear()
 
-	elif (get_distance_to_player(enemy) <= int(spell["range_tiles"])
+	elif (get_distance_to_player(enemy) <= spell_range(id)
 			and has_line_of_sight(player_grid_position, enemy["grid_position"])):
 		result.append(enemy)
 
@@ -2694,7 +2705,7 @@ func on_player_damaged(damage: int, source: Dictionary) -> String:
 			and rebuke_auto
 			and reaction_spell_ready("hellish_rebuke")
 			and int(source["hp"]) > 0
-			and get_distance_to_player(source) <= int(SpellData.SPELL_DATABASE["hellish_rebuke"]["range_tiles"])
+			and get_distance_to_player(source) <= spell_range("hellish_rebuke")
 			and has_line_of_sight(player_grid_position, source["grid_position"])):
 		spend_slot()
 		player_reaction_used = true
