@@ -1036,11 +1036,38 @@ func line_crosses_tile(a: Vector2i, d: Vector2i, tile: Vector2i) -> bool:
 	return has_left and has_right
 
 
+# SERANGAN SENJATA (T-104). WIZARD / SORCERER / WARLOCK: player_data BERISI ANGKA CANTRIP,
+# JADI SENJATANYA DIAMBIL DARI player_data["weapon"]; CANTRIP DIPAKAI LEWAT SPELLS
+func uses_cantrip() -> bool:
+
+	var record: Dictionary = StatBuilder.class_record(GameManager.selected_class)
+	return SpellData.SPELL_DATABASE.has(record.get("starting_equipment", {}).get("weapon_id", ""))
+
+
+func weapon_attack_bonus() -> int:
+
+	if uses_cantrip():
+		return int(GameManager.player_data["weapon"]["attack_bonus"])
+	return GameManager.get_player_stat("attack_bonus")
+
+
+func weapon_damage_dice() -> String:
+
+	if uses_cantrip():
+		return str(GameManager.player_data["weapon"]["damage"])
+	return str(GameManager.player_data["damage"])
+
+
+func weapon_range() -> int:
+
+	return 4 if GameManager.player_data["weapon"]["ranged"] else 1
+
+
 # SRD: SERANGAN JARAK JAUH DENGAN LAWAN DALAM 5 ft (1 TILE) = DISADVANTAGE
 
 func is_player_ranged() -> bool:
 
-	return GameManager.get_player_stat("attack_range") > 1
+	return GameManager.player_data["weapon"]["ranged"]
 
 
 func is_enemy_adjacent_to_player() -> bool:
@@ -1185,7 +1212,7 @@ func select_living_enemy() -> void:
 	if int(get_selected_enemy()["hp"]) > 0:
 		return
 
-	var player_range: int = GameManager.get_player_stat("attack_range")
+	var player_range: int = weapon_range()
 
 	for i in range(enemies.size()):
 
@@ -1674,7 +1701,7 @@ func request_attack() -> void:
 	if int(enemy["hp"]) <= 0:
 		return
 
-	if get_distance_to_player(enemy) > GameManager.get_player_stat("attack_range"):
+	if get_distance_to_player(enemy) > weapon_range():
 		combat_message = "Target is out of range!"
 		queue_redraw()
 		return
@@ -1739,7 +1766,7 @@ func attack_enemy() -> void:
 
 	var player_data: Dictionary = GameManager.get_player_data()
 
-	var player_range: int = int(player_data["attack_range"])
+	var player_range: int = weapon_range()
 
 	if get_distance_to_player(enemy) > player_range:
 		combat_message = "Target is out of range!"
@@ -1761,7 +1788,7 @@ func attack_enemy() -> void:
 
 	# SERANGAN JARAK 1 SELALU BERSUARA MELEE (BARD/CLERIC/DRUID KINI MELEE)
 	sfx.play_attack(
-		GameManager.selected_class if player_range > 1 else "",
+		"Ranger" if player_range > 1 else "",
 		result["success"])
 
 	if result["success"]:
@@ -1780,7 +1807,7 @@ func attack_enemy() -> void:
 
 		combat_message = "%s | %s = %d damage" % [
 			Dice.describe(result),
-			player_data["damage"],
+			weapon_damage_dice(),
 			damage]
 
 		print("ATTACK HIT!")
@@ -2102,20 +2129,16 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 # ==================================================
 
 # SEMUA SPELL DISETUJUI UNTUK CLASS INI (BELUM ADA PILIHAN known / prepared).
-# CANTRIP YANG SUDAH JADI SENJATA (Fire Bolt, Eldritch Blast) TIDAK DIULANG
 func known_spells(casting_time: String) -> Array[String]:
 
 	var result: Array[String] = []
-	var record: Dictionary = StatBuilder.class_record(GameManager.selected_class)
 	var has_slots: bool = GameManager.get_player_stat("spell_slots_max") > 0
-	var weapon_id: String = record.get("starting_equipment", {}).get("weapon_id", "")
 
 	for id in SpellData.SPELL_DATABASE:
 		var spell: Dictionary = SpellData.SPELL_DATABASE[id]
 
 		if (not GameManager.selected_class in spell["classes"]
-				or spell["casting_time"] != casting_time
-				or id == weapon_id):
+				or spell["casting_time"] != casting_time):
 			continue
 
 		# PALADIN / RANGER LEVEL 1 BELUM PUNYA SPELLCASTING
@@ -2588,12 +2611,12 @@ func weapon_attack_roll(enemy: Dictionary) -> Dictionary:
 	var bless: int = bless_die()
 
 	return dice.attack_test(
-		GameManager.get_player_stat("attack_bonus") + bless, int(enemy["ac"]), mode)
+		weapon_attack_bonus() + bless, int(enemy["ac"]), mode)
 
 
 func weapon_damage(enemy: Dictionary, critical: bool) -> int:
 
-	var damage: int = dice.damage(GameManager.get_player_data()["damage"], critical)["total"]
+	var damage: int = dice.damage(weapon_damage_dice(), critical)["total"]
 
 	if concentration == "hunters_mark" and is_same(marked_enemy, enemy):
 		damage += int(dice.damage("1d6", critical)["total"])
@@ -2987,7 +3010,7 @@ func can_attack_enemy(enemy: Dictionary) -> bool:
 	return (
 		not player_attack_used
 		and int(enemy["hp"]) > 0
-		and get_distance_to_player(enemy) <= GameManager.get_player_stat("attack_range")
+		and get_distance_to_player(enemy) <= weapon_range()
 		and has_line_of_sight(player_grid_position, enemy["grid_position"]))
 
 
@@ -4104,10 +4127,10 @@ func build_hud_state() -> Dictionary:
 		"player_hp": GameManager.get_player_stat("hp"),
 		"player_max_hp": GameManager.get_player_stat("max_hp"),
 		"player_stats": slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
-			GameManager.get_player_stat("attack_bonus"),
-			GameManager.player_data["damage"],
+			weapon_attack_bonus(),
+			weapon_damage_dice(),
 			GameManager.get_player_stat("ac"),
-			GameManager.get_player_stat("attack_range")],
+			weapon_range()],
 
 		"context_title": context_title,
 		"context_info": context_info,
