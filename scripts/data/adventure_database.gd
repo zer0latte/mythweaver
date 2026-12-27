@@ -8,7 +8,9 @@ extends RefCounted
 # Urutan = urutan kartu di layar Choose Adventure (S0b).
 const ADVENTURES: Array = [
 	{"id": "ashford_lantern", "title": "The Lantern of Ashford Keep", "tag": "Tutorial",
-		"summary": "Relight the lantern that guards Ashford.", "available": true},
+		"difficulty": "Easy", "levels": "Level 1-2",
+		"summary": "Goblins seized the keep and put out its lantern. Climb the hill, reclaim the flame-stone, and bring back the light before the dead wake.",
+		"available": true},
 	{"id": "coming_soon", "title": "More Adventures Coming Soon...", "tag": "",
 		"summary": "", "available": false}
 ]

@@ -24,7 +24,7 @@ const CLASS_WEAPONS: Dictionary = {
 	"Barbarian": "greataxe",
 	"Bard": "rapier",
 	"Cleric": "greatclub",
-	"Druid": "scimitar",
+	"Druid": "quarterstaff",
 	"Fighter": "greatsword",
 	"Monk": "quarterstaff",
 	"Paladin": "greatsword",
