@@ -15,6 +15,15 @@ const RaceData = preload("res://scripts/data/race_database.gd")
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 const WeaponData = preload("res://scripts/data/weapon_database.gd")
 const ItemData = preload("res://scripts/data/item_database.gd")
+const AdventureData = preload("res://scripts/data/adventure_database.gd")
+
+# ---------- SIMPAN / MUAT (T-077a) ----------
+const SAVE_VERSION: int = 1
+const SAVE_ADVENTURE: String = "ashford_lantern"
+# load() saat dipakai, bukan preload: main.gd sendiri memakai GameManager.
+const MAIN_SCRIPT_PATH: String = "res://scripts/main/main.gd"
+# var, bukan const, agar tes bisa memakai file lain.
+var save_path: String = "user://savegame.dat"
 
 # Senjata SRD berproperti heavy: makhluk Small menyerang dengan disadvantage.
 const HEAVY_WEAPONS: Array[String] = ["greataxe", "longbow"]
@@ -538,3 +547,111 @@ func reset_game() -> void:
 	current_scene_name = "main_menu"
 	update_character_data()
 	print("GAME DATA RESET")
+
+
+# ---------- SIMPAN / MUAT (T-077a) ----------
+
+# Satu slot. false = tidak ada adventure berjalan atau file gagal ditulis.
+func save_game() -> bool:
+	if not adventure_active or adventure_scene_id == "":
+		return false
+	var main_script: Variant = load(MAIN_SCRIPT_PATH)
+	var data: Dictionary = {
+		"version": SAVE_VERSION,
+		"selected_class": selected_class,
+		"selected_race": selected_race,
+		"character": character,
+		"character_level": character_level,
+		# Termasuk HP, slot, dan level.
+		"player_data": player_data,
+		"inventory": inventory,
+		"adventure_scene_id": adventure_scene_id,
+		"player_first": player_first,
+		# ID combat yang dimasuki tanpa Second Wind; "" = tersedia.
+		"wind_spent_entering": main_script.wind_spent_entering
+	}
+	# Tulis ke file sementara dulu agar save lama tidak rusak bila game tertutup.
+	var temp_path: String = save_path + ".tmp"
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("Save gagal dibuka: %d" % FileAccess.get_open_error())
+		return false
+	file.store_var(data)
+	var error: Error = file.get_error()
+	file.close()
+	if error != OK or DirAccess.rename_absolute(temp_path, save_path) != OK:
+		push_warning("Save gagal ditulis")
+		return false
+	return true
+
+
+# false = tidak ada save atau rusak; data permainan tidak berubah.
+func load_game() -> bool:
+	var data: Dictionary = _read_save()
+	if data.is_empty():
+		return false
+	selected_class = data["selected_class"]
+	selected_race = data["selected_race"]
+	character = data["character"]
+	character_level = data["character_level"]
+	player_data = data["player_data"]
+	inventory = data["inventory"]
+	adventure_scene_id = data["adventure_scene_id"]
+	player_first = data["player_first"]
+	var main_script: Variant = load(MAIN_SCRIPT_PATH)
+	main_script.wind_spent_entering = data["wind_spent_entering"]
+	adventure_active = true
+	current_turn = 1
+	current_scene_name = "dungeon"
+	character_changed.emit()
+	return true
+
+
+# true hanya bila save bisa dimuat.
+func has_save() -> bool:
+	return not _read_save().is_empty()
+
+
+func delete_save() -> void:
+	for path in [save_path, save_path + ".tmp"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+
+
+# {} = tidak ada, rusak, atau isinya tidak sah.
+func _read_save() -> Dictionary:
+	if not FileAccess.file_exists(save_path):
+		return {}
+	var file := FileAccess.open(save_path, FileAccess.READ)
+	# store_var menulis panjang data (4 byte) di depan; file terpotong ditolak di sini.
+	if file == null or file.get_length() < 8 or file.get_32() != file.get_length() - 4:
+		return {}
+	file.seek(0)
+	var value: Variant = file.get_var()
+	if not value is Dictionary:
+		return {}
+	var data: Dictionary = value
+	var types: Dictionary = {
+		"version": TYPE_INT, "selected_class": TYPE_STRING, "selected_race": TYPE_STRING,
+		"character": TYPE_DICTIONARY, "character_level": TYPE_INT,
+		"player_data": TYPE_DICTIONARY, "inventory": TYPE_ARRAY,
+		"adventure_scene_id": TYPE_STRING, "player_first": TYPE_BOOL,
+		"wind_spent_entering": TYPE_STRING
+	}
+	for key in types:
+		if typeof(data.get(key)) != types[key]:
+			return {}
+	if (data["version"] != SAVE_VERSION
+			or not CLASS_COMBAT_PROFILES.has(data["selected_class"])
+			or not RACE_METADATA.has(data["selected_race"])
+			or not AdventureData.SCENES[SAVE_ADVENTURE].has(data["adventure_scene_id"])):
+		return {}
+	# player_data yang sedang aktif dipakai sebagai contoh bentuk yang sah.
+	for key in player_data:
+		if typeof(data["player_data"].get(key)) != typeof(player_data[key]):
+			return {}
+	for entry in data["inventory"]:
+		if (not entry is Dictionary or typeof(entry.get("id")) != TYPE_STRING
+				or typeof(entry.get("qty")) != TYPE_INT):
+			return {}
+	return data
