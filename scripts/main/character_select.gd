@@ -89,9 +89,9 @@ static func parse_portrait(file: String) -> Dictionary:
 		return {}
 	var race_key := "_".join(parts.slice(1, -2))
 	var race := ""
-	for name in RACES:
-		if name.to_lower().replace("-", "_") == race_key:
-			race = name
+	for race_name in RACES:
+		if race_name.to_lower().replace("-", "_") == race_key:
+			race = race_name
 	var gender := parts[-2].capitalize()
 	if race == "" or gender not in ["Male", "Female"]:
 		return {}

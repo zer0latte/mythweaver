@@ -1,36 +1,69 @@
 extends Control
 
 # ==================================================
-# MYTHWEAVER - LAYAR NARASI + SKILL CHECK (T-073)
+# MYTHWEAVER - LAYAR NARASI + SKILL CHECK (T-073, T-106)
 # Scene dan naskah dari adventure_database.gd.
 # Scene aktif = GameManager.adventure_scene_id.
 # Selesai: id = next; combat -> main.tscn, selain itu tetap di layar ini.
+# Chat bubble: tap = tampilkan penuh, tap lagi = lanjut; AUTO, SPEED, SKIP.
 # ==================================================
 
 const AdventureData = preload("res://scripts/data/adventure_database.gd")
+const CharacterSelect = preload("res://scripts/main/character_select.gd")
 
 const ADVENTURE: String = "ashford_lantern"
 const MAIN_SCENE: String = "res://scenes/main/main.tscn"
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const CHARACTER_SCENE: String = "res://scenes/ui/character_select.tscn"
 const ART: String = "res://assets/art/environments/ashford_keep/illustration_ashford_%s.png"
-const ILLUSTRATIONS: Dictionary = {"S2": "01_prologue", "S3": "02_gate", "S4": "03_courtyard", "S5": "04_campfire",
-	"S5B": "05_lantern_lit", "S6": "06_ending"}
-const SPEAKER_PORTRAITS: Dictionary = {
-	"Maren": "res://assets/art/characters/npcs/portrait_npc_warden_maren_01.png"}
-const GOLD := Color(0.90, 0.78, 0.53)
+# Gambar pengganti "art" di data: untuk satu scene, atau mulai dari satu baris.
+const SCENE_ART: Dictionary = {"S5A": "10_met_goblin_boss"}
+const LINE_ART: Dictionary = {"GATE_02": "02b_handing_quest"}
+
+# Token speaker: "center" dan "radius" = area wajah (UV 0..1).
+const SPEAKER_TOKENS: Dictionary = {
+	"Maren": {"path": "res://assets/art/characters/npcs/portrait_npc_warden_maren_01.png",
+		"center": Vector2(0.46, 0.21), "radius": Vector2(0.25, 0.167)},
+	"Bram": {"path": "res://assets/art/characters/npcs/token_human_keep_soldier_01.png",
+		"center": Vector2(0.5, 0.35), "radius": Vector2(0.31, 0.31)},
+	"Goblin Scout": {"path": "res://assets/art/enemies/token_goblin_scout_01.png",
+		"center": Vector2(0.53, 0.42), "radius": Vector2(0.39, 0.39)},
+	"Goblin Boss": {"path": "res://assets/art/enemies/token_goblin_boss_01.png",
+		"center": Vector2(0.5, 0.39), "radius": Vector2(0.36, 0.36)}}
+const PLAYER_CROP: float = 0.28
+const TOKEN_SIZE: float = 128.0
+
+const GOLD := Color("c9a867")
+const PARCHMENT := Color("e8e0cc")
+const PANEL := Color(Color("1f2725"), 0.88)
+
+const BUBBLE_W: float = 1040.0
+const CHARS_PER_SECOND: float = 45.0
+const AUTO_DELAY: float = 1.5 # ditambah 1 detik per 30 karakter
 
 var scene_id: String = ""
 var lines: Array = []
 var line_index: int = 0
 var check_result: Dictionary = {}
+var choice_made: bool = false
+var leaving: bool = false # sedang pindah ke scene Godot lain
+
+var auto_on: bool = false
+var speed: int = 1
+var typed: float = 0.0
+var auto_wait: float = 0.0
 
 var illustration: TextureRect
-var portrait: TextureRect
+var bubble: PanelContainer
+var npc_token: Control
+var player_token: Control
 var speaker_label: Label
 var story_text: Label
 var info_label: Label
-var continue_button: Button
+var check_button: Button
+var choice_box: VBoxContainer
+var auto_button: Button
+var speed_button: Button
 var leave_overlay: Control
 
 
@@ -53,6 +86,7 @@ func open_scene(id: String) -> void:
 	scene_id = id
 	line_index = 0
 	check_result = {}
+	choice_made = false
 	var data := scene_data()
 
 	if data.is_empty():
@@ -60,6 +94,7 @@ func open_scene(id: String) -> void:
 		return_to_menu()
 		return
 	if data["type"] == "combat":
+		leaving = true
 		get_tree().change_scene_to_file.call_deferred(MAIN_SCENE)
 		return
 
@@ -72,28 +107,185 @@ func open_scene(id: String) -> void:
 		if data.get("long_rest", false):
 			GameManager.long_rest()
 		var player: Dictionary = GameManager.get_player_data()
-		info_label.text = "%s\n%s %d    HP %d/%d" % [tr("Long rest complete."),
+		info_label.text = "%s    %s %d    HP %d/%d" % [tr("Long rest complete."),
 			tr("Level"), player["level"], player["hp"], player["max_hp"]]
 
-	var art: String = ART % ILLUSTRATIONS.get(id, "")
-	illustration.texture = load(art) if ResourceLoader.exists(art) else null
-	illustration.visible = illustration.texture != null
 	show_line()
 
 
-func show_line() -> void:
-	var line_id: String = lines[line_index]
-	var line: Dictionary = AdventureData.LINES[line_id]
+func line_text(line_id: String) -> String:
 	# ID naskah = kunci terjemahan; tanpa terjemahan pakai teks Inggris.
 	var text: String = tr(line_id)
-	story_text.text = line["text"] if text == line_id else text
+	return AdventureData.LINES[line_id]["text"] if text == line_id else text
 
-	var speaker: String = line["speaker"]
-	speaker_label.text = tr(speaker)
+
+func current_art() -> String:
+	var art: String = SCENE_ART.get(scene_id, scene_data().get("art", ""))
+	for i in mini(line_index + 1, lines.size()):
+		art = LINE_ART.get(lines[i], art)
+	return ART % art
+
+
+func show_line() -> void:
+	var art := current_art()
+	illustration.texture = load(art) if ResourceLoader.exists(art) else null
+
+	for child in choice_box.get_children():
+		choice_box.remove_child(child)
+		child.queue_free()
+	bubble.visible = not at_choice()
+	choice_box.visible = at_choice()
+	if at_choice():
+		show_choices()
+	else:
+		show_bubble()
+	update_check_button()
+
+
+func show_bubble() -> void:
+	var line_id: String = lines[line_index]
+	var speaker: String = AdventureData.LINES[line_id]["speaker"]
+	var is_player := speaker == "Player"
+
 	speaker_label.visible = speaker != ""
-	portrait.texture = load(SPEAKER_PORTRAITS[speaker]) if SPEAKER_PORTRAITS.has(speaker) else null
-	portrait.visible = portrait.texture != null
-	update_button()
+	speaker_label.text = player_name() if is_player else tr(speaker)
+	speaker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_player \
+		else HORIZONTAL_ALIGNMENT_LEFT
+	story_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if speaker == "" \
+		else HORIZONTAL_ALIGNMENT_LEFT
+	set_token(player_token, player_art() if is_player else {})
+	set_token(npc_token, SPEAKER_TOKENS.get(speaker, {}))
+
+	story_text.text = line_text(line_id)
+	story_text.visible_characters = 0
+	typed = 0.0
+	auto_wait = 0.0
+
+
+func player_name() -> String:
+	var character_name: String = str(GameManager.character.get("name", "")).strip_edges()
+	return tr("Player") if character_name == "" else character_name
+
+
+# Potongan potret pilihan pemain; {} bila tanpa potret.
+func player_art() -> Dictionary:
+	var portrait_id: String = str(GameManager.get_player_data().get("portrait_id", ""))
+	for portrait in CharacterSelect.PORTRAITS:
+		if portrait["id"] == portrait_id and ResourceLoader.exists(portrait["path"]):
+			var pixels: Vector2 = (load(portrait["path"]) as Texture2D).get_size()
+			return {"path": portrait["path"], "center": portrait["face_center"],
+				"radius": Vector2(PLAYER_CROP, PLAYER_CROP * pixels.x / pixels.y)}
+	return {}
+
+
+# ---------- KETIK DAN AUTO ----------
+
+func is_typing() -> bool:
+	return bubble.visible and story_text.visible_characters >= 0
+
+
+func reveal_text() -> void:
+	story_text.visible_characters = -1
+
+
+func _process(delta: float) -> void:
+	if leaving or leave_overlay != null or not bubble.visible:
+		return
+	if is_typing():
+		typed += delta * CHARS_PER_SECOND * speed
+		if typed < story_text.text.length():
+			story_text.visible_characters = int(typed)
+		else:
+			reveal_text()
+	elif auto_on:
+		if waiting_for_check():
+			set_auto(false)
+			return
+		auto_wait += delta
+		if auto_wait >= (AUTO_DELAY + story_text.text.length() / 30.0) / speed:
+			auto_wait = 0.0
+			_on_continue_pressed()
+
+
+func set_auto(on: bool) -> void:
+	auto_on = on
+	auto_wait = 0.0
+	auto_button.text = tr("AUTO: ON") if on else tr("AUTO")
+
+
+func _on_auto_pressed() -> void:
+	set_auto(not auto_on and not at_choice() and not waiting_for_check())
+
+
+func _on_speed_pressed() -> void:
+	speed = 2 if speed == 1 else 1
+	speed_button.text = "%s %dx" % [tr("SPEED"), speed]
+
+
+# Lompat sampai pilihan, skill check, atau combat.
+func _on_skip_pressed() -> void:
+	set_auto(false)
+	while not leaving and not at_choice() and not waiting_for_check():
+		if line_index < lines.size() - 1:
+			line_index = lines.size() - 1
+			show_line()
+			reveal_text()
+		else:
+			finish_scene()
+
+
+# Tap di luar tombol.
+func _on_tap(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed
+			and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if leaving or at_choice():
+		return
+	if is_typing():
+		reveal_text()
+	elif not waiting_for_check():
+		_on_continue_pressed()
+
+
+# ---------- PILIHAN DAN SKILL CHECK ----------
+
+func at_choice() -> bool:
+	return scene_data().get("type", "") == "choice" and not choice_made
+
+
+func show_choices() -> void:
+	set_auto(false)
+	var choices: Array = scene_data()["choices"]
+	for i in choices.size():
+		var button := make_button(line_text(choices[i]["line"]), choose.bind(i), BUBBLE_W)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		choice_box.add_child(button)
+
+
+# Pilihan tanpa "skill" langsung ke scene berikutnya.
+func choose(index: int) -> void:
+	if leaving or not at_choice():
+		return
+	var choice: Dictionary = scene_data()["choices"][index]
+	choice_made = true
+	if not choice.has("skill"):
+		finish_scene()
+		return
+	var branch: Dictionary = roll(choice)
+	for item in branch["items"]:
+		GameManager.add_item(item["id"], item["qty"])
+	lines = branch["lines"]
+	line_index = 0
+	show_line()
+
+
+# Melempar d20, menampilkan hasil, mengembalikan cabang success / failure.
+func roll(data: Dictionary) -> Dictionary:
+	check_result = GameManager.skill_check(data["skill"], data["dc"])
+	info_label.text = "d20: %d  %+d  =  %d  vs DC %d    %s" % [check_result["chosen"],
+		check_result["bonus"], check_result["total"], check_result["dc"],
+		tr("SUCCESS") if check_result["success"] else tr("FAILURE")]
+	return data["success"] if check_result["success"] else data["failure"]
 
 
 func waiting_for_check() -> bool:
@@ -101,28 +293,27 @@ func waiting_for_check() -> bool:
 		and line_index == lines.size() - 1
 
 
-func update_button() -> void:
-	if waiting_for_check():
+func update_check_button() -> void:
+	check_button.visible = waiting_for_check()
+	if check_button.visible:
 		var data := scene_data()
-		continue_button.text = "%s CHECK (DC %d)" % [tr(data["skill"]).to_upper(), data["dc"]]
-	else:
-		continue_button.text = tr("CONTINUE")
+		check_button.text = "%s CHECK (DC %d)" % [tr(data["skill"]).to_upper(), data["dc"]]
 
 
 func roll_check() -> void:
-	var data := scene_data()
-	check_result = GameManager.skill_check(data["skill"], data["dc"])
-	var branch: Dictionary = data["success"] if check_result["success"] else data["failure"]
+	var branch: Dictionary = roll(scene_data())
 	GameManager.player_first = branch["player_first"]
-	info_label.text = "d20: %d  %+d  =  %d  vs DC %d\n%s" % [check_result["chosen"], check_result["bonus"],
-		check_result["total"], check_result["dc"], tr("SUCCESS") if check_result["success"] else tr("FAILURE")]
 	lines = branch["lines"]
 	line_index = 0
 	show_line()
 
 
 func _on_continue_pressed() -> void:
-	if waiting_for_check():
+	if leaving:
+		return
+	if at_choice():
+		choose(scene_data()["choices"].size() - 1)
+	elif waiting_for_check():
 		roll_check()
 	elif line_index < lines.size() - 1:
 		line_index += 1
@@ -136,12 +327,12 @@ func finish_scene() -> void:
 	if next == "":
 		return_to_menu()
 		return
-	continue_button.disabled = AdventureData.SCENES[ADVENTURE][next]["type"] == "combat"
 	GameManager.adventure_scene_id = next
 	open_scene(next)
 
 
 func return_to_menu() -> void:
+	leaving = true
 	GameManager.reset_game()
 	get_tree().change_scene_to_file.call_deferred(MENU_SCENE)
 
@@ -193,77 +384,152 @@ func close_overlay() -> void:
 func build_interface() -> void:
 	add_child(load("res://addons/mythweaver_ui/mythweaver_background.tscn").instantiate())
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 32)
-	for side in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
-	add_child(margin)
+	illustration = TextureRect.new()
+	illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(illustration)
 
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 14)
-	margin.add_child(layout)
+	var catcher := Control.new()
+	catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	catcher.gui_input.connect(_on_tap)
+	add_child(catcher)
 
 	var title := make_label(tr(AdventureData.ADVENTURES[0]["title"]), 28, GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layout.add_child(title)
+	place(title, 0.0, 16.0, 56.0)
 
-	var middle := HBoxContainer.new()
-	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	middle.add_theme_constant_override("separation", 20)
-	layout.add_child(middle)
-
-	illustration = make_picture()
-	illustration.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	illustration.size_flags_stretch_ratio = 1.4
-	middle.add_child(illustration)
-
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.add_child(panel)
-
-	var story := VBoxContainer.new()
-	story.alignment = BoxContainer.ALIGNMENT_CENTER
-	story.add_theme_constant_override("separation", 14)
-	panel.add_child(story)
-
-	portrait = make_picture()
-	portrait.custom_minimum_size = Vector2(0, 250)
-	story.add_child(portrait)
-
-	speaker_label = make_label("", 26, GOLD)
-	story.add_child(speaker_label)
-	story_text = make_label("", 24, Color(0.90, 0.90, 0.90))
-	story.add_child(story_text)
 	info_label = make_label("", 24, GOLD)
-	story.add_child(info_label)
+	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	place(info_label, 1.0, -460.0, -424.0)
 
-	continue_button = make_button("", _on_continue_pressed)
-	layout.add_child(continue_button)
+	check_button = make_button("", _on_continue_pressed, 480.0)
+	place(check_button, 1.0, -412.0, -324.0, 480.0)
+
+	bubble = PanelContainer.new()
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble.add_theme_stylebox_override("panel", make_box(PANEL))
+	place(bubble, 1.0, -312.0, -112.0)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 20)
+	bubble.add_child(row)
+
+	npc_token = make_token(GOLD.darkened(0.45))
+	row.add_child(npc_token)
+
+	var text_box := VBoxContainer.new()
+	text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text_box)
+
+	speaker_label = make_label("", 24, GOLD)
+	text_box.add_child(speaker_label)
+	story_text = make_label("", 28, PARCHMENT)
+	story_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	text_box.add_child(story_text)
+
+	player_token = make_token(GOLD)
+	row.add_child(player_token)
+
+	choice_box = VBoxContainer.new()
+	choice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	choice_box.alignment = BoxContainer.ALIGNMENT_END
+	choice_box.add_theme_constant_override("separation", 12)
+	place(choice_box, 1.0, -312.0, -112.0)
+
+	var controls := HBoxContainer.new()
+	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_theme_constant_override("separation", 20)
+	place(controls, 1.0, -100.0, -12.0)
+	auto_button = make_button(tr("AUTO"), _on_auto_pressed, 240.0)
+	controls.add_child(auto_button)
+	speed_button = make_button("%s 1x" % tr("SPEED"), _on_speed_pressed, 240.0)
+	controls.add_child(speed_button)
+	controls.add_child(make_button(tr("SKIP"), _on_skip_pressed, 240.0))
 
 
-func make_picture() -> TextureRect:
-	var picture := TextureRect.new()
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	return picture
+# Lebar tetap, di tengah; top/bottom diukur dari tepi atas (0) atau bawah (1).
+func place(node: Control, anchor_y: float, top: float, bottom: float, width: float = BUBBLE_W) -> void:
+	node.anchor_left = 0.5
+	node.anchor_right = 0.5
+	node.anchor_top = anchor_y
+	node.anchor_bottom = anchor_y
+	node.offset_left = -width / 2.0
+	node.offset_right = width / 2.0
+	node.offset_top = top
+	node.offset_bottom = bottom
+	add_child(node)
+
+
+func make_box(color: Color, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = border
+	style.set_border_width_all(2 if border.a > 0.0 else 0)
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(16)
+	return style
+
+
+func make_token(ring: Color) -> Control:
+	var token := Control.new()
+	token.custom_minimum_size = Vector2(TOKEN_SIZE, TOKEN_SIZE)
+	token.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	token.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	token.set_meta("art", {})
+	token.draw.connect(draw_token.bind(token, ring))
+	return token
+
+
+func set_token(token: Control, art: Dictionary) -> void:
+	token.set_meta("art", art)
+	# Tekstur harus tetap dipegang; tanpa ini token tergambar putih.
+	if not art.is_empty():
+		token.set_meta("texture", load(art["path"]))
+	token.visible = not art.is_empty()
+	token.queue_redraw()
+
+
+func draw_token(token: Control, ring: Color) -> void:
+	var art: Dictionary = token.get_meta("art")
+	if art.is_empty():
+		return
+	var half: float = TOKEN_SIZE / 2.0
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for i in 48:
+		var dir := Vector2.from_angle(TAU * i / 48.0)
+		points.append(Vector2(half, half) + dir * half)
+		uvs.append(art["center"] + dir * art["radius"])
+	token.draw_colored_polygon(points, Color.WHITE, uvs, token.get_meta("texture"))
+	token.draw_arc(Vector2(half, half), half - 2.0, 0, TAU, 48, ring, 4.0, true)
 
 
 func make_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 440
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
 	return label
 
 
-func make_button(text: String, action: Callable) -> Button:
+func make_button(text: String, action: Callable, width: float = 320.0) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(320, 88)
+	button.custom_minimum_size = Vector2(width, 88)
+	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 24)
+	button.add_theme_color_override("font_color", PARCHMENT)
+	button.add_theme_stylebox_override("normal", make_box(PANEL, GOLD.darkened(0.3)))
+	button.add_theme_stylebox_override("hover", make_box(PANEL.lightened(0.1), GOLD))
+	button.add_theme_stylebox_override("pressed", make_box(PANEL.darkened(0.3), GOLD))
 	button.pressed.connect(action, CONNECT_DEFERRED)
 	return button
