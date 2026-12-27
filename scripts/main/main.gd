@@ -134,6 +134,14 @@ const ENEMY_TOKENS: Dictionary = {
 	"goblin_boss": {
 		"texture": preload("res://assets/art/enemies/token_goblin_boss_01.png"),
 		"center": Vector2(0.5, 0.39),
+		"radius": 0.36},
+	"goblin_archer": {
+		"texture": preload("res://assets/art/enemies/token_goblin_archer_01.png"),
+		"center": Vector2(0.5, 0.4),
+		"radius": 0.36},
+	"skeleton_archer": {
+		"texture": preload("res://assets/art/enemies/token_skeleton_archer_01.png"),
+		"center": Vector2(0.5, 0.4),
 		"radius": 0.36}}
 const ENEMY_TOKEN_RADIUS: float = 25.0
 
