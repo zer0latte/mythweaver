@@ -56,9 +56,9 @@ const ZOOM_WHEEL_STEP: float = 1.1
 const GRID_ORIGIN = Vector2.ZERO # posisi layar diatur lewat "position" (pan)
 const COLOR_BACKGROUND: Color = Color(0.07, 0.08, 0.11)
 
-# RINTANGAN SEMENTARA
+# RINTANGAN DEFAULT (COMBAT TANPA ADVENTURE, DAN ENCOUNTER YANG BELUM PUNYA MAP)
 
-const BLOCKED_TILES = [
+var BLOCKED_TILES: Array = [
 	Vector2i(5, 2),
 	Vector2i(5, 3),
 	Vector2i(5, 4),
@@ -73,13 +73,35 @@ const BLOCKED_TILES = [
 	Vector2i(15, 8)]
 
 # AIR: TIDAK BISA DILEWATI
-const WATER_TILES = [
+var WATER_TILES: Array = [
 	Vector2i(8, 9),
 	Vector2i(9, 9),
 	Vector2i(10, 9),
 	Vector2i(9, 10),
 	Vector2i(10, 10),
 	Vector2i(11, 10)]
+
+# MAP BERGAMBAR PER ENCOUNTER (T-107). "rows": 12 BARIS x 18 KOLOM, "#" = RINTANGAN, "." = BEBAS
+# BARIS PERTAMA = y 0, HURUF PERTAMA = x 0. UBAH HURUFNYA UNTUK MENGGESER RINTANGAN
+const MAPS: Dictionary = {
+	"E2": {
+		"name": "Fortress Ruins",
+		"texture": preload("res://assets/art/maps/map_fortress_ruins_01.png"),
+		"rows": [
+			"##################",
+			"##################",
+			"########..########",
+			"######.........###",
+			"######......#...##",
+			"######..##..#...##",
+			"###.....##....####",
+			"###.#.#....#######",
+			"###..#........####",
+			"###.##.....#######",
+			"########..########",
+			"########..########"]}
+}
+const MAP_GRID_COLOR: Color = Color(1.0, 1.0, 1.0, 0.16)
 
 # HUD (TOMBOL & PANEL ADA DI combat_hud.gd)
 
@@ -155,8 +177,8 @@ const ATTACKS_PER_TURN: Dictionary = {"goblin_boss": 2}
 const ADVENTURE_ID: String = "ashford_lantern"
 const ENCOUNTER_SETUP: Dictionary = {
 	"E1": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4)]},
-	"E2": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 4), Vector2i(15, 4), Vector2i(12, 7)],
-		"allies": [Vector2i(3, 4)]},
+	"E2": {"player": Vector2i(3, 6), "enemies": [Vector2i(11, 4), Vector2i(15, 4), Vector2i(12, 8)],
+		"allies": [Vector2i(3, 7)]},
 	"E3": {"player": Vector2i(3, 5), "enemies": [Vector2i(11, 5), Vector2i(14, 3)],
 		"allies": [Vector2i(3, 6)]}
 }
@@ -172,6 +194,10 @@ const ARCHER_START: Vector2i = Vector2i(15, 4)
 # ==================================================
 
 # POSISI KARAKTER
+
+# GAMBAR MAP ENCOUNTER SAAT INI; null = LANTAI KOTAK-KOTAK LAMA
+var map_texture: Texture2D = null
+var map_name: String = MAP_NAME
 
 var player_grid_position: Vector2i = Vector2i(3, 5)
 var player_pixel_position: Vector2 = Vector2.ZERO
@@ -379,6 +405,8 @@ func load_encounter() -> void:
 	entry_player_data = GameManager.player_data.duplicate(true)
 	entry_inventory = GameManager.inventory.duplicate(true)
 
+	load_map(id)
+
 	var setup: Dictionary = ENCOUNTER_SETUP[id]
 	player_grid_position = setup["player"]
 	enemies.clear()
@@ -396,6 +424,24 @@ func load_encounter() -> void:
 
 	for i in range(ally_ids.size()):
 		allies.append(create_ally(ally_ids[i], setup["allies"][i]))
+
+
+# GAMBAR DAN RINTANGAN DARI MAPS; ENCOUNTER TANPA MAP MEMAKAI DEFAULT
+func load_map(id: String) -> void:
+
+	if not MAPS.has(id):
+		return
+
+	var map: Dictionary = MAPS[id]
+	map_texture = map["texture"]
+	map_name = map["name"]
+	BLOCKED_TILES = []
+	WATER_TILES = []
+
+	for y in range(GRID_HEIGHT):
+		for x in range(GRID_WIDTH):
+			if map["rows"][y][x] == "#":
+				BLOCKED_TILES.append(Vector2i(x, y))
 
 
 # NASKAH SEBELUM COMBAT (E3: BOSS_00, BOSS_01). COMBAT MULAI SETELAH CONTINUE
@@ -3738,6 +3784,18 @@ func _draw() -> void:
 
 func draw_grid() -> void:
 
+	# MAP BERGAMBAR: RINTANGAN SUDAH TERLIHAT DI GAMBAR, CUKUP GARIS GRID TIPIS
+	if map_texture != null:
+		var map_size: Vector2 = Vector2(GRID_WIDTH, GRID_HEIGHT) * TILE_SIZE
+		draw_texture_rect(map_texture, Rect2(GRID_ORIGIN, map_size), false)
+		for x in range(GRID_WIDTH + 1):
+			var line_x: float = GRID_ORIGIN.x + x * TILE_SIZE
+			draw_line(Vector2(line_x, GRID_ORIGIN.y), Vector2(line_x, GRID_ORIGIN.y + map_size.y), MAP_GRID_COLOR, 1.0)
+		for y in range(GRID_HEIGHT + 1):
+			var line_y: float = GRID_ORIGIN.y + y * TILE_SIZE
+			draw_line(Vector2(GRID_ORIGIN.x, line_y), Vector2(GRID_ORIGIN.x + map_size.x, line_y), MAP_GRID_COLOR, 1.0)
+		return
+
 	for x in range(GRID_WIDTH):
 
 		for y in range(GRID_HEIGHT):
@@ -4258,7 +4316,7 @@ func build_hud_state() -> Dictionary:
 		or cmd_state == CmdState.CONFIRM_END_TURN)
 
 	return {
-		"map_name": tr(MAP_NAME),
+		"map_name": tr(map_name),
 		"turn_text": "TURN %d - %s" % [
 			current_turn_number, current_turn_phase if acting_ally.is_empty() else "ALLY"],
 		"commands_visible": is_player_phase,
