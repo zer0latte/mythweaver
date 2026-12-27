@@ -277,6 +277,7 @@ var dice: Dice = Dice.new()
 # INITIATIVE PEMAIN (MUSUH MENYIMPAN MILIKNYA DI enemy["initiative"])
 
 var player_initiative: int = 0
+var player_initiative_die: int = 0 # angka d20 tanpa bonus, untuk dadu
 var player_dex_mod: int = 0
 
 # DADU d20 (T-116): HANYA UNTUK LEMPARAN PEMAIN. true SELAMA DADU TAMPIL
@@ -697,6 +698,8 @@ func end_player_turn() -> void:
 
 func start_combat() -> void:
 
+	await show_initiative_dice()
+
 	var message: String = describe_initiative()
 	print(message)
 
@@ -713,6 +716,18 @@ func start_combat() -> void:
 		return
 
 	begin_player_turn(" | ".join(summaries) if not summaries.is_empty() else message)
+
+
+# DADU INITIATIVE PEMAIN LALU NPC (T-116). MUSUH TANPA DADU.
+# PANEL PESAN MENYEBUT SIAPA YANG SEDANG MELEMPAR
+func show_initiative_dice() -> void:
+
+	combat_message = "Initiative: YOU %d" % player_initiative
+	await show_player_die(player_initiative_die)
+
+	for ally in allies:
+		combat_message = "Initiative: %s %d" % [ally["name"], ally["initiative"]]
+		await show_player_die(ally["initiative_die"])
 
 
 # GILIRAN MUSUH DAN NPC SESUAI INITIATIVE. false = COMBAT SELESAI
@@ -834,7 +849,9 @@ func roll_initiative() -> void:
 			GameManager.selected_class,
 			GameManager.selected_race)["modifiers"]["dex"])
 
-	player_initiative = dice.roll(1, 20, player_dex_mod)["total"]
+	var player_roll: Dictionary = dice.roll(1, 20, player_dex_mod)
+	player_initiative = player_roll["total"]
+	player_initiative_die = player_roll["rolls"][0]
 
 	var shared: Dictionary = {}
 
@@ -846,7 +863,9 @@ func roll_initiative() -> void:
 		enemy["initiative"] = shared[enemy["id"]]
 
 	for ally in allies:
-		ally["initiative"] = dice.roll(1, 20, int(ally["dex_mod"]))["total"]
+		var ally_roll: Dictionary = dice.roll(1, 20, int(ally["dex_mod"]))
+		ally["initiative"] = ally_roll["total"]
+		ally["initiative_die"] = ally_roll["rolls"][0]
 
 
 # SERI: MOD DEX LEBIH TINGGI DULU; MASIH SERI, PEMAIN DULU
