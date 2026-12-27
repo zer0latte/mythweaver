@@ -643,7 +643,7 @@ func test_30_second_wind_kontrak_dan_kelas() -> void:
 	for class_id in ["Wizard", "Rogue", "Ranger", "Cleric"]:
 		await teardown()
 		await setup(class_id)
-		check(hud()["bonus_actions"].is_empty(), "%s tidak punya" % class_id)
+		check(not hud()["bonus_actions"].any(func(a): return a["id"] == "second_wind"), "%s tidak punya Second Wind" % class_id)
 		set_hp(1)
 		use_wind()
 		check(gm.get_player_stat("hp") == 1, "%s: command ditolak" % class_id)
@@ -1150,7 +1150,8 @@ func test_56_alur_s2_sampai_s6() -> void:
 	await start_adventure()
 	var visited: Array = []
 	var enemy_counts: Array = []
-	for step in 60:
+	var e2_count: int = 0
+	for step in 200:
 		if current_path().ends_with("main_menu.tscn"):
 			break
 		var id: String = gm.adventure_scene_id
@@ -1159,6 +1160,8 @@ func test_56_alur_s2_sampai_s6() -> void:
 		if current_path().ends_with("main.tscn"):
 			m = current_scene
 			enemy_counts.append(m.enemies.size())
+			if id == "E2":
+				e2_count = 2 if gm.player_first else 3
 			await close_story()
 			await win_combat()
 			m._on_continue_pressed()
@@ -1166,11 +1169,11 @@ func test_56_alur_s2_sampai_s6() -> void:
 			current_scene._on_continue_pressed()
 		await frames()
 		await frames()
-		if id == "S5" and gm.adventure_scene_id == "E3":
+		if id == "S5" and gm.adventure_scene_id == "S5A":
 			check(gm.player_data["level"] == 2, "level 2 sesudah istirahat")
 			check(gm.get_player_stat("max_hp") == 20 and gm.get_player_stat("hp") == 20, "HP 20/20")
-	check(visited == ["S2", "S3", "E1", "S4", "E2", "S5", "E3", "S5B", "S6"], "urutan scene %s" % [visited])
-	check(enemy_counts == [1, 3, 2], "jumlah musuh E1-E3 %s" % [enemy_counts])
+	check(visited == ["S2", "S2A", "S2B", "S3", "S3P", "S3E", "S3R", "E1", "S4", "E2", "S4B", "S5", "S5A", "E3", "S5T", "S5B", "S5C", "S6"], "urutan scene %s" % [visited])
+	check(enemy_counts == [1, e2_count, 2], "jumlah musuh E1-E3 %s" % [enemy_counts])
 	check(current_path().ends_with("main_menu.tscn") and gm.adventure_scene_id == "", "selesai di main menu")
 	check(gm.player_data["level"] == 1, "level direset")
 	reached_end = true
@@ -1183,9 +1186,12 @@ func test_57_skill_check_s4() -> void:
 		var screen: Node = current_scene
 		screen.open_scene("S4")
 		screen._on_continue_pressed()
-		var passed: bool = screen.check_result["success"]
+		check(screen.check_result.is_empty(), "belum melempar sebelum baris terakhir")
+		screen._on_continue_pressed()
+		var passed: bool = screen.check_result.get("success", false)
+		check(not screen.check_result.is_empty(), "lemparan terjadi di baris terakhir")
 		check(gm.player_first == passed, "player_first mengikuti hasil")
-		check(screen.lines == (["YARD_OK"] if passed else ["YARD_FAIL"]), "naskah sesuai hasil")
+		check(screen.lines == (["YARD_OK", "YARD_OK2"] if passed else ["YARD_FAIL", "YARD_FAIL2"]), "naskah sesuai hasil")
 		seen[passed] = true
 		if seen.size() == 2:
 			break
@@ -1215,7 +1221,7 @@ func test_59_retry_dan_kalah_di_e3() -> void:
 	await start_adventure()
 	gm.level_up_to(2)
 	await open_combat("E3")
-	check(m.story_active, "naskah boss sebelum combat")
+	check(not m.story_active, "E3 langsung combat (naskah boss ada di S5A)")
 	await close_story()
 	await wait_until_idle()
 	gm.player_data["hp"] = 0
