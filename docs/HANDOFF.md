@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v70 (RINGKAS)
-Updated: 27 Des 2026 (lognote s.d. 08:08, lanjut 16:25). Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v71 (RINGKAS)
+Updated: 27 Des 2026, 18:43 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -15,16 +15,24 @@ DEV-3 scripts/data, game_manager | DEV-4 tests | DEV-5 audio teknis, build | DES
 GPT-0..7 art/audio | ALT-1 art ringan.
 
 ## Status
-SELESAI: s.d. T-099, T-080, TK-001, TK-002, TK-003 (lore v3, disetujui).
-Potret 46/216. Spell di game: 16. main.gd 4256 baris (hindari menambah logika baru yang bisa dipisah ke file sendiri).
+SELESAI: s.d. T-103 (T-100 potret otomatis, T-101 data senjata + inventory, T-102 naskah, T-103 art).
+TES: run_tests GAGAL 36 pemeriksaan (test_01/40/41/42/44 masih mengharap senjata/AC lama); stat Gagal 0.
+BELUM DI REPO: docs/NASKAH_PT1.md (T-102); art T-103 sampai director commit.
+ART KURANG: token_goblin_archer_01; SFX.
 
-## Antrean
-Lihat TIKET_PT1.md. Gelombang 1 aktif: T-100 (DEV-2), T-101 (DEV-3), T-102 (DES-1), T-103 (art).
-Sesudah Playtest 1: character sheet (bisa dibuka di semua fase), inventory, peta jalan spell, adventure Moderate.
-Sesudah Playtest 2: long campaign. Jangka panjang: multiplayer + DM.
+## Antrean (TIKET_PT1.md)
+Usulan sebelum gelombang 2: T-110 DEV-4 perbarui test_01/40/41/42/44 (Gagal 0).
+Gelombang 2: T-104 (DEV-1, main.gd), T-105 (DEV-3) dan T-106 (DEV-2) menunggu NASKAH_PT1.md.
+Sesi: pause.
+
+## Keputusan terbuka
+Druid scimitar + shield (DEV-3) vs quarterstaff; warna pendant; gambar 02b dan 10 dipakai di adegan mana.
+
+## Limit GPT
+GPT-4: 28 Des sesudah 16:50. GPT-1: belum limit (sisa diperkirakan sedikit).
 
 ## Log
-55j51m (s.d. 04:07) + 04:07-08:08 (4j01m) = 59 jam 52 menit. Sesi baru mulai 27 Des 16:25.
+59j52m (s.d. 08:08) + 16:25-18:43 (2j18m) = 62 jam 10 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.
