@@ -13,6 +13,10 @@ extends CanvasLayer
 # ==================================================
 
 signal command_pressed(command: String)
+# DADU d20 SUDAH SELESAI ATAU DI-SKIP (T-108)
+signal dice_finished
+
+const DiceD20 = preload("res://scripts/main/dice_d20.gd")
 
 const SIDE_W: float = 232.0 # lebar kolom kiri/kanan
 const MARGIN: float = 16.0 # jarak dari tepi layar
@@ -67,11 +71,31 @@ var back_button: Button
 
 var message_label: Label
 
+var dice: DiceD20
+
 
 func _ready() -> void:
 
 	layer = 10
 	build_ui()
+
+	# PALING AKHIR SUPAYA TAMPIL DI ATAS SEMUA PANEL HUD
+
+	dice = DiceD20.new()
+	add_child(dice)
+	dice.dice_finished.connect(
+		func() -> void:
+			dice_finished.emit())
+
+
+# ==================================================
+# DADU d20 (HANYA UNTUK LEMPARAN PEMAIN)
+# final_value = ANGKA DADU DARI GAME (1-20), TANPA BONUS
+# ==================================================
+
+func play_d20(final_value: int) -> void:
+
+	dice.play_d20(final_value)
 
 
 # ==================================================
