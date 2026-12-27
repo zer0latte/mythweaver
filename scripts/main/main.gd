@@ -224,6 +224,9 @@ var player_goes_first: bool = false
 var story_active: bool = false
 # ID ENCOUNTER YANG DIMASUKI DENGAN SECOND WIND SUDAH TERPAKAI (BELUM ADA REST)
 static var wind_spent_entering: String = ""
+# KONDISI PEMAIN SAAT MASUK COMBAT ADVENTURE, DIPULIHKAN OLEH RETRY (T-112)
+static var entry_player_data: Dictionary = {}
+static var entry_inventory: Array = []
 
 # SPELL (T-075)
 var spell_page: bool = false # true = menu ACTION menampilkan daftar spell
@@ -363,6 +366,8 @@ func load_encounter() -> void:
 	encounter = data
 	player_goes_first = GameManager.player_first
 	second_wind_used = wind_spent_entering == id
+	entry_player_data = GameManager.player_data.duplicate(true)
+	entry_inventory = GameManager.inventory.duplicate(true)
 
 	var setup: Dictionary = ENCOUNTER_SETUP[id]
 	player_grid_position = setup["player"]
@@ -1621,9 +1626,14 @@ static func next_combat_without_rest(from_id: String) -> String:
 
 func _on_restart_pressed() -> void:
 
-	# KEMBALIKAN HP (KELAS & RAS TETAP), LALU MUAT ULANG DUNGEON
+	# ADVENTURE: HP, SLOT, DAN INVENTORY SEPERTI SAAT MASUK COMBAT
+	# TANPA ADVENTURE: HP PENUH (KELAS & RAS TETAP)
 
-	GameManager.update_character_data()
+	if encounter.is_empty():
+		GameManager.update_character_data()
+	else:
+		GameManager.player_data = entry_player_data.duplicate(true)
+		GameManager.inventory = entry_inventory.duplicate(true)
 	get_tree().reload_current_scene()
 
 
