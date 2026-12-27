@@ -16,36 +16,40 @@ const RACES: Array[String] = ["Dragonborn", "Dwarf", "Elf", "Gnome", "Half-Elf",
 const SAMPLE_GENDER: Array[String] = ["Male", "Female", "Male", "Female", "Male", "Female", "Male", "Female", "Male"]
 const SUBCLASS: Dictionary = {"Cleric": "Life Domain", "Sorcerer": "Draconic Bloodline", "Warlock": "The Fiend"}
 const METHODS: Dictionary = {"standard": "Standard Array", "point_buy": "Point Buy", "random": "Random"}
-const PORTRAITS: Array[Dictionary] = [
-	{"id": "fighter_human_male_v02_uji", "path": "res://assets/art/characters/portrait_fighter_human_male_01.png", "race": "Human", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.53, 0.27)},
-	{"id": "wizard_human_male_t059_v2.1", "path": "res://assets/art/characters/portrait_wizard_human_male_01.png", "race": "Human", "class": "Wizard", "gender": "Male", "face_center": Vector2(0.57, 0.26)},
-	{"id": "ranger_human_female_t059_v01", "path": "res://assets/art/characters/portrait_ranger_human_female_01.png", "race": "Human", "class": "Ranger", "gender": "Female", "face_center": Vector2(0.54, 0.27)},
-	{"id": "bard_human_female_t059_v01", "path": "res://assets/art/characters/portrait_bard_human_female_01.png", "race": "Human", "class": "Bard", "gender": "Female", "face_center": Vector2(0.56, 0.24)},
-	{"id": "wizard_elf_female_t059_v01", "path": "res://assets/art/characters/portrait_wizard_elf_female_01.png", "race": "Elf", "class": "Wizard", "gender": "Female", "face_center": Vector2(0.55, 0.26)},
-	{"id": "cleric_elf_female_t059_v2.1", "path": "res://assets/art/characters/portrait_cleric_elf_female_01.png", "race": "Elf", "class": "Cleric", "gender": "Female", "face_center": Vector2(0.56, 0.26)},
-	{"id": "rogue_elf_male_t059_v2.1", "path": "res://assets/art/characters/portrait_rogue_elf_male_01.png", "race": "Elf", "class": "Rogue", "gender": "Male", "face_center": Vector2(0.6, 0.28)},
-	{"id": "barbarian_dwarf_male_01", "path": "res://assets/art/characters/portrait_barbarian_dwarf_male_01.png", "race": "Dwarf", "class": "Barbarian", "gender": "Male", "face_center": Vector2(0.52, 0.22)},
-	{"id": "druid_dwarf_female_01", "path": "res://assets/art/characters/portrait_druid_dwarf_female_01.png", "race": "Dwarf", "class": "Druid", "gender": "Female", "face_center": Vector2(0.56, 0.25)},
-	{"id": "monk_half_orc_male_01", "path": "res://assets/art/characters/portrait_monk_half_orc_male_01.png", "race": "Half-Orc", "class": "Monk", "gender": "Male", "face_center": Vector2(0.52, 0.22)},
-	{"id": "paladin_dragonborn_male_01", "path": "res://assets/art/characters/portrait_paladin_dragonborn_male_01.png", "race": "Dragonborn", "class": "Paladin", "gender": "Male", "face_center": Vector2(0.50, 0.19)},
-	{"id": "paladin_halfling_male_01", "path": "res://assets/art/characters/portrait_paladin_halfling_male_01.png", "race": "Halfling", "class": "Paladin", "gender": "Male", "face_center": Vector2(0.49, 0.19)},
-	{"id": "sorcerer_halfling_female_01", "path": "res://assets/art/characters/portrait_sorcerer_halfling_female_01.png", "race": "Halfling", "class": "Sorcerer", "gender": "Female", "face_center": Vector2(0.56, 0.23)},
-	{"id": "warlock_tiefling_female_01", "path": "res://assets/art/characters/portrait_warlock_tiefling_female_01.png", "race": "Tiefling", "class": "Warlock", "gender": "Female", "face_center": Vector2(0.58, 0.25)},
-	{"id": "ranger_half_elf_male_01", "path": "res://assets/art/characters/portrait_ranger_half_elf_male_01.png", "race": "Half-Elf", "class": "Ranger", "gender": "Male", "face_center": Vector2(0.57, 0.22)},
-	{"id": "wizard_gnome_female_01", "path": "res://assets/art/characters/portrait_wizard_gnome_female_01.png", "race": "Gnome", "class": "Wizard", "gender": "Female", "face_center": Vector2(0.55, 0.28)},
-	{"id": "barbarian_half_orc_male_01", "path": "res://assets/art/characters/portrait_barbarian_half_orc_male_01.png", "race": "Half-Orc", "class": "Barbarian", "gender": "Male", "face_center": Vector2(0.55, 0.22)},
-	{"id": "bard_tiefling_male_01", "path": "res://assets/art/characters/portrait_bard_tiefling_male_01.png", "race": "Tiefling", "class": "Bard", "gender": "Male", "face_center": Vector2(0.53, 0.20)},
-	{"id": "cleric_dragonborn_female_01", "path": "res://assets/art/characters/portrait_cleric_dragonborn_female_01.png", "race": "Dragonborn", "class": "Cleric", "gender": "Female", "face_center": Vector2(0.54, 0.19)},
-	{"id": "cleric_dragonborn_male_01", "path": "res://assets/art/characters/portrait_cleric_dragonborn_male_01.png", "race": "Dragonborn", "class": "Cleric", "gender": "Male", "face_center": Vector2(0.53, 0.20)},
-	{"id": "cleric_half_orc_female_01", "path": "res://assets/art/characters/portrait_cleric_half_orc_female_01.png", "race": "Half-Orc", "class": "Cleric", "gender": "Female", "face_center": Vector2(0.52, 0.19)},
-	{"id": "cleric_half_orc_male_01", "path": "res://assets/art/characters/portrait_cleric_half_orc_male_01.png", "race": "Half-Orc", "class": "Cleric", "gender": "Male", "face_center": Vector2(0.54, 0.18)},
-	{"id": "cleric_tiefling_male_01", "path": "res://assets/art/characters/portrait_cleric_tiefling_male_01.png", "race": "Tiefling", "class": "Cleric", "gender": "Male", "face_center": Vector2(0.52, 0.18)},
-	{"id": "druid_half_orc_female_01", "path": "res://assets/art/characters/portrait_druid_half_orc_female_01.png", "race": "Half-Orc", "class": "Druid", "gender": "Female", "face_center": Vector2(0.51, 0.20)},
-	{"id": "fighter_half_orc_female_01", "path": "res://assets/art/characters/portrait_fighter_half_orc_female_01.png", "race": "Half-Orc", "class": "Fighter", "gender": "Female", "face_center": Vector2(0.52, 0.19)},
-	{"id": "fighter_half_orc_male_01", "path": "res://assets/art/characters/portrait_fighter_half_orc_male_01.png", "race": "Half-Orc", "class": "Fighter", "gender": "Male", "face_center": Vector2(0.58, 0.19)},
-	{"id": "rogue_half_orc_male_01", "path": "res://assets/art/characters/portrait_rogue_half_orc_male_01.png", "race": "Half-Orc", "class": "Rogue", "gender": "Male", "face_center": Vector2(0.53, 0.21)},
-	{"id": "sorcerer_half_orc_female_01", "path": "res://assets/art/characters/portrait_sorcerer_half_orc_female_01.png", "race": "Half-Orc", "class": "Sorcerer", "gender": "Female", "face_center": Vector2(0.51, 0.20)}
-]
+# Potret dibaca otomatis dari nama file (T-100), tidak perlu daftar manual:
+# portrait_<class>_<ras>_<gender>_NN.png, contoh portrait_cleric_half_orc_male_01.png
+const PORTRAIT_DIR: String = "res://assets/art/characters/"
+# Titik wajah (0-1 dari lebar, tinggi gambar) untuk crop token.
+const FACE_DEFAULT := Vector2(0.54, 0.21)
+# Pengecualian: hanya potret yang wajahnya jauh dari standar.
+const FACE_EXCEPTIONS: Dictionary = {
+	"fighter_human_male_01": Vector2(0.53, 0.27),
+	"wizard_human_male_01": Vector2(0.57, 0.26),
+	"ranger_human_female_01": Vector2(0.54, 0.27),
+	"bard_human_female_01": Vector2(0.56, 0.24),
+	"wizard_elf_female_01": Vector2(0.55, 0.26),
+	"cleric_elf_female_01": Vector2(0.56, 0.26),
+	"rogue_elf_male_01": Vector2(0.60, 0.28),
+	"druid_dwarf_female_01": Vector2(0.56, 0.25),
+	"warlock_tiefling_female_01": Vector2(0.58, 0.25),
+	"wizard_gnome_female_01": Vector2(0.55, 0.28),
+	"paladin_dragonborn_male_01": Vector2(0.50, 0.19),
+	"paladin_halfling_male_01": Vector2(0.49, 0.19),
+	"fighter_half_orc_male_01": Vector2(0.58, 0.19),
+	"ranger_human_male_01": Vector2(0.54, 0.26),
+	"ranger_tiefling_male_01": Vector2(0.54, 0.26),
+}
+# portrait_id lama yang sengaja dipertahankan (lihat ASET.md).
+const OLD_IDS: Dictionary = {
+	"fighter_human_male_01": "fighter_human_male_v02_uji",
+	"wizard_human_male_01": "wizard_human_male_t059_v2.1",
+	"ranger_human_female_01": "ranger_human_female_t059_v01",
+	"bard_human_female_01": "bard_human_female_t059_v01",
+	"wizard_elf_female_01": "wizard_elf_female_t059_v01",
+	"cleric_elf_female_01": "cleric_elf_female_t059_v2.1",
+	"rogue_elf_male_01": "rogue_elf_male_t059_v2.1",
+}
+static var PORTRAITS: Array[Dictionary] = scan_portraits()
 const GOLD := Color(0.90, 0.78, 0.53)
 
 # Pilihan bertahan saat kembali dari prologue.
@@ -61,6 +65,39 @@ var score_labels: Array[Label] = []
 var roll_time: float = 0.0
 var press_x: float = -1.0
 var swiped: bool = false
+
+
+# ResourceLoader.list_directory tetap memberi nama asli di build Android/Windows.
+static func scan_portraits() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	var files := Array(ResourceLoader.list_directory(PORTRAIT_DIR))
+	files.sort()
+	for file: String in files:
+		var data := parse_portrait(file)
+		if not data.is_empty():
+			list.append(data)
+	return list
+
+
+# Nama file di luar pola menghasilkan {} (diabaikan).
+static func parse_portrait(file: String) -> Dictionary:
+	if not (file.begins_with("portrait_") and file.ends_with(".png")):
+		return {}
+	var key := file.trim_prefix("portrait_").trim_suffix(".png")
+	var parts := key.split("_")
+	if parts.size() < 4 or not parts[-1].is_valid_int():
+		return {}
+	var race_key := "_".join(parts.slice(1, -2))
+	var race := ""
+	for name in RACES:
+		if name.to_lower().replace("-", "_") == race_key:
+			race = name
+	var gender := parts[-2].capitalize()
+	if race == "" or gender not in ["Male", "Female"]:
+		return {}
+	return {"id": OLD_IDS.get(key, key), "path": PORTRAIT_DIR + file, "race": race,
+		"class": parts[0].capitalize(), "gender": gender,
+		"face_center": FACE_EXCEPTIONS.get(key, FACE_DEFAULT)}
 
 
 func _ready() -> void:
