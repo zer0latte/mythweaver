@@ -125,3 +125,8 @@ combat_hud.gd (commit terpisah): panel Movement tidak menutupi unit.
 ### T-078 | DEV-5 | SFX dadu + tombol
 File: sfx.gd (suara buatan seperti yang sudah ada); izin memanggilnya di dice_d20.gd.
 ### Lalu: T-109 (DEV-4), T-070 build (DEV-5), Playtest 1.
+
+## Tambahan T-076 (28 Des 04:24) | DEV-2
+Notifikasi narasi (baris hasil d20) dan combat kurang terlihat: beri panel latar gelap + bingkai, teks lebih besar,
+warna beda untuk SUCCESS/FAIL dan hit/miss, tahan cukup lama. File: prologue.gd, combat_hud.gd (bila teksnya
+digambar di main.gd, lapor; jadi tiket DEV-1). Selesai: [ ] terbaca di HP di atas gambar terang dan gelap.

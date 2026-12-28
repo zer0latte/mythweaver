@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v74 (RINGKAS)
-Updated: 28 Des 2026, 03:29 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v75 (RINGKAS)
+Updated: 28 Des 2026, 04:24 WITA (logout). Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -15,16 +15,17 @@ DEV-3 scripts/data, game_manager | DEV-4 tests | DEV-5 audio teknis, build | DES
 GPT-0..7 art/audio | ALT-1 art ringan.
 
 ## Status
-SELESAI: s.d. T-106, T-108 (dadu belum tersambung), T-110 s.d. T-115; T-107 baru map E2.
-TES: 1 gagal (test_02, jarak archer baru) -> T-117. Stat Gagal 0.
-Potret 58/216; Ranger 18/18.
+SELESAI: s.d. T-108, T-110 s.d. T-117, T-107 (3 map), T-077a (fungsi simpan/muat; tombol Continue belum ada).
+Director merevisi scene 4. Potret 58/216.
+Umpan balik: notifikasi narasi dan combat kurang jelas -> T-076.
 
-## Antrean (detail: TIKET_PT1.md, Gelombang B)
-Sekarang: T-117 (DEV-4), T-107b + T-116 (DEV-1), T-077a (DEV-3).
-Sesudahnya: T-077b + T-076 (DEV-2), T-078 (DEV-5). Lalu T-109, T-070, Playtest 1.
+## Mulai sesi berikutnya
+1. Director export APK, coba di HP, catat temuan.
+2. T-077b + T-076 (DEV-2), T-078 (DEV-5).
+3. T-109 tes alur penuh (DEV-4), T-070 build (DEV-5), Playtest 1.
 
 ## Log
-66j18m (s.d. 03:15) + 03:15-03:29 (14m) = 66 jam 32 menit.
+66j32m (s.d. 03:29) + 03:29-04:24 (55m) = 67 jam 27 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.
