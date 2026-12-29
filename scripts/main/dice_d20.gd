@@ -10,6 +10,8 @@ extends Control
 
 signal dice_finished
 
+const Sfx = preload("res://scripts/main/sfx.gd")
+
 const ROLL_TIME: float = 1.2
 const HOLD_TIME: float = 0.9 # hasil diam sebelum menutup sendiri
 const TURNS: float = 3.0
@@ -19,6 +21,8 @@ const GOLD := Color("c9a867")
 const PARCHMENT := Color("e8e0cc")
 const BODY := Color("2f4a40")
 
+var sfx: Sfx
+var roll_sound: AudioStreamPlayer
 var active: bool = false
 var value: int = 20
 var elapsed: float = 0.0
@@ -36,6 +40,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	build_interface()
+	sfx = Sfx.new()
+	add_child(sfx)
 	close()
 
 
@@ -52,6 +58,8 @@ func play_d20(final_value: int) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	visible = true
 	pose(0.0)
+	stop_roll_sound()
+	roll_sound = sfx.play("dice_roll")
 
 
 func _process(delta: float) -> void:
@@ -78,6 +86,15 @@ func land() -> void:
 	pose(1.0)
 	numbers[value].modulate = GOLD
 	result_label.text = str(value)
+	stop_roll_sound()
+	sfx.play("dice_land")
+
+
+# DI-SKIP ATAU MENDARAT: BUNYI GULINGAN TIDAK BOLEH BERLANJUT
+func stop_roll_sound() -> void:
+	if is_instance_valid(roll_sound):
+		roll_sound.queue_free()
+	roll_sound = null
 
 
 func skip() -> void:

@@ -1,5 +1,5 @@
 extends Node
-# SEMUA SUARA GAME (DIBUAT LEWAT KODE). main.gd cukup memanggil play() / play_attack().
+# SEMUA SUARA GAME (DIBUAT LEWAT KODE). Pemanggil cukup play() / play_attack().
 
 const SFX_RATE: int = 22050
 
@@ -22,14 +22,15 @@ func play_attack(class_key: String, is_hit: bool) -> void:
 	play(style + ("_hit" if is_hit else "_miss"))
 
 
-func play(sound: String) -> void:
+# MENGEMBALIKAN PEMUTARNYA SUPAYA BISA DIHENTIKAN (null KALAU TIDAK DIKENAL)
+func play(sound: String) -> AudioStreamPlayer:
 
 	if not cache.has(sound):
 		cache[sound] = make(sound)
 
 	if cache[sound] == null:
 		push_warning("SFX tidak dikenal: " + sound)
-		return
+		return null
 
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
 	player.stream = cache[sound]
@@ -41,6 +42,7 @@ func play(sound: String) -> void:
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
+	return player
 
 
 func make(sound: String) -> AudioStreamWAV:
@@ -72,6 +74,12 @@ func make(sound: String) -> AudioStreamWAV:
 			return make_victory()
 		"defeat":
 			return make_defeat()
+		"dice_roll":
+			return make_dice_roll()
+		"dice_land":
+			return make_dice_land()
+		"button":
+			return make_button_click()
 
 	return null
 
@@ -288,6 +296,57 @@ func make_heal() -> AudioStreamWAV:
 	add_whoosh(samples, 0.05, 0.6, 1800.0, 4200.0, 3000.0, 0.12)
 	fade_end(samples)
 	return to_stream(samples, 0.6)
+
+
+# ---------- DADU: KETUKAN YANG MAKIN JARANG, LALU MENDARAT ----------
+
+func make_dice_roll() -> AudioStreamWAV:
+
+	var samples: PackedFloat32Array = silence(1.15)
+	var at: float = 0.0
+	var gap: float = 0.055
+
+	while at < 1.05:
+		add_knock(samples, at, randf_range(650.0, 1100.0), randf_range(0.45, 0.9))
+		at += gap
+		gap *= 1.16
+
+	fade_end(samples)
+	return to_stream(samples, 0.55)
+
+
+func make_dice_land() -> AudioStreamWAV:
+
+	var samples: PackedFloat32Array = silence(0.2)
+	add_knock(samples, 0.0, 520.0, 1.0)
+	add_knock(samples, 0.07, 700.0, 0.35)
+	fade_end(samples)
+	return to_stream(samples, 0.7)
+
+
+# KETUKAN BENDA KERAS DI MEJA: NADA PENDEK + SEDIKIT DESIS
+
+func add_knock(samples: PackedFloat32Array, start: float, hz: float, volume: float) -> void:
+
+	var first: int = int(SFX_RATE * start)
+
+	for i in range(int(SFX_RATE * 0.05)):
+		if first + i >= samples.size():
+			return
+
+		var t: float = float(i) / SFX_RATE
+		var wave: float = sin(TAU * hz * t) + 0.6 * randf_range(-1.0, 1.0) * exp(-t * 300.0)
+		samples[first + i] += wave * minf(t / 0.001, 1.0) * exp(-t * 110.0) * volume
+
+
+# ---------- TOMBOL: KLIK KAYU PENDEK ----------
+
+func make_button_click() -> AudioStreamWAV:
+
+	var samples: PackedFloat32Array = silence(0.07)
+	add_thud(samples, 0.0, 620.0, 420.0, 90.0, 1.0)
+	fade_end(samples)
+	return to_stream(samples, 0.35)
 
 
 # ---------- LANGKAH DAN MUSIK (DIPINDAH APA ADANYA) ----------

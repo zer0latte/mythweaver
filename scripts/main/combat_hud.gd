@@ -17,6 +17,7 @@ signal command_pressed(command: String)
 signal dice_finished
 
 const DiceD20 = preload("res://scripts/main/dice_d20.gd")
+const Sfx = preload("res://scripts/main/sfx.gd")
 
 const SIDE_W: float = 232.0 # lebar kolom kiri/kanan
 const MARGIN: float = 16.0 # jarak dari tepi layar
@@ -81,6 +82,7 @@ var back_button: Button
 var message_label: Label
 
 var dice: DiceD20
+var sfx: Sfx
 
 
 func _ready() -> void:
@@ -91,6 +93,9 @@ func _ready() -> void:
 	ui_font.base_font = UI_FONT_FILE
 	ui_font.opentype_features = {
 		TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+
+	sfx = Sfx.new()
+	add_child(sfx)
 
 	build_ui()
 
@@ -472,6 +477,7 @@ func make_button(
 
 	button.pressed.connect(
 		func() -> void:
+			sfx.play("button")
 			command_pressed.emit(command))
 
 	return button
