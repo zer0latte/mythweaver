@@ -19,6 +19,7 @@ const ART: String = "res://assets/art/environments/ashford_keep/illustration_ash
 # Gambar pengganti "art" di data: untuk satu scene, atau mulai dari satu baris.
 const SCENE_ART: Dictionary = {}
 const LINE_ART: Dictionary = {"GATE_02": "02b_handing_quest", "BOSS_00": "10_met_goblin_boss",
+	"AFT_04": "03b_retreating", "SIEGE_01": "10_battle_on_keep_hall",
 	"LIGHT_02B": "05_lantern_lit", "LIGHT_03": "06_ending"}
 
 # Token speaker: "center" dan "radius" = area wajah (UV 0..1).
@@ -37,6 +38,9 @@ const TOKEN_SIZE: float = 128.0
 const GOLD := Color("c9a867")
 const PARCHMENT := Color("e8e0cc")
 const PANEL := Color(Color("1f2725"), 0.88)
+const DiceD20 = preload("res://scripts/main/dice_d20.gd")
+const SUCCESS_COLOR := Color("8fe38a")
+const FAILURE_COLOR := Color("ff8a7a")
 
 const BUBBLE_W: float = 1040.0
 const CHARS_PER_SECOND: float = 45.0
@@ -66,11 +70,26 @@ var choice_box: VBoxContainer
 var auto_button: Button
 var speed_button: Button
 var leave_overlay: Control
+var dice: DiceD20
 
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	build_interface()
+	# Panel gelap supaya hasil dadu terbaca di atas gambar terang.
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.05, 0.06, 0.05, 0.92)
+	box.border_color = GOLD
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(12)
+	info_label.add_theme_stylebox_override("normal", box)
+	info_label.add_theme_font_size_override("font_size", 30)
+	info_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	dice = DiceD20.new()
+	add_child(dice)
+	dice.dice_finished.connect(refresh_info)
 	# start_new_adventure() mengosongkan id: berarti mulai dari scene pertama.
 	if GameManager.adventure_scene_id == "":
 		GameManager.adventure_scene_id = AdventureData.START_SCENE[ADVENTURE]
@@ -101,6 +120,7 @@ func open_scene(id: String) -> void:
 
 	lines = data["lines"]
 	info_label.text = ""
+	info_label.add_theme_color_override("font_color", PARCHMENT)
 
 	if data["type"] == "rest":
 		if data.has("level_up_to"):
@@ -141,6 +161,12 @@ func show_line() -> void:
 	else:
 		show_bubble()
 	update_check_button()
+	refresh_info()
+
+
+# Hasil baru terlihat sesudah dadu selesai.
+func refresh_info() -> void:
+	info_label.visible = info_label.text != "" and not dice.active
 
 
 func show_bubble() -> void:
@@ -190,7 +216,7 @@ func reveal_text() -> void:
 
 
 func _process(delta: float) -> void:
-	if leaving or leave_overlay != null or not bubble.visible:
+	if leaving or leave_overlay != null or dice.active or not bubble.visible:
 		return
 	if is_typing():
 		typed += delta * CHARS_PER_SECOND * speed
@@ -286,6 +312,9 @@ func roll(data: Dictionary) -> Dictionary:
 	info_label.text = "d20: %d  %+d  =  %d  vs DC %d    %s" % [check_result["chosen"],
 		check_result["bonus"], check_result["total"], check_result["dc"],
 		tr("SUCCESS") if check_result["success"] else tr("FAILURE")]
+	info_label.add_theme_color_override("font_color",
+		SUCCESS_COLOR if check_result["success"] else FAILURE_COLOR)
+	dice.play_d20(check_result["chosen"])
 	return data["success"] if check_result["success"] else data["failure"]
 
 
@@ -343,7 +372,9 @@ func return_to_menu() -> void:
 # Back = baris sebelumnya. Di awal adventure kembali ke buat karakter.
 # Di tengah adventure minta konfirmasi; hasil dadu tidak bisa diulang.
 func _on_back_pressed() -> void:
-	if leave_overlay != null:
+	if dice.active:
+		dice.skip()
+	elif leave_overlay != null:
 		close_overlay()
 	elif line_index > 0:
 		line_index -= 1

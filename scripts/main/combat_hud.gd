@@ -23,9 +23,13 @@ const MARGIN: float = 16.0 # jarak dari tepi layar
 const TICKER_W: float = 600.0
 const BUTTON_H: float = 84.0 # target sentuh di HP
 
-const COLOR_PANEL: Color = Color(0.09, 0.10, 0.14, 0.85) # sedikit tembus: peta terlihat
-const COLOR_BORDER: Color = Color(0.45, 0.45, 0.55)
-const COLOR_YELLOW: Color = Color(1.0, 0.9, 0.1)
+# TEMA RPG: KULIT GELAP + BINGKAI EMAS TUA
+const COLOR_PANEL: Color = Color(0.085, 0.07, 0.055, 0.92) # sedikit tembus: peta terlihat
+const COLOR_BORDER: Color = Color(0.56, 0.45, 0.25)
+const COLOR_YELLOW: Color = Color(0.95, 0.80, 0.45)
+const COLOR_PARCHMENT: Color = Color(0.93, 0.89, 0.79)
+# Font judul dan tombol (Cinzel, lisensi OFL)
+const TITLE_FONT: FontFile = preload("res://assets/fonts/Cinzel.ttf")
 
 var last_state: Dictionary = {}
 
@@ -125,12 +129,14 @@ func build_ui() -> void:
 
 	# 1. NAMA PETA & LABEL GILIRAN
 
-	map_label = make_label(22)
+	map_label = make_label(22, COLOR_YELLOW)
+	use_title_font(map_label, 22)
 	map_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	map_label.add_theme_constant_override("outline_size", 6)
 	top_left.add_child(map_label)
 
-	turn_label = make_label(20, COLOR_YELLOW)
+	turn_label = make_label(20, COLOR_PARCHMENT)
+	use_title_font(turn_label, 20)
 	turn_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	turn_label.add_theme_constant_override("outline_size", 6)
 	top_left.add_child(turn_label)
@@ -151,6 +157,7 @@ func build_ui() -> void:
 	player_panel.add_child(player_box)
 
 	player_title = make_label(18)
+	use_title_font(player_title, 18)
 	player_box.add_child(player_title)
 
 	var hp_row: HBoxContainer = HBoxContainer.new()
@@ -177,6 +184,7 @@ func build_ui() -> void:
 	context_panel.add_child(context_box)
 
 	context_title = make_label(15, COLOR_YELLOW)
+	use_title_font(context_title, 16)
 	context_box.add_child(context_title)
 
 	context_info = make_label(18)
@@ -207,6 +215,7 @@ func build_ui() -> void:
 	enemy_panel.add_child(enemy_box)
 
 	enemy_title = make_label(18, Color(1.0, 0.55, 0.45))
+	use_title_font(enemy_title, 18)
 	enemy_box.add_child(make_close_row(enemy_title, "close_enemy"))
 
 	var enemy_row: HBoxContainer = HBoxContainer.new()
@@ -233,6 +242,7 @@ func build_ui() -> void:
 	submenu_panel.add_child(submenu_box)
 
 	submenu_title = make_label(15, COLOR_YELLOW)
+	use_title_font(submenu_title, 16)
 	submenu_box.add_child(make_close_row(submenu_title, "back"))
 
 	action_list = VBoxContainer.new()
@@ -276,10 +286,12 @@ func build_ui() -> void:
 
 	# 7. KOTAK PESAN
 
-	var message_panel: PanelContainer = make_panel(COLOR_BORDER)
+	var message_panel: PanelContainer = make_panel(COLOR_YELLOW)
 	ticker.add_child(message_panel)
 
-	message_label = make_label(16)
+	message_label = make_label(20, COLOR_PARCHMENT)
+	message_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	message_label.add_theme_constant_override("outline_size", 5)
 	message_label.custom_minimum_size = Vector2(0, 52)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_panel.add_child(message_label)
@@ -333,17 +345,33 @@ func make_close_row(title: Label, command: String) -> HBoxContainer:
 func make_panel(border: Color) -> PanelContainer:
 
 	var panel: PanelContainer = PanelContainer.new()
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-
-	style.bg_color = COLOR_PANEL
-	style.border_color = border
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(8)
+	var style: StyleBoxFlat = make_box(COLOR_PANEL, border, 5)
+	style.set_content_margin_all(10)
 
 	panel.add_theme_stylebox_override("panel", style)
 
 	return panel
+
+
+func make_box(fill: Color, border: Color, shadow: int) -> StyleBoxFlat:
+
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(2)
+	style.border_width_bottom = 4
+	style.set_corner_radius_all(10)
+	style.shadow_color = Color(0, 0, 0, 0.55)
+	style.shadow_size = shadow
+	style.set_content_margin_all(6)
+
+	return style
+
+
+func use_title_font(control: Control, font_size: int) -> void:
+
+	control.add_theme_font_override("font", TITLE_FONT)
+	control.add_theme_font_size_override("font_size", font_size)
 
 
 func make_label(font_size: int, color: Color = Color.WHITE) -> Label:
@@ -364,17 +392,21 @@ func make_bar(fill_color: Color) -> ProgressBar:
 	var bar: ProgressBar = ProgressBar.new()
 
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 14)
+	bar.custom_minimum_size = Vector2(0, 18)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	var background: StyleBoxFlat = StyleBoxFlat.new()
-	background.bg_color = Color(0.2, 0.2, 0.24)
-	background.set_corner_radius_all(4)
+	background.bg_color = Color(0.04, 0.03, 0.03)
+	background.border_color = COLOR_BORDER
+	background.set_border_width_all(2)
+	background.set_corner_radius_all(6)
 
 	var fill: StyleBoxFlat = StyleBoxFlat.new()
 	fill.bg_color = fill_color
-	fill.set_corner_radius_all(4)
+	fill.border_color = fill_color.lightened(0.35)
+	fill.border_width_top = 3
+	fill.set_corner_radius_all(6)
 
 	bar.add_theme_stylebox_override("background", background)
 	bar.add_theme_stylebox_override("fill", fill)
@@ -392,7 +424,7 @@ func make_button(
 
 	button.text = text
 	button.custom_minimum_size = Vector2(0, height)
-	button.add_theme_font_size_override("font_size", 17)
+	use_title_font(button, 18)
 
 	# TANPA FOKUS: Enter/Space tetap ditangani main.gd, bukan tombol
 
@@ -400,26 +432,26 @@ func make_button(
 
 	for state in ["normal", "hover", "pressed", "disabled"]:
 
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		var base: Color = color
+		var base: Color = color.darkened(0.30)
+		var border: Color = COLOR_BORDER
 
 		if state == "hover":
-			base = color.lightened(0.15)
+			base = color.darkened(0.15)
+			border = COLOR_YELLOW
 		elif state == "pressed":
-			base = color.darkened(0.25)
+			base = color.darkened(0.50)
+			border = COLOR_YELLOW
 		elif state == "disabled":
-			base = Color(0.20, 0.20, 0.24)
+			base = Color(0.14, 0.13, 0.12)
+			border = Color(0.30, 0.27, 0.22)
 
-		base.a = 0.9
-		style.bg_color = base
-		style.border_color = base.lightened(0.30)
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(6)
-		style.set_content_margin_all(6)
+		base.a = 0.95
+		button.add_theme_stylebox_override(state, make_box(base, border, 4))
 
-		button.add_theme_stylebox_override(state, style)
-
-	button.add_theme_color_override("font_disabled_color", Color(0.5, 0.5, 0.55))
+	button.add_theme_color_override("font_color", COLOR_PARCHMENT)
+	button.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	button.add_theme_constant_override("outline_size", 4)
+	button.add_theme_color_override("font_disabled_color", Color(0.48, 0.45, 0.40))
 
 	button.pressed.connect(
 		func() -> void:
@@ -531,7 +563,7 @@ func style_chip(chip: Button, active: bool) -> void:
 	for state in ["normal", "hover", "pressed"]:
 		var style: StyleBoxFlat = chip.get_theme_stylebox(state).duplicate()
 		style.set_border_width_all(4 if active else 2)
-		style.border_color = Color(0.90, 0.78, 0.53) if active else style.bg_color.lightened(0.30)
+		style.border_color = Color(1.0, 0.86, 0.52) if active else COLOR_BORDER
 		chip.add_theme_stylebox_override(state, style)
 
 
@@ -621,4 +653,27 @@ func update_state(state: Dictionary) -> void:
 
 	# PESAN
 
-	message_label.text = state.get("message", "")
+	show_message(str(state.get("message", "")))
+
+
+# PESAN BARU BERKEDIP DAN DIBERI WARNA SESUAI HASIL
+func show_message(text: String) -> void:
+
+	message_label.get_parent().visible = text != ""
+	if text == message_label.text:
+		return
+	message_label.text = text
+
+	var upper: String = text.to_upper()
+	var color: Color = COLOR_PARCHMENT
+	if upper.contains("MISS"):
+		color = Color(0.72, 0.76, 0.82)
+	elif upper.contains("CRITICAL") or upper.contains("HIT") or upper.contains("DAMAGE"):
+		color = Color(1.0, 0.72, 0.35)
+	elif upper.contains("HEAL"):
+		color = Color(0.56, 0.90, 0.54)
+	message_label.add_theme_color_override("font_color", color)
+
+	var panel: Control = message_label.get_parent()
+	panel.modulate = Color(1.7, 1.5, 1.1)
+	create_tween().tween_property(panel, "modulate", Color.WHITE, 0.45)

@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v76 (RINGKAS)
-Updated: 28 Des 2026, 23:05 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v77 (RINGKAS)
+Updated: 29 Des 2026, 17:10 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -15,19 +15,22 @@ DEV-3 scripts/data, game_manager | DEV-4 tests | DEV-5 audio teknis, build | DES
 GPT-0..7 art/audio | ALT-1 art ringan.
 
 ## Status
-SELESAI: s.d. T-117; ilustrasi + map jalan baru dari director. T-118 alur cerita baru (menunggu tes director).
-TES: 65 + 12, Gagal 0. Teks berlaku ada di adventure_database.gd (NASKAH_PT1.md tertinggal).
+SELESAI: s.d. T-118. T-119 (dadu skill check, back di menu, tema HUD, narasi 3 bantuan) menunggu tes director.
+Tes: 65 + 12, Gagal 0.
+APK pertama: masalah yang dicatat = tombol back tidak menutup game (diperbaiki di T-119, perlu dites di HP).
+Standar director: terinspirasi DnD / Baldur's Gate; jangan mengecewakan pemain.
 
 ## Antrean
-1. Director: apply T-118, main dari awal, export APK, catat temuan.
-2. T-077b + T-076 (DEV-2), T-078 (DEV-5).
+1. Director: tes T-119 di PC + HP.
+2. T-077b tombol Continue + auto-save (DEV-2), T-078 SFX dadu/tombol (DEV-5).
 3. T-109 tes alur (DEV-4), T-070 build (DEV-5), Playtest 1.
+Ide lanjutan tampilan: chip giliran bergambar token.
 
-## Limit GPT (29 Des, bisa dipakai sesudah)
-GPT-4 16:50, GPT-1 17:06, GPT-6 19:16, ALT-1 20:56, GPT-7 21:32, GPT-5 23:50.
+## Limit GPT (29 Des)
+Sudah bisa: GPT-4 (16:50), GPT-1 (17:06). Menyusul: GPT-6 19:16, ALT-1 20:56, GPT-7 21:32, GPT-5 23:50.
 
 ## Log
-67j27m (s.d. 28 Des 04:24) + 16:30-18:47 (2j17m) + 19:19-23:05 (3j46m) = 73 jam 30 menit.
+73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) = 74 jam 15 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.

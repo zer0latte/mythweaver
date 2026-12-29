@@ -660,3 +660,8 @@ Prompt rencana (teks final belum dikonfirmasi). Bagian umum untuk A dan B:
 - A: `Scene (03): silent inner courtyard of the ruined keep at dusk, broken arch in shadow, a faint glint of an arrow tip hidden behind it, no visible characters.`
 - B: `Scene (04): the great lantern on top of the keep tower relit, warm golden light spilling over the valley and the village below, night sky, hopeful mood.`
 - C: `Same art style as attached. Square 1:1 bust of a human keep soldier, simple iron helmet, green tabard with a gold tree, calm determined face, centered, very dark plain background, no text. Original character.`
+
+## Font (29 Des 2026)
+| File | Sumber | Lisensi | Komersial | Atribusi |
+|---|---|---|---|---|
+| assets/fonts/Cinzel.ttf | github.com/google/fonts (ofl/cinzel) | SIL OFL 1.1, teks di Cinzel_OFL.txt | boleh | sertakan teks lisensi; cantumkan di Credits |

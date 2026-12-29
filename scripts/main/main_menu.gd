@@ -28,8 +28,8 @@ var selected_adventure: String = ""
 
 
 func _ready() -> void:
-	# Di menu utama Back Android = keluar; di layar lain = kembali ke menu.
-	get_tree().quit_on_go_back = true
+	# Back Android ditangani sendiri: menu utama = tanya keluar; layar lain = kembali.
+	get_tree().quit_on_go_back = false
 	build_menu()
 
 
@@ -240,11 +240,22 @@ func close_overlay() -> void:
 	overlay.queue_free()
 	overlay = null
 	menu_view.show()
-	get_tree().set_deferred("quit_on_go_back", true)
 
 
 func go_back() -> void:
-	close_overlay()
+	if overlay != null:
+		close_overlay()
+	else:
+		open_exit_confirm()
+
+
+func open_exit_confirm() -> void:
+	var page := open_overlay()
+	page.alignment = BoxContainer.ALIGNMENT_CENTER
+	var question := make_label(page, tr("Exit Mythweaver?"), 34, Color("c9a867"))
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	make_button(page, tr("STAY"), close_overlay)
+	make_button(page, tr("EXIT"), _on_exit_pressed)
 
 
 func _notification(what: int) -> void:

@@ -434,7 +434,7 @@ func test_18_kalah_dan_main_menu() -> void:
 	await process_frame
 	await process_frame
 	check(current_scene != null and current_scene.scene_file_path.ends_with("main_menu.tscn"), "pindah ke main menu")
-	check(quit_on_go_back, "Back normal lagi di luar combat")
+	check(not quit_on_go_back, "Main menu menangani Back sendiri (tanya keluar)")
 	reached_end = true
 
 
