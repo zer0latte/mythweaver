@@ -28,8 +28,13 @@ const COLOR_PANEL: Color = Color(0.085, 0.07, 0.055, 0.92) # sedikit tembus: pet
 const COLOR_BORDER: Color = Color(0.56, 0.45, 0.25)
 const COLOR_YELLOW: Color = Color(0.95, 0.80, 0.45)
 const COLOR_PARCHMENT: Color = Color(0.93, 0.89, 0.79)
-# Font judul dan tombol (Cinzel, lisensi OFL)
-const TITLE_FONT: FontFile = preload("res://assets/fonts/Cinzel.ttf")
+# DUA FONT (lisensi OFL, T-120):
+# Cinzel Bold  = judul besar (nama peta, ronde, judul panel)
+# Alegreya Bold = tombol, nama unit, chip (huruf kecil tetap jelas di HP)
+const TITLE_FONT: FontFile = preload("res://assets/fonts/Cinzel-Bold.ttf")
+const UI_FONT_FILE: FontFile = preload("res://assets/fonts/Alegreya-Bold.ttf")
+# Alegreya dengan angka sejajar (lnum), dibuat di _ready()
+var ui_font: FontVariation = FontVariation.new()
 
 var last_state: Dictionary = {}
 
@@ -81,6 +86,12 @@ var dice: DiceD20
 func _ready() -> void:
 
 	layer = 10
+
+	# ANGKA HP DAN INITIATIVE SAMA TINGGI (HARUS SEBELUM build_ui)
+	ui_font.base_font = UI_FONT_FILE
+	ui_font.opentype_features = {
+		TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+
 	build_ui()
 
 	# PALING AKHIR SUPAYA TAMPIL DI ATAS SEMUA PANEL HUD
@@ -136,7 +147,7 @@ func build_ui() -> void:
 	top_left.add_child(map_label)
 
 	turn_label = make_label(20, COLOR_PARCHMENT)
-	use_title_font(turn_label, 20)
+	use_title_font(turn_label, 24)
 	turn_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	turn_label.add_theme_constant_override("outline_size", 6)
 	top_left.add_child(turn_label)
@@ -157,7 +168,7 @@ func build_ui() -> void:
 	player_panel.add_child(player_box)
 
 	player_title = make_label(18)
-	use_title_font(player_title, 18)
+	use_ui_font(player_title, 21)
 	player_box.add_child(player_title)
 
 	var hp_row: HBoxContainer = HBoxContainer.new()
@@ -184,7 +195,7 @@ func build_ui() -> void:
 	context_panel.add_child(context_box)
 
 	context_title = make_label(15, COLOR_YELLOW)
-	use_title_font(context_title, 16)
+	use_title_font(context_title, 19)
 	context_box.add_child(context_title)
 
 	context_info = make_label(18)
@@ -215,7 +226,7 @@ func build_ui() -> void:
 	enemy_panel.add_child(enemy_box)
 
 	enemy_title = make_label(18, Color(1.0, 0.55, 0.45))
-	use_title_font(enemy_title, 18)
+	use_ui_font(enemy_title, 21)
 	enemy_box.add_child(make_close_row(enemy_title, "close_enemy"))
 
 	var enemy_row: HBoxContainer = HBoxContainer.new()
@@ -242,7 +253,7 @@ func build_ui() -> void:
 	submenu_panel.add_child(submenu_box)
 
 	submenu_title = make_label(15, COLOR_YELLOW)
-	use_title_font(submenu_title, 16)
+	use_title_font(submenu_title, 19)
 	submenu_box.add_child(make_close_row(submenu_title, "back"))
 
 	action_list = VBoxContainer.new()
@@ -374,6 +385,12 @@ func use_title_font(control: Control, font_size: int) -> void:
 	control.add_theme_font_size_override("font_size", font_size)
 
 
+func use_ui_font(control: Control, font_size: int) -> void:
+
+	control.add_theme_font_override("font", ui_font)
+	control.add_theme_font_size_override("font_size", font_size)
+
+
 func make_label(font_size: int, color: Color = Color.WHITE) -> Label:
 
 	var label: Label = Label.new()
@@ -424,7 +441,7 @@ func make_button(
 
 	button.text = text
 	button.custom_minimum_size = Vector2(0, height)
-	use_title_font(button, 18)
+	use_ui_font(button, 21)
 
 	# TANPA FOKUS: Enter/Space tetap ditangani main.gd, bukan tombol
 

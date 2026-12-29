@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v77 (RINGKAS)
-Updated: 29 Des 2026, 17:10 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v78 (RINGKAS)
+Updated: 30 Des 2026, 05:48 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -22,7 +22,8 @@ Standar director: terinspirasi DnD / Baldur's Gate; jangan mengecewakan pemain.
 
 ## Antrean
 1. Director: tes T-119 di PC + HP.
-2. T-077b tombol Continue + auto-save (DEV-2), T-078 SFX dadu/tombol (DEV-5).
+2. T-077b SELESAI (dikonfirmasi 30 Des). T-120 font HUD lebih jelas (PM): menunggu tes director. Berikutnya T-078 SFX dadu/tombol (DEV-5).
+   Catatan: Credits belum menyebut font Cinzel dan Alegreya.
 3. T-109 tes alur (DEV-4), T-070 build (DEV-5), Playtest 1.
 Ide lanjutan tampilan: chip giliran bergambar token.
 
@@ -30,7 +31,7 @@ Ide lanjutan tampilan: chip giliran bergambar token.
 Sudah bisa: GPT-4 (16:50), GPT-1 (17:06). Menyusul: GPT-6 19:16, ALT-1 20:56, GPT-7 21:32, GPT-5 23:50.
 
 ## Log
-73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) = 74 jam 15 menit.
+73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) + 30 Des 05:20-05:48 (28m) = 74 jam 43 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.

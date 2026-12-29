@@ -665,3 +665,5 @@ Prompt rencana (teks final belum dikonfirmasi). Bagian umum untuk A dan B:
 | File | Sumber | Lisensi | Komersial | Atribusi |
 |---|---|---|---|---|
 | assets/fonts/Cinzel.ttf | github.com/google/fonts (ofl/cinzel) | SIL OFL 1.1, teks di Cinzel_OFL.txt | boleh | sertakan teks lisensi; cantumkan di Credits |
+| assets/fonts/Cinzel-Bold.ttf | instans wght 700 dari Cinzel.ttf (fontTools) | SIL OFL 1.1, Cinzel_OFL.txt | boleh | sertakan teks lisensi; cantumkan di Credits |
+| assets/fonts/Alegreya-Bold.ttf | instans wght 700 dari github.com/google/fonts (ofl/alegreya) | SIL OFL 1.1, Alegreya_OFL.txt | boleh | sertakan teks lisensi; cantumkan di Credits |
