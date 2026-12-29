@@ -11,11 +11,13 @@ const AdventureData = preload("res://scripts/data/adventure_database.gd")
 
 const CHARACTER_SCENE: String = "res://scenes/ui/character_select.tscn"
 const CREDITS_SCENE: String = "res://scenes/ui/credits.tscn"
+const STORY_SCENE: String = "res://scenes/ui/prologue.tscn"
 const GOLD := Color(0.79, 0.66, 0.40)
 const PARCHMENT := Color(0.91, 0.88, 0.80)
 const MUTED := Color(0.66, 0.69, 0.64)
 const PANEL := Color(0.12, 0.15, 0.145, 0.95)
 
+var continue_button: Button # null bila tidak ada save
 var start_button: Button
 var settings_button: Button
 var credits_button: Button
@@ -74,6 +76,8 @@ func build_menu() -> void:
 
 	make_label(column, "MYTHWEAVER", 56, GOLD)
 	make_label(column, tr("Weave Your Own Legend"), 24, PARCHMENT)
+	if GameManager.has_save():
+		continue_button = make_button(column, tr("CONTINUE"), _on_continue_pressed)
 	start_button = make_button(column, tr("START ADVENTURE"), open_adventures)
 	settings_button = make_button(column, tr("SETTINGS"), open_settings)
 	credits_button = make_button(column, tr("CREDITS"), _on_credits_pressed)
@@ -81,6 +85,17 @@ func build_menu() -> void:
 
 	var version := make_label(menu_view, "PLAYABLE PROTOTYPE 1.0", 18, MUTED)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+
+
+# ---------- CONTINUE ----------
+
+# Selalu lewat prologue: scene combat dialihkan ke main.tscn dari sana.
+func _on_continue_pressed() -> void:
+	if not GameManager.load_game():
+		continue_button.hide() # save rusak atau sudah hilang
+		return
+	if get_tree().change_scene_to_file(STORY_SCENE) != OK:
+		push_error("FAILED TO LOAD STORY SCENE")
 
 
 # ---------- CHOOSE ADVENTURE ----------

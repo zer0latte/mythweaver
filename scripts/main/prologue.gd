@@ -113,7 +113,9 @@ func open_scene(id: String) -> void:
 		push_error("Scene adventure tidak dikenal: " + id)
 		return_to_menu()
 		return
+	# Auto-save combat terjadi di sini, sebelum pindah ke main.tscn (T-077b).
 	if data["type"] == "combat":
+		GameManager.save_game()
 		leaving = true
 		get_tree().change_scene_to_file.call_deferred(MAIN_SCENE)
 		return
@@ -131,6 +133,8 @@ func open_scene(id: String) -> void:
 		info_label.text = "%s    %s %d    HP %d/%d" % [tr("Long rest complete."),
 			tr("Level"), player["level"], player["hp"], player["max_hp"]]
 
+	# Sesudah level up dan long rest, supaya hasilnya ikut tersimpan.
+	GameManager.save_game()
 	show_line()
 
 
@@ -355,6 +359,7 @@ func _on_continue_pressed() -> void:
 func finish_scene() -> void:
 	var next: String = scene_data()["next"]
 	if next == "":
+		GameManager.delete_save() # tamat: tombol Continue hilang
 		return_to_menu()
 		return
 	GameManager.adventure_scene_id = next
@@ -401,7 +406,7 @@ func open_overlay() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 24)
 	center.add_child(box)
-	box.add_child(make_label(tr("Return to main menu? Progress will be lost."), 26, GOLD))
+	box.add_child(make_label(tr("Return to main menu? Continue restarts this scene."), 26, GOLD))
 	box.add_child(make_button(tr("STAY"), close_overlay))
 	box.add_child(make_button(tr("LEAVE"), return_to_menu))
 
