@@ -17,8 +17,9 @@ const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const CHARACTER_SCENE: String = "res://scenes/ui/character_select.tscn"
 const ART: String = "res://assets/art/environments/ashford_keep/illustration_ashford_%s.png"
 # Gambar pengganti "art" di data: untuk satu scene, atau mulai dari satu baris.
-const SCENE_ART: Dictionary = {"S5A": "10_met_goblin_boss"}
-const LINE_ART: Dictionary = {"GATE_02": "02b_handing_quest"}
+const SCENE_ART: Dictionary = {}
+const LINE_ART: Dictionary = {"GATE_02": "02b_handing_quest", "BOSS_00": "10_met_goblin_boss",
+	"LIGHT_02B": "05_lantern_lit", "LIGHT_03": "06_ending"}
 
 # Token speaker: "center" dan "radius" = area wajah (UV 0..1).
 const SPEAKER_TOKENS: Dictionary = {

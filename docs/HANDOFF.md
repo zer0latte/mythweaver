@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v75 (RINGKAS)
-Updated: 28 Des 2026, 04:24 WITA (logout). Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v76 (RINGKAS)
+Updated: 28 Des 2026, 23:05 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -15,17 +15,19 @@ DEV-3 scripts/data, game_manager | DEV-4 tests | DEV-5 audio teknis, build | DES
 GPT-0..7 art/audio | ALT-1 art ringan.
 
 ## Status
-SELESAI: s.d. T-108, T-110 s.d. T-117, T-107 (3 map), T-077a (fungsi simpan/muat; tombol Continue belum ada).
-Director merevisi scene 4. Potret 58/216.
-Umpan balik: notifikasi narasi dan combat kurang jelas -> T-076.
+SELESAI: s.d. T-117; ilustrasi + map jalan baru dari director. T-118 alur cerita baru (menunggu tes director).
+TES: 65 + 12, Gagal 0. Teks berlaku ada di adventure_database.gd (NASKAH_PT1.md tertinggal).
 
-## Mulai sesi berikutnya
-1. Director export APK, coba di HP, catat temuan.
+## Antrean
+1. Director: apply T-118, main dari awal, export APK, catat temuan.
 2. T-077b + T-076 (DEV-2), T-078 (DEV-5).
-3. T-109 tes alur penuh (DEV-4), T-070 build (DEV-5), Playtest 1.
+3. T-109 tes alur (DEV-4), T-070 build (DEV-5), Playtest 1.
+
+## Limit GPT (29 Des, bisa dipakai sesudah)
+GPT-4 16:50, GPT-1 17:06, GPT-6 19:16, ALT-1 20:56, GPT-7 21:32, GPT-5 23:50.
 
 ## Log
-66j32m (s.d. 03:29) + 03:29-04:24 (55m) = 67 jam 27 menit.
+67j27m (s.d. 28 Des 04:24) + 16:30-18:47 (2j17m) + 19:19-23:05 (3j46m) = 73 jam 30 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.
