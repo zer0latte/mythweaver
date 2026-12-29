@@ -5,7 +5,8 @@ extends Control
 # Scene dan naskah dari adventure_database.gd.
 # Scene aktif = GameManager.adventure_scene_id.
 # Selesai: id = next; combat -> main.tscn, selain itu tetap di layar ini.
-# Chat bubble: tap = tampilkan penuh, tap lagi = lanjut; AUTO, SPEED, SKIP.
+# Chat bubble: tap = tampilkan penuh, tap lagi = lanjut.
+# Ikon AUTO, SPEED, SKIP menempel di tepi bawah bubble (T-121).
 # ==================================================
 
 const AdventureData = preload("res://scripts/data/adventure_database.gd")
@@ -43,6 +44,14 @@ const SUCCESS_COLOR := Color("8fe38a")
 const FAILURE_COLOR := Color("ff8a7a")
 
 const BUBBLE_W: float = 1040.0
+const BUBBLE_TOP: float = -268.0 # diukur dari tepi bawah layar
+const BUBBLE_BOTTOM: float = -52.0
+const ICON_SIZE: float = 64.0 # target sentuh di HP
+const REST_NOTICE_SECONDS: float = 3.0
+# Gambar yang bagian atasnya penting: dipotong dari bawah saja.
+const TOP_ART: Array = ["03a_keep_road"]
+const TITLE_FONT: FontFile = preload("res://assets/fonts/Cinzel-Bold.ttf")
+const STORY_FONT: FontFile = preload("res://assets/fonts/Alegreya-Bold.ttf")
 const CHARS_PER_SECOND: float = 45.0
 const AUTO_DELAY: float = 1.5 # ditambah 1 detik per 30 karakter
 
@@ -60,6 +69,8 @@ var auto_wait: float = 0.0
 
 var illustration: TextureRect
 var bubble: PanelContainer
+var deco: Control # hiasan, papan nama, dan ikon di tepi bubble
+var name_plate: PanelContainer
 var npc_token: Control
 var player_token: Control
 var speaker_label: Label
@@ -69,6 +80,7 @@ var check_button: Button
 var choice_box: VBoxContainer
 var auto_button: Button
 var speed_button: Button
+var skip_button: Button
 var leave_overlay: Control
 var dice: DiceD20
 
@@ -132,6 +144,8 @@ func open_scene(id: String) -> void:
 		var player: Dictionary = GameManager.get_player_data()
 		info_label.text = "%s    %s %d    HP %d/%d" % [tr("Long rest complete."),
 			tr("Level"), player["level"], player["hp"], player["max_hp"]]
+		# Notif hanya sebentar, tidak menempel sepanjang scene.
+		get_tree().create_timer(REST_NOTICE_SECONDS).timeout.connect(clear_notice.bind(id))
 
 	# Sesudah level up dan long rest, supaya hasilnya ikut tersimpan.
 	GameManager.save_game()
@@ -151,14 +165,37 @@ func current_art() -> String:
 	return ART % art
 
 
+func clear_notice(id: String) -> void:
+	if scene_id == id:
+		info_label.text = ""
+		refresh_info()
+
+
+# Gambar di TOP_ART dipangkas sesuai rasio layar, bagian atas dipertahankan.
+func load_art(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	var texture: Texture2D = load(path)
+	for art_name in TOP_ART:
+		if path == ART % art_name:
+			var screen := get_viewport_rect().size
+			var height: float = texture.get_width() * screen.y / screen.x
+			if height < texture.get_height():
+				var cropped := AtlasTexture.new()
+				cropped.atlas = texture
+				cropped.region = Rect2(0, 0, texture.get_width(), height)
+				return cropped
+	return texture
+
+
 func show_line() -> void:
-	var art := current_art()
-	illustration.texture = load(art) if ResourceLoader.exists(art) else null
+	illustration.texture = load_art(current_art())
 
 	for child in choice_box.get_children():
 		choice_box.remove_child(child)
 		child.queue_free()
 	bubble.visible = not at_choice()
+	deco.visible = bubble.visible
 	choice_box.visible = at_choice()
 	if at_choice():
 		show_choices()
@@ -178,10 +215,9 @@ func show_bubble() -> void:
 	var speaker: String = AdventureData.LINES[line_id]["speaker"]
 	var is_player := speaker == "Player"
 
-	speaker_label.visible = speaker != ""
+	name_plate.visible = speaker != ""
 	speaker_label.text = player_name() if is_player else tr(speaker)
-	speaker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_player \
-		else HORIZONTAL_ALIGNMENT_LEFT
+	place_name_plate(is_player)
 	story_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if speaker == "" \
 		else HORIZONTAL_ALIGNMENT_LEFT
 	set_token(player_token, player_art() if is_player else {})
@@ -241,7 +277,8 @@ func _process(delta: float) -> void:
 func set_auto(on: bool) -> void:
 	auto_on = on
 	auto_wait = 0.0
-	auto_button.text = tr("AUTO: ON") if on else tr("AUTO")
+	auto_button.set_meta("on", on)
+	auto_button.queue_redraw()
 
 
 func _on_auto_pressed() -> void:
@@ -250,7 +287,8 @@ func _on_auto_pressed() -> void:
 
 func _on_speed_pressed() -> void:
 	speed = 2 if speed == 1 else 1
-	speed_button.text = "%s %dx" % [tr("SPEED"), speed]
+	speed_button.set_meta("on", speed == 2)
+	speed_button.queue_redraw()
 
 
 # Lompat sampai pilihan, skill check, atau combat.
@@ -434,6 +472,7 @@ func build_interface() -> void:
 	add_child(catcher)
 
 	var title := make_label(tr(AdventureData.ADVENTURES[0]["title"]), 28, GOLD)
+	title.add_theme_font_override("font", TITLE_FONT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	place(title, 0.0, 16.0, 56.0)
 
@@ -446,8 +485,17 @@ func build_interface() -> void:
 
 	bubble = PanelContainer.new()
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bubble.add_theme_stylebox_override("panel", make_box(PANEL))
-	place(bubble, 1.0, -312.0, -112.0)
+	var frame := make_box(Color(0.085, 0.07, 0.055, 0.93), GOLD)
+	frame.set_border_width_all(3)
+	frame.set_corner_radius_all(14)
+	frame.shadow_color = Color(0, 0, 0, 0.6)
+	frame.shadow_size = 10
+	frame.content_margin_left = 24
+	frame.content_margin_right = 24
+	frame.content_margin_top = 28
+	frame.content_margin_bottom = 36
+	bubble.add_theme_stylebox_override("panel", frame)
+	place(bubble, 1.0, BUBBLE_TOP, BUBBLE_BOTTOM)
 
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -463,14 +511,15 @@ func build_interface() -> void:
 	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(text_box)
 
-	speaker_label = make_label("", 24, GOLD)
-	text_box.add_child(speaker_label)
 	story_text = make_label("", 28, PARCHMENT)
+	story_text.add_theme_font_override("font", STORY_FONT)
 	story_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	text_box.add_child(story_text)
 
 	player_token = make_token(GOLD)
 	row.add_child(player_token)
+
+	build_deco()
 
 	choice_box = VBoxContainer.new()
 	choice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -478,16 +527,108 @@ func build_interface() -> void:
 	choice_box.add_theme_constant_override("separation", 12)
 	place(choice_box, 1.0, -312.0, -112.0)
 
-	var controls := HBoxContainer.new()
-	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 20)
-	place(controls, 1.0, -100.0, -12.0)
-	auto_button = make_button(tr("AUTO"), _on_auto_pressed, 240.0)
-	controls.add_child(auto_button)
-	speed_button = make_button("%s 1x" % tr("SPEED"), _on_speed_pressed, 240.0)
-	controls.add_child(speed_button)
-	controls.add_child(make_button(tr("SKIP"), _on_skip_pressed, 240.0))
+
+# Lapisan di atas bubble: garis dalam, permata sudut, papan nama, ikon.
+func build_deco() -> void:
+	deco = Control.new()
+	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place(deco, 1.0, BUBBLE_TOP, BUBBLE_BOTTOM)
+	deco.draw.connect(draw_deco)
+
+	name_plate = PanelContainer.new()
+	name_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate := make_box(Color(0.24, 0.10, 0.08), GOLD)
+	plate.set_corner_radius_all(8)
+	plate.set_content_margin_all(4)
+	plate.content_margin_left = 24
+	plate.content_margin_right = 24
+	name_plate.add_theme_stylebox_override("panel", plate)
+	deco.add_child(name_plate)
+	speaker_label = make_label("", 24, Color("f2cf7a"))
+	speaker_label.add_theme_font_override("font", TITLE_FONT)
+	speaker_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	name_plate.add_child(speaker_label)
+
+	var icons := HBoxContainer.new()
+	icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icons.add_theme_constant_override("separation", 10)
+	deco.add_child(icons)
+	auto_button = make_icon_button("auto", _on_auto_pressed)
+	speed_button = make_icon_button("speed", _on_speed_pressed)
+	skip_button = make_icon_button("skip", _on_skip_pressed)
+	for button in [auto_button, speed_button, skip_button]:
+		icons.add_child(button)
+	# Menunggang tepi bawah, rata kanan.
+	var width: float = ICON_SIZE * 3 + 20
+	icons.anchor_left = 1.0
+	icons.anchor_right = 1.0
+	icons.anchor_top = 1.0
+	icons.anchor_bottom = 1.0
+	icons.offset_left = -width - 24
+	icons.offset_right = -24
+	icons.offset_top = -ICON_SIZE / 2.0
+	icons.offset_bottom = ICON_SIZE / 2.0
+
+
+# Papan nama menunggang tepi atas: kiri untuk NPC, kanan untuk pemain.
+func place_name_plate(right: bool) -> void:
+	var side: float = 1.0 if right else 0.0
+	name_plate.anchor_left = side
+	name_plate.anchor_right = side
+	name_plate.offset_left = -32.0 if right else 32.0
+	name_plate.offset_right = name_plate.offset_left
+	name_plate.offset_top = -24.0
+	name_plate.offset_bottom = 20.0
+	name_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN if right \
+		else Control.GROW_DIRECTION_END
+	name_plate.reset_size.call_deferred()
+
+
+func draw_deco() -> void:
+	var size_now := deco.size
+	deco.draw_rect(Rect2(Vector2(9, 9), size_now - Vector2(18, 18)),
+		Color(GOLD, 0.35), false, 1.0)
+	for corner in [Vector2.ZERO, Vector2(size_now.x, 0), Vector2(0, size_now.y), size_now]:
+		var at: Vector2 = corner.clamp(Vector2(3, 3), size_now - Vector2(3, 3))
+		deco.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -11),
+			at + Vector2(11, 0), at + Vector2(0, 11), at + Vector2(-11, 0)]), GOLD)
+
+
+# Ikon digambar sendiri supaya tidak bergantung pada huruf simbol di HP.
+func make_icon_button(kind: String, action: Callable) -> Button:
+	var button := make_button("", action, ICON_SIZE)
+	button.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
+	for state in ["normal", "hover", "pressed"]:
+		var style := make_box(Color(0.16, 0.12, 0.08),
+			GOLD.darkened(0.2) if state == "normal" else GOLD)
+		style.set_corner_radius_all(int(ICON_SIZE / 2.0))
+		button.add_theme_stylebox_override(state, style)
+	button.set_meta("on", false)
+	button.draw.connect(draw_icon.bind(button, kind))
+	return button
+
+
+func draw_icon(button: Button, kind: String) -> void:
+	var on: bool = button.get_meta("on")
+	var color: Color = Color("ffd873") if on else PARCHMENT
+	var mid := button.size / 2.0
+	var play := func(x: float) -> void:
+		button.draw_colored_polygon(PackedVector2Array([mid + Vector2(x, -12),
+			mid + Vector2(x + 16, 0), mid + Vector2(x, 12)]), color)
+	if kind == "auto":
+		if on: # sedang jalan: tampilkan pause
+			button.draw_rect(Rect2(mid + Vector2(-10, -12), Vector2(7, 24)), color)
+			button.draw_rect(Rect2(mid + Vector2(3, -12), Vector2(7, 24)), color)
+		else:
+			play.call(-6.0)
+	elif kind == "speed":
+		play.call(-15.0)
+		play.call(1.0)
+	else: # skip
+		play.call(-12.0)
+		button.draw_rect(Rect2(mid + Vector2(6, -12), Vector2(6, 24)), color)
+	if on:
+		button.draw_arc(mid, mid.x - 4.0, 0, TAU, 40, color, 2.0, true)
 
 
 # Lebar tetap, di tengah; top/bottom diukur dari tepi atas (0) atau bawah (1).
