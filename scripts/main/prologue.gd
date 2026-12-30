@@ -21,7 +21,7 @@ const ART: String = "res://assets/art/environments/ashford_keep/illustration_ash
 const SCENE_ART: Dictionary = {}
 const LINE_ART: Dictionary = {"GATE_02": "02b_handing_quest", "BOSS_00": "10_met_goblin_boss",
 	"AFT_04": "03b_retreating", "SIEGE_01": "10_battle_on_keep_hall",
-	"LIGHT_02B": "05_lantern_lit", "LIGHT_03": "06_ending"}
+	"LIGHT_02B": "05_lantern_lit", "LIGHT_03": "06b_tower_lights"}
 
 # Token speaker: "center" dan "radius" = area wajah (UV 0..1).
 const SPEAKER_TOKENS: Dictionary = {

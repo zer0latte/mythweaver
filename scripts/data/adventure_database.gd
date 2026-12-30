@@ -45,7 +45,7 @@ const SCENES: Dictionary = {
 		"S5": {"type": "rest", "art": "04_campfire", "lines": ["CAMP_01", "CAMP_02", "CAMP_03", "CAMP_04", "CAMP_05", "CAMP_06", "CAMP_07", "CAMP_08", "CAMP_09", "CAMP_10", "CAMP_11", "CAMP_12", "CAMP_13", "CAMP_14", "LVL_01"], "long_rest": true, "level_up_to": 2, "autosave": true, "next": "S5A"},
 		"S5A": {"type": "narration", "art": "04a_reinforcement_arrived", "lines": ["MORN_01", "MORN_02", "MORN_03", "SIEGE_01", "SIEGE_02", "BOSS_00", "BOSS_01", "BRAM_01", "BOSS_02", "BOSS_03", "BOSS_04"], "autosave": false, "next": "E3"},
 		"E3": {"type": "combat", "lines": [], "enemies": ["goblin_boss", "goblin_archer"], "allies": ["warden_maren"], "autosave": false, "next": "S5T"},
-		"S5T": {"type": "narration", "art": "10_battle_on_keep_hall", "lines": ["QUAKE_01"], "autosave": false, "next": "S5B"},
+		"S5T": {"type": "narration", "art": "10_after_battle", "lines": ["QUAKE_01"], "autosave": false, "next": "S5B"},
 		"S5B": {"type": "narration", "art": "05a_putting_flamestone", "lines": ["LIGHT_01", "LIGHT_02", "LIGHT_02B", "LIGHT_03", "LIGHT_04"], "autosave": false, "next": "S5C"},
 		"S5C": {"type": "narration", "art": "09_pendant_fade", "lines": ["PEND_00", "PEND_01", "PEND_02", "PEND_03", "PEND_04", "PEND_05"], "autosave": false, "next": "S6"},
 		"S6": {"type": "ending", "art": "06_ending", "lines": ["END_01", "END_02"], "autosave": false, "next": ""}
