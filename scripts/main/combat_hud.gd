@@ -18,6 +18,18 @@ signal dice_finished
 
 const DiceD20 = preload("res://scripts/main/dice_d20.gd")
 const Sfx = preload("res://scripts/main/sfx.gd")
+const SpellData = preload("res://scripts/data/spell_database.gd")
+const ItemData = preload("res://scripts/data/item_database.gd")
+
+# AKSI SELAIN SPELL: [JUDUL, PENJELASAN]. ID TANPA ENTRI = TANPA TOMBOL INFO
+const ACTION_INFO: Dictionary = {
+	"attack": ["Attack", "Attack with your weapon: d20 + attack bonus vs the target's AC."],
+	"dash": ["Dash", "Gain extra movement this turn, equal to your speed."],
+	"disengage": ["Disengage", "Your movement this turn does not provoke opportunity attacks."],
+	"spells": ["Spells", "Open your spell list. Spells of level 1 or higher use a spell slot; cantrips are free."],
+	"second_wind": ["Second Wind", "Bonus action. Recover some of your own HP. Usable once until you rest."],
+	"rage": ["Rage", "Bonus action. Your weapon attacks deal extra damage and damage from enemy weapons is halved. Ends early if you neither attack nor take damage."],
+	"unarmed_strike": ["Unarmed Strike", "Bonus action after attacking. Strike once more without a weapon."]}
 
 const SIDE_W: float = 232.0 # lebar kolom kiri/kanan
 const MARGIN: float = 16.0 # jarak dari tepi layar
@@ -88,6 +100,10 @@ var bonus_label: Label
 var bonus_list: VBoxContainer
 var bonus_buttons: Dictionary = {} # id aksi -> Button
 
+var info_panel: Control # kotak penjelasan skill / spell
+var info_title: Label
+var info_text: Label
+
 var command_grid: GridContainer
 var move_button: Button
 var action_button: Button
@@ -114,6 +130,7 @@ func _ready() -> void:
 	add_child(sfx)
 
 	build_ui()
+	build_info_panel()
 
 	# PALING AKHIR SUPAYA TAMPIL DI ATAS SEMUA PANEL HUD
 
@@ -622,10 +639,11 @@ func make_button(
 	button.add_theme_constant_override("outline_size", 4)
 	button.add_theme_color_override("font_disabled_color", Color(0.48, 0.45, 0.40))
 
-	button.pressed.connect(
-		func() -> void:
-			sfx.play("button")
-			command_pressed.emit(command))
+	if command != "":
+		button.pressed.connect(
+			func() -> void:
+				sfx.play("button")
+				command_pressed.emit(command))
 
 	return button
 
@@ -644,14 +662,21 @@ func update_action_buttons(list: VBoxContainer, buttons: Dictionary, actions: Ar
 
 	if ids != buttons.keys():
 		for old_button in buttons.values():
-			list.remove_child(old_button)
-			old_button.queue_free()
+			var old_row: Node = old_button.get_parent()
+			list.remove_child(old_row)
+			old_row.queue_free()
 		buttons.clear()
 
 		for id in ids:
 			var new_button: Button = make_button("", "ability:" + id, color, 72)
 			new_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			list.add_child(new_button)
+			new_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var row: HBoxContainer = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			row.add_child(new_button)
+			if not info_for(id).is_empty():
+				row.add_child(make_info_button(id))
+			list.add_child(row)
 			buttons[id] = new_button
 
 	for action in actions:
@@ -663,6 +688,145 @@ func update_action_buttons(list: VBoxContainer, buttons: Dictionary, actions: Ar
 		button.disabled = not action.get("enabled", false)
 		# T-124: 5 tombol (dengan POTION) harus tetap muat di layar 720
 		button.custom_minimum_size.y = 72 if actions.size() <= 4 else 60
+
+
+# ==================================================
+# PENJELASAN SKILL / SPELL (T-130). ANGKA SPELL DAN POTION DARI DATABASE
+# ==================================================
+
+func make_info_button(id: String) -> Button:
+
+	var button: Button = make_button("i", "", Color(0.28, 0.28, 0.34), 72)
+	button.custom_minimum_size = Vector2(48, 72)
+	# HANYA MEMBUKA PENJELASAN, TIDAK MENGIRIM PERINTAH KE GAME
+	button.pressed.connect(show_info.bind(id))
+
+	return button
+
+
+# HASIL: [judul, penjelasan] ATAU [] KALAU TIDAK ADA
+func info_for(id: String) -> Array:
+
+	if id.begins_with("spell:") or id.begins_with("toggle:"):
+		var spell_id: String = id.get_slice(":", 1)
+		if not SpellData.SPELL_DATABASE.has(spell_id):
+			return []
+		var spell: Dictionary = SpellData.SPELL_DATABASE[spell_id]
+		return [str(spell["name"]), describe_spell(spell)]
+
+	if id == "potion":
+		var potion: Dictionary = ItemData.ITEM_DATABASE["potion_of_healing"]
+		return [str(potion["name"]), tr("Action. Recover %dd%d+%d HP.") % [
+			potion["heal_dice_count"], potion["heal_die"], potion["heal_bonus"]]]
+
+	if ACTION_INFO.has(id):
+		return [tr(ACTION_INFO[id][0]), tr(ACTION_INFO[id][1])]
+
+	return []
+
+
+func describe_spell(spell: Dictionary) -> String:
+
+	var level: int = int(spell["level"])
+	var lines: Array[String] = []
+
+	lines.append("%s | %s" % [
+		tr("Cantrip") if level == 0 else tr("Level %d, uses a spell slot") % level,
+		tr(str(spell["casting_time"]).capitalize())])
+
+	var area: Dictionary = spell.get("area", {})
+	if not area.is_empty():
+		lines.append(tr("Area: %s, %d tiles") % [tr(str(area["shape"])), area["size_tiles"]])
+	elif int(spell["range_tiles"]) > 0:
+		lines.append(tr("Range: adjacent") if int(spell["range_tiles"]) == 1 else tr("Range: %d tiles") % spell["range_tiles"])
+
+	if spell.has("attack"):
+		lines.append(tr("Spell attack: d20 + bonus vs AC."))
+	if spell.has("save_ability"):
+		var saved: String = tr("half damage") if spell["save_success"] == "half" else tr("no effect")
+		lines.append(tr("Target rolls a %s saving throw (success: %s).") % [
+			str(spell["save_ability"]).to_upper(), saved])
+	if spell.get("auto_hit", false):
+		lines.append(tr("Always hits."))
+
+	if spell.has("damage_dice"):
+		var damage: String = tr("Damage: %s %s") % [spell["damage_dice"], tr(str(spell["damage_type"]))]
+		if spell.has("projectiles"):
+			damage += tr(" x %d darts") % spell["projectiles"]
+		lines.append(damage)
+	if spell.has("heal_dice"):
+		var heal: String = tr("Heals %s") % spell["heal_dice"]
+		if spell.get("add_ability_mod", false):
+			heal += tr(" + spellcasting modifier")
+		lines.append(heal)
+
+	if spell.has("roll_bonus_dice"):
+		lines.append(tr("Up to %d allies add %s to attacks and saving throws.") % [
+			spell["max_targets"], spell["roll_bonus_dice"]])
+	if spell.has("extra_damage_dice"):
+		lines.append(tr("Mark a target: your weapon hits deal +%s.") % spell["extra_damage_dice"])
+	if spell.has("ac_bonus"):
+		lines.append(tr("+%d AC when you are hit. AUTO ON uses it for you.") % spell["ac_bonus"])
+	if spell.get("reaction_trigger", "") == "damaged_by_creature":
+		lines.append(tr("Answers a creature that damages you. AUTO ON uses it for you."))
+	if spell.has("speed_penalty_tiles"):
+		lines.append(tr("On hit: target moves %d tiles less.") % spell["speed_penalty_tiles"])
+	if spell.has("push_tiles"):
+		lines.append(tr("Failed save: pushed %d tiles.") % spell["push_tiles"])
+	if spell.has("next_attack_against_target"):
+		lines.append(tr("On hit: next attack against the target has advantage."))
+	if spell.has("target_next_attack"):
+		lines.append(tr("Failed save: target's next attack has disadvantage."))
+	if spell.get("concentration", false):
+		lines.append(tr("Needs concentration."))
+
+	return "\n".join(lines)
+
+
+func build_info_panel() -> void:
+
+	# LATAR GELAP MENAHAN KLIK SUPAYA PETA DAN TOMBOL LAIN TIDAK KENA
+	info_panel = ColorRect.new()
+	info_panel.color = Color(0, 0, 0, 0.55)
+	info_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(info_panel)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	info_panel.add_child(center)
+
+	var panel: PanelContainer = make_panel(COLOR_YELLOW)
+	panel.custom_minimum_size = Vector2(520, 0)
+	center.add_child(panel)
+
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+
+	info_title = make_label(26, COLOR_YELLOW)
+	use_title_font(info_title, 26)
+	box.add_child(info_title)
+
+	info_text = make_label(20, COLOR_PARCHMENT)
+	box.add_child(info_text)
+
+	var close_button: Button = make_button("CLOSE", "", Color(0.28, 0.28, 0.34), 64)
+	close_button.pressed.connect(info_panel.hide)
+	box.add_child(close_button)
+
+	info_panel.hide()
+
+
+func show_info(id: String) -> void:
+
+	var info: Array = info_for(id)
+	if info.is_empty():
+		return
+
+	sfx.play("button")
+	info_title.text = info[0]
+	info_text.text = info[1]
+	info_panel.show()
 
 
 # ==================================================
@@ -855,6 +1019,8 @@ func update_state(state: Dictionary) -> void:
 	var menu: String = state.get("menu", "")
 
 	submenu_panel.visible = in_player_phase and menu != ""
+	if not submenu_panel.visible:
+		info_panel.hide()
 	submenu_title.text = "ACTION" if menu == "action" else "BONUS ACTION"
 	update_action_buttons(action_list, action_buttons,
 		state.get("actions", []), Color(0.50, 0.20, 0.15))

@@ -12,6 +12,7 @@ const AdventureData = preload("res://scripts/data/adventure_database.gd")
 const CHARACTER_SCENE: String = "res://scenes/ui/character_select.tscn"
 const CREDITS_SCENE: String = "res://scenes/ui/credits.tscn"
 const STORY_SCENE: String = "res://scenes/ui/prologue.tscn"
+const HowToPlay = preload("res://scripts/main/how_to_play.gd")
 const GOLD := Color(0.79, 0.66, 0.40)
 const PARCHMENT := Color(0.91, 0.88, 0.80)
 const MUTED := Color(0.66, 0.69, 0.64)
@@ -19,10 +20,14 @@ const PANEL := Color(0.12, 0.15, 0.145, 0.95)
 
 var continue_button: Button # null bila tidak ada save
 var start_button: Button
+var how_to_button: Button
 var settings_button: Button
 var credits_button: Button
 var exit_button: Button
 var next_button: Button
+
+# Enam tombol harus muat di tinggi 720.
+const MENU_BUTTON := Vector2(360, 76)
 
 var menu_view: Control
 var overlay: Control # Choose Adventure atau Settings; null = menu utama
@@ -71,17 +76,18 @@ func build_menu() -> void:
 	column.offset_left = 64
 	column.offset_right = 464
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 16)
+	column.add_theme_constant_override("separation", 10)
 	menu_view.add_child(column)
 
 	make_label(column, "MYTHWEAVER", 56, GOLD)
 	make_label(column, tr("Weave Your Own Legend"), 24, PARCHMENT)
 	if GameManager.has_save():
-		continue_button = make_button(column, tr("CONTINUE"), _on_continue_pressed)
-	start_button = make_button(column, tr("START ADVENTURE"), open_adventures)
-	settings_button = make_button(column, tr("SETTINGS"), open_settings)
-	credits_button = make_button(column, tr("CREDITS"), _on_credits_pressed)
-	exit_button = make_button(column, tr("EXIT GAME"), _on_exit_pressed)
+		continue_button = make_button(column, tr("CONTINUE"), _on_continue_pressed, MENU_BUTTON)
+	start_button = make_button(column, tr("START ADVENTURE"), open_adventures, MENU_BUTTON)
+	how_to_button = make_button(column, tr("HOW TO PLAY"), open_how_to_play, MENU_BUTTON)
+	settings_button = make_button(column, tr("SETTINGS"), open_settings, MENU_BUTTON)
+	credits_button = make_button(column, tr("CREDITS"), _on_credits_pressed, MENU_BUTTON)
+	exit_button = make_button(column, tr("EXIT GAME"), _on_exit_pressed, MENU_BUTTON)
 
 	var version := make_label(menu_view, "PLAYABLE PROTOTYPE 1.0", 18, MUTED)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
@@ -204,6 +210,15 @@ func _on_next_pressed() -> void:
 		return
 	if get_tree().change_scene_to_file(CHARACTER_SCENE) != OK:
 		push_error("FAILED TO LOAD CHARACTER SELECTION")
+
+
+# ---------- HOW TO PLAY ----------
+
+func open_how_to_play() -> void:
+	var page := open_overlay()
+	make_label(page, tr("How to Play"), 40, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(HowToPlay.new())
+	make_button(page, tr("BACK"), close_overlay, Vector2(240, 76))
 
 
 # ---------- SETTINGS ----------
