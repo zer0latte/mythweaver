@@ -120,6 +120,8 @@ func open_scene(id: String) -> void:
 	check_result = {}
 	choice_made = false
 	var data := scene_data()
+	if GameManager.scene_check.get("scene", "") != id:
+		GameManager.scene_check = {}
 
 	if data.is_empty():
 		push_error("Scene adventure tidak dikenal: " + id)
@@ -147,6 +149,7 @@ func open_scene(id: String) -> void:
 		# Notif hanya sebentar, tidak menempel sepanjang scene.
 		get_tree().create_timer(REST_NOTICE_SECONDS).timeout.connect(clear_notice.bind(id))
 
+	restore_check()
 	# Sesudah level up dan long rest, supaya hasilnya ikut tersimpan.
 	GameManager.save_game()
 	show_line()
@@ -343,6 +346,7 @@ func choose(index: int) -> void:
 	var branch: Dictionary = roll(choice)
 	for item in branch["items"]:
 		GameManager.add_item(item["id"], item["qty"])
+	keep_check(index)
 	lines = branch["lines"]
 	line_index = 0
 	show_line()
@@ -351,13 +355,40 @@ func choose(index: int) -> void:
 # Melempar d20, menampilkan hasil, mengembalikan cabang success / failure.
 func roll(data: Dictionary) -> Dictionary:
 	check_result = GameManager.skill_check(data["skill"], data["dc"])
+	show_result()
+	dice.play_d20(check_result["chosen"])
+	return data["success"] if check_result["success"] else data["failure"]
+
+
+func show_result() -> void:
 	info_label.text = "d20: %d  %+d  =  %d  vs DC %d    %s" % [check_result["chosen"],
 		check_result["bonus"], check_result["total"], check_result["dc"],
 		tr("SUCCESS") if check_result["success"] else tr("FAILURE")]
 	info_label.add_theme_color_override("font_color",
 		SUCCESS_COLOR if check_result["success"] else FAILURE_COLOR)
-	dice.play_d20(check_result["chosen"])
-	return data["success"] if check_result["success"] else data["failure"]
+
+
+# Disimpan saat dadu dilempar, sebelum animasinya selesai: menutup game di
+# tengah animasi pun tidak memberi lemparan baru.
+func keep_check(choice_index: int) -> void:
+	GameManager.scene_check = {"scene": scene_id, "choice": choice_index,
+		"result": check_result.duplicate(true)}
+	GameManager.save_game()
+
+
+# Continue sesudah lemparan: langsung ke cabang hasilnya. Item dan player_first
+# sudah ada di save, jadi tidak diberikan lagi.
+func restore_check() -> void:
+	var kept: Dictionary = GameManager.scene_check
+	if kept.is_empty():
+		return
+	var source: Dictionary = scene_data()
+	if source["type"] == "choice":
+		source = source["choices"][kept["choice"]]
+		choice_made = true
+	check_result = kept["result"].duplicate(true)
+	lines = source["success" if check_result["success"] else "failure"]["lines"]
+	show_result()
 
 
 func waiting_for_check() -> bool:
@@ -375,6 +406,7 @@ func update_check_button() -> void:
 func roll_check() -> void:
 	var branch: Dictionary = roll(scene_data())
 	GameManager.player_first = branch["player_first"]
+	keep_check(-1)
 	lines = branch["lines"]
 	line_index = 0
 	show_line()

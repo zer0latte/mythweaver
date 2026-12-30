@@ -69,6 +69,9 @@ var character: Dictionary = {}
 var adventure_scene_id: String = ""
 # Hasil skill check S4; dipakai E2 lalu direset oleh pemakainya.
 var player_first: bool = false
+# Lemparan skill check pada scene yang sedang dibuka (T-125), agar Continue tidak
+# melempar ulang. {"scene": id, "choice": indeks atau -1, "result": hasil skill_check}
+var scene_check: Dictionary = {}
 # Bertahan saat data dibangun ulang (mis. restart combat).
 var character_level: int = 1
 
@@ -513,6 +516,7 @@ func start_new_adventure() -> void:
 
 	adventure_scene_id = ""
 	player_first = false
+	scene_check = {}
 	character_level = 1
 	inventory.clear()
 	update_character_data()
@@ -537,6 +541,7 @@ func end_adventure() -> void:
 func reset_game() -> void:
 	adventure_scene_id = ""
 	player_first = false
+	scene_check = {}
 	character_level = 1
 	character = {}
 	inventory.clear()
@@ -567,6 +572,7 @@ func save_game() -> bool:
 		"inventory": inventory,
 		"adventure_scene_id": adventure_scene_id,
 		"player_first": player_first,
+		"scene_check": scene_check,
 		# ID combat yang dimasuki tanpa Second Wind; "" = tersedia.
 		"wind_spent_entering": main_script.wind_spent_entering
 	}
@@ -598,6 +604,8 @@ func load_game() -> bool:
 	inventory = data["inventory"]
 	adventure_scene_id = data["adventure_scene_id"]
 	player_first = data["player_first"]
+	# Save sebelum T-125 tidak punya kunci ini.
+	scene_check = data.get("scene_check", {})
 	var main_script: Variant = load(MAIN_SCRIPT_PATH)
 	main_script.wind_spent_entering = data["wind_spent_entering"]
 	adventure_active = true
@@ -641,6 +649,8 @@ func _read_save() -> Dictionary:
 	for key in types:
 		if typeof(data.get(key)) != types[key]:
 			return {}
+	if not data.get("scene_check", {}) is Dictionary:
+		return {}
 	if (data["version"] != SAVE_VERSION
 			or not CLASS_COMBAT_PROFILES.has(data["selected_class"])
 			or not RACE_METADATA.has(data["selected_race"])
