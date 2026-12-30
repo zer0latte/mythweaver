@@ -1,5 +1,5 @@
-# MYTHWEAVER - HANDOFF v80 (RINGKAS)
-Updated: 30 Des 2026, lognote resume 11:45 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
+# MYTHWEAVER - HANDOFF v81 (RINGKAS)
+Updated: 30 Des 2026, sesi baru 18:35 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
 - Godot 4.8, GDScript (TAB), Compatibility, landscape, mobile-first. Repo zer0latte/mythweaver (public s.d. Playtest 2 selesai).
@@ -22,8 +22,8 @@ Standar director: terinspirasi DnD / Baldur's Gate; jangan mengecewakan pemain.
 
 ## Antrean
 1. Director: tes T-119 di PC + HP.
-2. SELESAI: T-077b, T-078, TK-005. T-120, T-121 sudah di-push. T-123 (naskah diperkaya; PM): menunggu review director.
-   Keputusan: flanking sesudah PT1 (+2); HUD combat tahap 2 sebelum PT1 = T-122 (DEV-2, + font di Credits).
+2. SELESAI: T-077b, T-078, TK-005, T-122. T-120, T-121, T-123 sudah di-push (naskah: catatan director menyusul bila ada).
+   Keputusan: flanking sesudah PT1 (+2). Berikutnya: T-109, T-070, Playtest 1.
 3. T-109 tes alur (DEV-4), T-070 build (DEV-5), Playtest 1.
 Ide lanjutan tampilan: chip giliran bergambar token.
 
@@ -31,7 +31,7 @@ Ide lanjutan tampilan: chip giliran bergambar token.
 Sudah bisa: GPT-4 (16:50), GPT-1 (17:06). Menyusul: GPT-6 19:16, ALT-1 20:56, GPT-7 21:32, GPT-5 23:50.
 
 ## Log
-73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) + 30 Des 05:20-05:48 (28m) + 05:48-06:26 (38m) + 06:26-08:02 (1j36m) = 76 jam 57 menit. Lanjut 11:45.
+73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) + 30 Des 05:20-05:48 (28m) + 05:48-06:26 (38m) + 06:26-08:02 (1j36m) = 76 jam 57 menit. + 11:45-12:30 (45m) = 77 jam 42 menit. Sesi baru 18:35.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.
