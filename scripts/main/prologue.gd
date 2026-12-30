@@ -72,6 +72,15 @@ var bubble: PanelContainer
 var deco: Control # hiasan, papan nama, dan ikon di tepi bubble
 var name_plate: PanelContainer
 var npc_token: Control
+# ---------- ANIMASI (T-128): semuanya <= 0,3 detik dan tidak menahan input ----------
+const ART_FADE: float = 0.25
+const POP_FADE: float = 0.18
+const PRESS_SCALE: float = 0.94
+var art_fader: TextureRect # gambar lama, memudar di atas gambar baru
+var shown_art: String = ""
+var shown_speaker: String = "" # "adegan/pembicara" yang bubble-nya sedang tampil
+var instant: bool = false # true selama SKIP
+
 var player_token: Control
 var speaker_label: Label
 var story_text: Label
@@ -192,7 +201,8 @@ func load_art(path: String) -> Texture2D:
 
 
 func show_line() -> void:
-	illustration.texture = load_art(current_art())
+	show_art(current_art())
+	var deco_was_hidden: bool = not deco.visible or shown_speaker == ""
 
 	for child in choice_box.get_children():
 		choice_box.remove_child(child)
@@ -201,11 +211,72 @@ func show_line() -> void:
 	deco.visible = bubble.visible
 	choice_box.visible = at_choice()
 	if at_choice():
+		shown_speaker = ""
 		show_choices()
+		fade_in(choice_box)
 	else:
 		show_bubble()
+		# Hanya saat adegan atau pembicara berganti, supaya tidak berkedip tiap baris.
+		var key: String = "%s/%s" % [scene_id, AdventureData.LINES[lines[line_index]]["speaker"]]
+		if key != shown_speaker or instant:
+			shown_speaker = key
+			fade_in(bubble)
+			fade_in(name_plate)
+		if deco_was_hidden or instant:
+			fade_in(deco)
 	update_check_button()
 	refresh_info()
+
+
+# Crossfade saat ilustrasi berganti; gambar pertama muncul dari latar.
+func show_art(path: String) -> void:
+	if path == shown_art and not instant:
+		return
+	var old: Texture2D = illustration.texture
+	illustration.texture = load_art(path)
+	shown_art = path
+	stop_fade(illustration)
+	stop_fade(art_fader)
+	art_fader.texture = old
+	art_fader.visible = old != null and not instant
+	if instant:
+		return
+	if old == null:
+		fade_in(illustration, ART_FADE)
+		return
+	var tween := art_fader.create_tween()
+	art_fader.set_meta("tween", tween)
+	tween.tween_property(art_fader, "modulate:a", 0.0, ART_FADE)
+	tween.tween_callback(art_fader.hide)
+
+
+func stop_fade(node: CanvasItem) -> void:
+	var tween: Tween = node.get_meta("tween") if node.has_meta("tween") else null
+	if tween != null:
+		tween.kill()
+	node.modulate.a = 1.0
+
+
+# Hanya tampilan: node tetap menerima tap sejak awal animasi.
+func fade_in(node: CanvasItem, duration: float = POP_FADE) -> void:
+	stop_fade(node)
+	if instant:
+		return
+	node.modulate.a = 0.0
+	var tween := node.create_tween()
+	node.set_meta("tween", tween)
+	tween.tween_property(node, "modulate:a", 1.0, duration)
+
+
+# Tombol mengecil saat ditekan lalu kembali.
+func press_effect(button: Button, target: float) -> void:
+	var old: Tween = button.get_meta("press") if button.has_meta("press") else null
+	if old != null:
+		old.kill()
+	button.pivot_offset = button.size / 2.0
+	var tween := button.create_tween()
+	button.set_meta("press", tween)
+	tween.tween_property(button, "scale", Vector2(target, target), 0.08)
 
 
 # Hasil baru terlihat sesudah dadu selesai.
@@ -297,6 +368,7 @@ func _on_speed_pressed() -> void:
 # Lompat sampai pilihan, skill check, atau combat.
 func _on_skip_pressed() -> void:
 	set_auto(false)
+	instant = true # SKIP langsung sampai tujuan, tanpa animasi
 	while not leaving and not at_choice() and not waiting_for_check():
 		if line_index < lines.size() - 1:
 			line_index = lines.size() - 1
@@ -304,6 +376,7 @@ func _on_skip_pressed() -> void:
 			reveal_text()
 		else:
 			finish_scene()
+	instant = false
 
 
 # Tap di luar tombol.
@@ -497,6 +570,10 @@ func build_interface() -> void:
 	illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(illustration)
+
+	art_fader = illustration.duplicate()
+	art_fader.visible = false
+	add_child(art_fader)
 
 	var catcher := Control.new()
 	catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -742,4 +819,6 @@ func make_button(text: String, action: Callable, width: float = 320.0) -> Button
 	button.add_theme_stylebox_override("hover", make_box(PANEL.lightened(0.1), GOLD))
 	button.add_theme_stylebox_override("pressed", make_box(PANEL.darkened(0.3), GOLD))
 	button.pressed.connect(action, CONNECT_DEFERRED)
+	button.button_down.connect(press_effect.bind(button, PRESS_SCALE))
+	button.button_up.connect(press_effect.bind(button, 1.0))
 	return button
