@@ -5,7 +5,8 @@ extends SceneTree
 
 const MAIN_SCENE: String = "res://scenes/main/main.tscn"
 const TIME_SCALE: float = 10.0 # percepat jeda giliran musuh
-const WATCHDOG_SECONDS: float = 200.0
+const WATCHDOG_SECONDS: float = 250.0
+const TEST_SAVE: String = "user://savegame_test.dat"
 
 # Angka CmdState di main.gd (urutan enum)
 const IDLE: int = 0
@@ -33,6 +34,8 @@ func _initialize() -> void:
 func run() -> void:
 	gm = root.get_node("GameManager")
 	root.size = Vector2i(1280, 720)
+	# T-109: tes tidak boleh menimpa atau menghapus save asli pemain
+	gm.save_path = TEST_SAVE
 	Engine.time_scale = TIME_SCALE
 	create_timer(WATCHDOG_SECONDS, true, false, true).timeout.connect(_on_watchdog)
 
@@ -52,6 +55,7 @@ func run() -> void:
 		await teardown()
 		print("[%s] %s" % ["LOLOS" if failures.size() == before else "GAGAL", test_name])
 
+	gm.delete_save()
 	print("\n==== HASIL ====")
 	print("Tes: %d | Pemeriksaan: %d | Gagal: %d" % [names.size(), checks, failures.size()])
 	for failure in failures:
@@ -1179,22 +1183,32 @@ func test_56_alur_s2_sampai_s6() -> void:
 	reached_end = true
 
 
+# Jumlah lemparan acak, jadi hasil tiap lemparan dikumpulkan dulu lalu
+# diperiksa sekali: jumlah pemeriksaan run_tests selalu sama (T-109).
 func test_57_skill_check_s4() -> void:
 	var seen: Dictionary = {}
+	var no_early: bool = true
+	var rolled: bool = true
+	var first_ok: bool = true
+	var lines_ok: bool = true
 	for i in 60:
 		await start_adventure()
 		var screen: Node = current_scene
 		screen.open_scene("S4")
 		screen._on_continue_pressed()
-		check(screen.check_result.is_empty(), "belum melempar sebelum baris terakhir")
+		no_early = no_early and screen.check_result.is_empty()
 		screen._on_continue_pressed()
 		var passed: bool = screen.check_result.get("success", false)
-		check(not screen.check_result.is_empty(), "lemparan terjadi di baris terakhir")
-		check(gm.player_first == passed, "player_first mengikuti hasil")
-		check(screen.lines == (["YARD_OK", "YARD_OK2"] if passed else ["YARD_FAIL", "YARD_FAIL2"]), "naskah sesuai hasil")
+		rolled = rolled and not screen.check_result.is_empty()
+		first_ok = first_ok and gm.player_first == passed
+		lines_ok = lines_ok and screen.lines == (["YARD_OK", "YARD_OK2"] if passed else ["YARD_FAIL", "YARD_FAIL2"])
 		seen[passed] = true
 		if seen.size() == 2:
 			break
+	check(no_early, "belum melempar sebelum baris terakhir")
+	check(rolled, "lemparan terjadi di baris terakhir")
+	check(first_ok, "player_first mengikuti hasil")
+	check(lines_ok, "naskah sesuai hasil")
 	check(seen.size() == 2, "berhasil dan gagal sama-sama muncul")
 	reached_end = true
 
@@ -1343,4 +1357,203 @@ func test_65_boss_menyerang_dua_kali() -> void:
 	m.end_player_turn()
 	await wait_until_idle()
 	check(gm.get_player_stat("hp") == 90, "2 serangan x 5")
+	reached_end = true
+
+
+# ---------- T-109: AUTO-SAVE, PERSUASION, RETRY, SENJATA DAN CANTRIP ----------
+
+const SpellDb: GDScript = preload("res://scripts/data/spell_database.gd")
+const CLASSES: Array[String] = ["Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk",
+	"Paladin", "Ranger", "Rogue", "Sorcerer", "Warlock", "Wizard"]
+
+
+func menu_continue() -> void:
+	await teardown()
+	gm.reset_game()
+	change_scene_to_file("res://scenes/ui/main_menu.tscn")
+	await frames()
+	await frames()
+	check(current_scene.continue_button != null, "tombol Continue ada")
+	current_scene._on_continue_pressed()
+	for i in 6:
+		await frames()
+
+
+func test_66_continue_di_tiap_titik_simpan() -> void:
+	for id in ["S3", "S3P", "E1", "S4", "E2", "S5", "S5A", "E3", "S6"]:
+		await start_adventure("Wizard")
+		if id in ["S5A", "E3", "S6"]:
+			gm.level_up_to(2)
+		gm.add_item("potion_of_healing", 1)
+		gm.player_data["hp"] = 3
+		gm.adventure_scene_id = id
+		current_scene.open_scene(id)
+		await frames()
+		await frames()
+		var saved: Dictionary = gm.player_data.duplicate(true)
+		await menu_continue()
+		check(gm.adventure_scene_id == id, "%s: scene dipulihkan (%s)" % [id, gm.adventure_scene_id])
+		check(gm.selected_class == "Wizard", "%s: class dipulihkan" % id)
+		check(gm.player_data["hp"] == saved["hp"] and gm.player_data["level"] == saved["level"]
+			and gm.player_data["spell_slots"] == saved["spell_slots"], "%s: HP, level, slot dipulihkan" % id)
+		check(gm.get_item_qty("potion_of_healing") == 1, "%s: inventory dipulihkan" % id)
+		var expected: String = "main.tscn" if id.begins_with("E") else "prologue.tscn"
+		check(current_path().ends_with(expected), "%s: membuka %s" % [id, expected])
+		if current_path().ends_with("main.tscn"):
+			m = current_scene
+			await wait_until_idle()
+	reached_end = true
+
+
+func test_67_tamat_menghapus_save() -> void:
+	await start_adventure()
+	gm.adventure_scene_id = "S6"
+	current_scene.open_scene("S6")
+	check(gm.has_save(), "ada save sebelum tamat")
+	for i in 5:
+		if is_instance_valid(current_scene) and current_path().ends_with("prologue.tscn"):
+			current_scene._on_continue_pressed()
+		await frames()
+	check(not gm.has_save(), "save dihapus sesudah ending")
+	reached_end = true
+
+
+func test_68_persuasion_berhasil_dan_gagal() -> void:
+	var seen: Dictionary = {}
+	var items_ok: bool = true
+	var lines_ok: bool = true
+	var next_ok: bool = true
+	for i in 80:
+		await start_adventure("Bard")
+		var screen: Node = current_scene
+		gm.adventure_scene_id = "S3P"
+		screen.open_scene("S3P")
+		screen.choose(0)
+		var passed: bool = screen.check_result.get("success", false)
+		items_ok = items_ok and gm.get_item_qty("potion_of_healing") == (1 if passed else 0)
+		lines_ok = lines_ok and screen.lines == (["PER_OK", "ITEM_01"] if passed else ["PER_FAIL"])
+		for step in 3:
+			if screen.scene_id == "S3P":
+				screen._on_continue_pressed()
+		next_ok = next_ok and screen.scene_id == "S3E"
+		seen[passed] = true
+		if seen.size() == 2:
+			break
+	check(items_ok, "potion hanya saat berhasil")
+	check(lines_ok, "naskah sesuai hasil")
+	check(next_ok, "kedua cabang lanjut ke S3E")
+	check(seen.size() == 2, "berhasil dan gagal sama-sama muncul")
+	reached_end = true
+
+
+func test_69_kalah_lalu_retry_tiap_encounter() -> void:
+	for id in ["E1", "E2", "E3"]:
+		await start_adventure("Cleric")
+		if id == "E3":
+			gm.level_up_to(2)
+		gm.add_item("potion_of_healing", 1)
+		gm.adventure_scene_id = id
+		current_scene.open_scene(id)
+		await frames()
+		await frames()
+		m = current_scene
+		await close_story()
+		await wait_until_idle()
+		var entry: Dictionary = gm.player_data.duplicate(true)
+		var enemy_total: int = m.enemies.size()
+		gm.player_data["hp"] = 0
+		gm.player_data["spell_slots"] = 0
+		gm.remove_item("potion_of_healing")
+		m.end_combat("DEFEAT")
+		await wait(2.0)
+		check(gm.has_save(), "%s: kalah tidak menghapus save" % id)
+		m._on_restart_pressed()
+		await frames()
+		await frames()
+		m = current_scene
+		check(gm.player_data["hp"] == entry["hp"] and gm.player_data["spell_slots"] == entry["spell_slots"],
+			"%s: RETRY memulihkan HP dan slot" % id)
+		check(gm.get_item_qty("potion_of_healing") == 1, "%s: RETRY memulihkan inventory" % id)
+		check(m.enemies.size() == enemy_total and m.enemies.all(
+			func(e): return e["hp"] == e["max_hp"]), "%s: musuh kembali penuh" % id)
+		await close_story()
+		await wait_until_idle()
+	reached_end = true
+
+
+func test_70_senjata_tiap_class() -> void:
+	for class_id in CLASSES:
+		await teardown()
+		await setup(class_id)
+		place(Vector2i(3, 7), Vector2i(4, 7))
+		set_enemy_stat("hp", 100)
+		m.begin_player_turn("tes")
+		force_d20([19])
+		m._on_hud_command("ability:attack")
+		m._on_hud_command("confirm")
+		await frames()
+		check(enemy_hp() < 100, "%s: serangan senjata melukai" % class_id)
+	reached_end = true
+
+
+func test_71_cantrip_tiap_class() -> void:
+	var casters: Dictionary = {}
+	for class_id in CLASSES:
+		for spell_id in SpellDb.SPELL_DATABASE:
+			var spell: Dictionary = SpellDb.SPELL_DATABASE[spell_id]
+			if int(spell["level"]) != 0 or not class_id in spell["classes"]:
+				continue
+			casters[class_id] = true
+			await teardown()
+			await setup(class_id)
+			place(Vector2i(3, 7), Vector2i(6, 7))
+			set_enemy_stat("hp", 100)
+			set_enemy_stat("dex_mod", -100) # save DEX pasti gagal
+			m.begin_player_turn("tes")
+			# Vicious Mockery memakai save WIS: ulang sampai gagal save
+			for attempt in 30:
+				m.player_attack_used = false
+				force_d20([19])
+				m.request_spell(spell_id)
+				m._on_hud_command("confirm")
+				await frames()
+				if enemy_hp() < 100 or not spell.has("save_ability"):
+					break
+				m.dice.set_seed(attempt + 1)
+				m.player_attack_used = false
+				m.request_spell(spell_id)
+				m._on_hud_command("confirm")
+				if enemy_hp() < 100:
+					break
+			check(enemy_hp() < 100, "%s: %s melukai" % [class_id, spell_id])
+	check(casters.size() == 6, "6 class punya cantrip serang: %s" % [casters.keys()])
+	reached_end = true
+
+
+func test_72_menu_ke_buat_karakter_ke_prolog() -> void:
+	await teardown()
+	gm.reset_game()
+	gm.delete_save()
+	change_scene_to_file("res://scenes/ui/main_menu.tscn")
+	await frames()
+	await frames()
+	check(current_scene.continue_button == null, "tanpa save tidak ada Continue")
+	current_scene.open_adventures()
+	current_scene.selected_adventure = "ashford_lantern"
+	current_scene._on_next_pressed()
+	for i in 4:
+		await frames()
+	check(current_path().ends_with("character_select.tscn"), "NEXT membuka buat karakter")
+	var screen: Node = current_scene
+	screen.d = screen.new_draft()
+	screen.d["class_skills"] = ["Athletics", "Perception"]
+	screen.d["gender"] = "Female"
+	screen.d["name"] = "Tes"
+	screen.d["step"] = 4
+	screen.go_next()
+	for i in 4:
+		await frames()
+	check(current_path().ends_with("prologue.tscn") and current_scene.scene_id == "S2", "BEGIN membuka S2")
+	screen = null
+	load("res://scripts/main/character_select.gd").draft = {}
 	reached_end = true
