@@ -1,4 +1,4 @@
-# MYTHWEAVER - HANDOFF v81 (RINGKAS)
+# MYTHWEAVER - HANDOFF v82 (RINGKAS)
 Updated: 30 Des 2026, sesi baru 18:35 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
@@ -22,16 +22,17 @@ Standar director: terinspirasi DnD / Baldur's Gate; jangan mengecewakan pemain.
 
 ## Antrean
 1. Director: tes T-119 di PC + HP.
-2. SELESAI: T-077b, T-078, TK-005, T-122. T-120, T-121, T-123 sudah di-push (naskah: catatan director menyusul bila ada).
-   Keputusan: flanking sesudah PT1 (+2). Berikutnya: T-109, T-070, Playtest 1.
-3. T-109 tes alur (DEV-4), T-070 build (DEV-5), Playtest 1.
+2. SELESAI: T-077b, T-078, TK-005, T-122, T-109. T-120, T-121, T-123 sudah di-push.
+3. T-109 menemukan: potion tidak bisa dipakai, dadu bisa diulang lewat Continue, Sneak Attack/Rage/Martial Arts belum ada, E2 gagal terlalu berat.
+   Antrean: T-124 (DEV-1 fitur class + potion), T-125 (DEV-2 anti lempar ulang), run_balance ulang, T-070, PT1.
+   Menunggu director: fitur class sebelum PT1, penanganan E2, target menang. Upgrade akun AI ditunda.
 Ide lanjutan tampilan: chip giliran bergambar token.
 
 ## Limit GPT (29 Des)
 Sudah bisa: GPT-4 (16:50), GPT-1 (17:06). Menyusul: GPT-6 19:16, ALT-1 20:56, GPT-7 21:32, GPT-5 23:50.
 
 ## Log
-73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) + 30 Des 05:20-05:48 (28m) + 05:48-06:26 (38m) + 06:26-08:02 (1j36m) = 76 jam 57 menit. + 11:45-12:30 (45m) = 77 jam 42 menit. Sesi baru 18:35.
+73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) + 30 Des 05:20-05:48 (28m) + 05:48-06:26 (38m) + 06:26-08:02 (1j36m) = 76 jam 57 menit. + 11:45-12:30 (45m) = 77 jam 42 menit. Sesi baru 18:35-19:21 (46m) = 78 jam 28 menit.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.
