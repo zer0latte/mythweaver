@@ -40,10 +40,12 @@ File terpisah, jalankan dengan perintah yang sama tapi ganti nama skripnya:
 
 Angka harapannya diketik ulang dari spesifikasi T-021/T-027. Kalau tes gagal, cek dulu apakah spesifikasinya berubah; jangan menyalin angka dari database ke tes hanya supaya lolos.
 
-## Simulasi keseimbangan E2 dan E3 (T-109)
-Bot memainkan E2 (Perception berhasil/gagal) dan E3, lalu mencetak peluang menang. Bukan tes lulus/gagal.
-Angka di belakang `--` = jumlah combat per kotak, diikuti nama class (kosong = semua; semua x 100 butuh waktu lama).
+## Simulasi keseimbangan E2 dan E3 (T-109, T-127)
+Bot memainkan E2 dan E3 lalu mencetak peluang menang. Bukan tes lulus/gagal.
+Argumen sesudah `--`: jumlah combat per kotak, nama class (kosong = semua), dan kata opsional:
+`potion` (bawa 1 Potion of Healing), `target` (E2 Perception berhasil + E3), `gagal` (E2 Perception gagal).
+Kotak yang dinilai dan di bawah 55% diberi tanda `<< DI BAWAH 55%`.
 
 ```
-& "C:\Users\user\Documents\Proyek Game\Godot v4.8\Godot_v4.8-stable_win64.exe" --headless --path . -s res://tests/run_balance.gd -- 100 Rogue Monk | Select-String "^HASIL"
+& "C:\Users\user\Documents\Proyek Game\Godot v4.8\Godot_v4.8-stable_win64.exe" --headless --path . -s res://tests/run_balance.gd -- 100 Rogue Monk target potion | Select-String "^HASIL"
 ```

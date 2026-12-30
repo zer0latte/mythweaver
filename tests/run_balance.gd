@@ -1,20 +1,28 @@
 extends SceneTree
 
-# SIMULASI KESEIMBANGAN E2 DAN E3 (T-109). Bukan tes lulus/gagal.
+# SIMULASI KESEIMBANGAN E2 DAN E3 (T-109, T-127). Bukan tes lulus/gagal.
 # Jalankan:  ... --headless --path . -s res://tests/run_balance.gd -- 200 Fighter Wizard
-# Argumen: jumlah combat per kotak (bawaan 100), lalu class (bawaan semua). Ras Human,
-# skor bawaan. Pemain digantikan bot sederhana, jadi angka = perkiraan, bukan pemain asli:
+# Argumen: jumlah combat per kotak (bawaan 100), lalu class (bawaan semua), dan kata:
+#   potion = bot membawa 1 Potion of Healing (Persuasion berhasil)
+#   target = hanya kotak yang dinilai (E2 Perception berhasil dan E3)
+#   gagal  = hanya E2 Perception gagal
+# Ras Human, skor bawaan. Pemain digantikan bot sederhana, jadi angka = perkiraan:
 # fokus musuh HP terendah, pakai spell slot bila lebih kuat, Second Wind / Healing Word
-# saat HP <= 50%, Shield dan Hellish Rebuke otomatis. Potion tidak dipakai (tak ada tombolnya).
+# saat HP <= 50%, potion / Cure Wounds saat HP <= 33%, Rage saat bisa menyerang,
+# Unarmed Strike sesudah menyerang. Shield dan Hellish Rebuke otomatis.
 
 const SpellDb: GDScript = preload("res://scripts/data/spell_database.gd")
 const CLASSES: Array[String] = ["Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk",
 	"Paladin", "Ranger", "Rogue", "Sorcerer", "Warlock", "Wizard"]
 const MOVING: int = 6
 const TURN_CAP: int = 40
+const FLOOR: int = 55 # batas bawah peluang menang (keputusan 30 Des)
+const FLAGS: Array[String] = ["potion", "target", "gagal"]
 
 var gm: Node
 var m: Node2D
+var with_potion: bool = false
+var used: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -28,22 +36,33 @@ func run() -> void:
 	Engine.time_scale = 100.0
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var count: int = int(args[0]) if args.size() > 0 else 100
-	var classes: Array = Array(args.slice(1)) if args.size() > 1 else Array(CLASSES)
+	var words: Array = Array(args.slice(1))
+	with_potion = "potion" in words
+	var classes: Array = words.filter(func(w): return not w in FLAGS)
+	if classes.is_empty():
+		classes = Array(CLASSES)
+	var cases: Array = [["E2", true], ["E2", false], ["E3", false]]
+	if "target" in words:
+		cases = [["E2", true], ["E3", false]]
+	elif "gagal" in words:
+		cases = [["E2", false]]
 	for class_id in classes:
-		for case in [["E2", true], ["E2", false], ["E3", false]]:
+		for case in cases:
 			var wins: int = 0
 			var stuck: int = 0
-			var hp_left: float = 0.0
+			used = {"rage": 0, "unarmed": 0, "potion": 0}
 			for i in count:
 				var result: int = await fight(class_id, case[0], case[1])
 				if result > 0:
 					wins += 1
-					hp_left += float(gm.get_player_stat("hp")) / gm.get_player_stat("max_hp")
 				elif result < 0:
 					stuck += 1
-			print("HASIL %s %s %s menang=%d/%d macet=%d hp_sisa=%d" % [class_id, case[0],
-				"duluan" if case[1] else "biasa", wins, count, stuck,
-				roundi(100.0 * hp_left / maxi(wins, 1))])
+			var percent: int = roundi(100.0 * wins / count)
+			var judged: bool = case[0] == "E3" or case[1]
+			print("HASIL %s %s %s potion=%d menang=%d%% macet=%d rage=%d unarmed=%d minum=%d%s" % [
+				class_id, case[0], "duluan" if case[1] else "biasa", int(with_potion), percent, stuck,
+				used["rage"], used["unarmed"], used["potion"],
+				"  << DI BAWAH %d%%" % FLOOR if judged and percent < FLOOR else ""])
 	quit(0)
 
 
@@ -62,7 +81,12 @@ func fight(class_id: String, id: String, player_first: bool) -> int:
 	gm.reset_game()
 	gm.select_class(class_id)
 	gm.start_new_adventure()
-	load("res://scripts/main/main.gd").wind_spent_entering = ""
+	var script: GDScript = load("res://scripts/main/main.gd")
+	script.wind_spent_entering = ""
+	script.rage_spent_entering = 0
+	script.rage_entering_id = ""
+	if with_potion:
+		gm.add_item("potion_of_healing", 1)
 	if id == "E3":
 		gm.level_up_to(2)
 	gm.adventure_scene_id = id
@@ -118,7 +142,11 @@ func best_attack() -> Dictionary:
 			var p: float = chance(m.weapon_attack_bonus(), int(enemy["ac"]))
 			if m.has_player_disadvantage(enemy):
 				p *= p
-			var value: float = minf(p * average(m.weapon_damage_dice()), int(enemy["hp"])) * focus
+			var damage: float = average(m.weapon_damage_dice()) + feature_bonus(enemy)
+			var total_hit: float = p * damage
+			if gm.selected_class == "Monk" and not m.bonus_action_used and m.get_distance_to_player(enemy) <= 1:
+				total_hit += p * (2.5 + 3.0)
+			var value: float = minf(total_hit, int(enemy["hp"])) * focus
 			if value > best["value"]:
 				best = {"value": value, "enemy": i, "spell": ""}
 		for spell_id in m.known_spells("action"):
@@ -151,6 +179,17 @@ func best_attack() -> Dictionary:
 			if total > best["value"]:
 				best = {"value": total, "enemy": i, "spell": spell_id}
 	return best
+
+
+func feature_bonus(enemy: Dictionary) -> float:
+	if m.raging:
+		return 2.0
+	if gm.selected_class != "Rogue" or m.has_player_disadvantage(enemy):
+		return 0.0
+	for ally in m.allies:
+		if int(ally["hp"]) > 0 and m.tile_distance(ally["grid_position"], enemy["grid_position"]) <= 1:
+			return 3.5
+	return 0.0
 
 
 func nearest_distance(tile: Vector2i) -> int:
@@ -225,16 +264,24 @@ func heal_if_hurt() -> void:
 
 
 func take_turn() -> void:
-	m.bonus_action_used = m.bonus_action_used # direset game sendiri tiap giliran
 	await heal_if_hurt()
 	await move_to_best_tile()
 	if over():
 		return
 	if m.known_spells("bonus_action").has("hunters_mark") and m.spell_block_reason("hunters_mark") == "":
 		await cast("hunters_mark")
+	# Rage hanya bila giliran ini bisa menyerang, supaya tidak langsung habis
+	if gm.selected_class == "Barbarian" and m.get_rage_block_reason() == "" and best_attack()["value"] > 0.0:
+		m._on_hud_command("ability:rage")
+		used["rage"] += 1
 	var best: Dictionary = best_attack()
 	var hurt: bool = gm.get_player_stat("hp") * 3 <= gm.get_player_stat("max_hp")
-	if hurt and m.known_spells("action").has("cure_wounds") and not m.known_spells("bonus_action").has("healing_word") \
+	# potion, kecuali serangan ini bisa menghabisi musuh terakhir
+	var finisher: bool = alive().size() == 1 and best["value"] >= float(alive()[0]["hp"])
+	if hurt and not finisher and gm.get_item_qty("potion_of_healing") > 0 and m.get_potion_block_reason() == "":
+		m._on_hud_command("ability:potion")
+		used["potion"] += 1
+	elif hurt and m.known_spells("action").has("cure_wounds") and not m.known_spells("bonus_action").has("healing_word") \
 			and m.spell_block_reason("cure_wounds") == "":
 		m.request_spell("cure_wounds")
 		m.support_target = {}
@@ -253,3 +300,7 @@ func take_turn() -> void:
 		# tidak ada sasaran: Dash mendekat
 		m._on_hud_command("ability:dash")
 		await move_to_best_tile()
+	if not over() and gm.selected_class == "Monk" and m.get_unarmed_block_reason() == "":
+		m._on_hud_command("ability:unarmed_strike")
+		used["unarmed"] += 1
+		await settle()

@@ -73,6 +73,7 @@ func setup(class_id: String = "Fighter", race_id: String = "Human") -> void:
 	gm.reset_game()
 	gm.select_class(class_id)
 	gm.select_race(race_id)
+	reset_rage_static()
 	m = load(MAIN_SCENE).instantiate()
 	root.add_child(m)
 	current_scene = m
@@ -125,6 +126,12 @@ func setup_full(class_id: String = "Fighter") -> void:
 	root.add_child(m)
 	current_scene = m
 	await process_frame
+
+# Rage terpakai disimpan static di main.gd; tanpa ini terbawa antar tes
+func reset_rage_static() -> void:
+	var script: GDScript = load("res://scripts/main/main.gd")
+	script.rage_spent_entering = 0
+	script.rage_entering_id = ""
 
 # Musuh tambahan untuk tes: salinan Goblin pertama dengan nama lain
 func add_enemy(enemy_name: String, tile: Vector2i) -> void:
@@ -1121,6 +1128,7 @@ func start_adventure(class_id: String = "Fighter") -> void:
 	gm.reset_game()
 	gm.select_class(class_id)
 	gm.start_new_adventure()
+	reset_rage_static()
 	change_scene_to_file("res://scenes/ui/prologue.tscn")
 	await frames()
 	await frames()
@@ -1367,13 +1375,14 @@ const CLASSES: Array[String] = ["Barbarian", "Bard", "Cleric", "Druid", "Fighter
 	"Paladin", "Ranger", "Rogue", "Sorcerer", "Warlock", "Wizard"]
 
 
-func menu_continue() -> void:
+func menu_continue(verify: bool = true) -> void:
 	await teardown()
 	gm.reset_game()
 	change_scene_to_file("res://scenes/ui/main_menu.tscn")
 	await frames()
 	await frames()
-	check(current_scene.continue_button != null, "tombol Continue ada")
+	if verify:
+		check(current_scene.continue_button != null, "tombol Continue ada")
 	current_scene._on_continue_pressed()
 	for i in 6:
 		await frames()
@@ -1556,4 +1565,240 @@ func test_72_menu_ke_buat_karakter_ke_prolog() -> void:
 	check(current_path().ends_with("prologue.tscn") and current_scene.scene_id == "S2", "BEGIN membuka S2")
 	screen = null
 	load("res://scripts/main/character_select.gd").draft = {}
+	reached_end = true
+
+
+# ---------- T-124: POTION, RAGE, SNEAK ATTACK, MARTIAL ARTS ----------
+
+func entry_ids(list: Array) -> Array:
+	return list.map(func(entry): return entry["id"])
+
+
+func prepare(class_id: String, enemy_tile: Vector2i = Vector2i(4, 7)) -> void:
+	await teardown()
+	await setup(class_id)
+	place(Vector2i(3, 7), enemy_tile)
+	set_enemy_stat("hp", 100)
+	m.begin_player_turn("tes")
+
+
+func test_73_potion_di_combat() -> void:
+	await prepare("Fighter")
+	check(not "potion" in entry_ids(m.get_actions()), "tanpa potion tidak ada tombol")
+	gm.add_item("potion_of_healing", 2)
+	check("potion" in entry_ids(m.get_actions()), "tombol POTION muncul")
+	check(m.get_potion_block_reason() != "", "ditolak saat HP penuh")
+	m._on_hud_command("ability:potion")
+	check(gm.get_item_qty("potion_of_healing") == 2 and not m.player_attack_used, "penolakan tidak memakai apa pun")
+	gm.player_data["hp"] = 1
+	m._on_hud_command("ability:potion")
+	var healed: int = gm.get_player_stat("hp") - 1
+	check(healed >= 4 and healed <= 10, "pulih 2d4+2 (%d)" % healed)
+	check(gm.get_item_qty("potion_of_healing") == 1 and m.player_attack_used, "stok berkurang, Action terpakai")
+	gm.player_data["hp"] = 1
+	m._on_hud_command("ability:potion")
+	check(gm.get_player_stat("hp") == 1 and gm.get_item_qty("potion_of_healing") == 1, "tidak bisa dua kali segiliran")
+	reached_end = true
+
+
+func test_74_rage_efek_dan_jatah() -> void:
+	await prepare("Fighter")
+	check(not "rage" in entry_ids(m.get_bonus_actions()), "class lain tanpa RAGE")
+	await prepare("Barbarian")
+	check("rage" in entry_ids(m.get_bonus_actions()), "Barbarian punya RAGE")
+	m.dice.set_seed(7)
+	var normal: int = m.weapon_damage(m.enemies[0], false)
+	m._on_hud_command("ability:rage")
+	check(m.raging and m.rage_uses_spent == 1 and m.bonus_action_used, "Rage aktif, Bonus Action terpakai")
+	m.dice.set_seed(7)
+	check(m.weapon_damage(m.enemies[0], false) == normal + 2, "damage melee +2")
+	gm.player_data["hp"] = 14
+	check(m.damage_player(9) == 4 and gm.get_player_stat("hp") == 10, "damage diterima setengah")
+	m.attacked_since_last_turn = true
+	check(not m.update_rage_at_turn_end() and m.raging, "tetap aktif bila menyerang")
+	m.damaged_since_last_turn = true
+	check(not m.update_rage_at_turn_end() and m.raging, "tetap aktif bila kena damage")
+	check(m.update_rage_at_turn_end() and not m.raging, "habis bila diam dan tidak kena")
+	m.bonus_action_used = false
+	m.use_rage()
+	m.rage_rounds = 1
+	m.attacked_since_last_turn = true
+	check(m.update_rage_at_turn_end() and not m.raging, "habis sesudah 10 ronde")
+	m.bonus_action_used = false
+	m.use_rage()
+	check(not m.raging and m.rage_uses_spent == 2, "hanya 2x per long rest")
+	reached_end = true
+
+
+func test_75_rage_antar_encounter() -> void:
+	await start_adventure("Barbarian")
+	await open_combat("E1")
+	await wait_until_idle()
+	m.rage_uses_spent = 1
+	await win_combat()
+	m._on_continue_pressed()
+	await open_combat("E2")
+	await wait_until_idle()
+	check(m.rage_uses_spent == 1 and not m.raging, "terpakai 1 terbawa ke E2")
+	m.rage_uses_spent = 2
+	gm.player_data["hp"] = 0
+	m.end_combat("DEFEAT")
+	await wait(2.0)
+	m._on_restart_pressed()
+	await frames()
+	await frames()
+	m = current_scene
+	await wait_until_idle()
+	check(m.rage_uses_spent == 1, "RETRY kembali ke jatah saat masuk")
+	await win_combat()
+	m._on_continue_pressed()
+	await open_combat("E3")
+	check(m.rage_uses_spent == 0, "penuh lagi sesudah istirahat")
+	await close_story()
+	await wait_until_idle()
+	reached_end = true
+
+
+func test_76_sneak_attack() -> void:
+	var hit: Dictionary = {"mode": "normal", "critical": false}
+	await prepare("Rogue")
+	var enemy: Dictionary = m.enemies[0]
+	check(m.sneak_attack_damage(enemy, hit) == 0, "tanpa kawan dan advantage: tidak ada")
+	var bonus: int = m.sneak_attack_damage(enemy, {"mode": "advantage", "critical": false})
+	check(bonus >= 1 and bonus <= 6, "advantage: 1d6")
+	m.allies.append(m.create_ally("keep_soldier", Vector2i(5, 7)))
+	bonus = m.sneak_attack_damage(enemy, hit)
+	check(bonus >= 1 and bonus <= 6, "kawan di sebelah target: 1d6")
+	check(m.sneak_attack_damage(enemy, {"mode": "disadvantage", "critical": false}) == 0, "disadvantage membatalkan")
+	bonus = m.sneak_attack_damage(enemy, {"mode": "normal", "critical": true})
+	check(bonus >= 2 and bonus <= 12, "critical: 2d6")
+	force_d20([19])
+	m._on_hud_command("ability:attack")
+	m._on_hud_command("confirm")
+	await frames()
+	check("Sneak Attack" in m.combat_message, "serangan asli memakai Sneak Attack")
+	await prepare("Fighter")
+	m.allies.append(m.create_ally("keep_soldier", Vector2i(5, 7)))
+	check(m.sneak_attack_damage(m.enemies[0], hit) == 0, "class lain tidak dapat")
+	reached_end = true
+
+
+func test_77_martial_arts() -> void:
+	await prepare("Fighter")
+	check(not "unarmed_strike" in entry_ids(m.get_bonus_actions()), "class lain tanpa UNARMED STRIKE")
+	await prepare("Monk")
+	m._on_hud_command("ability:unarmed_strike")
+	check(enemy_hp() == 100 and not m.bonus_action_used, "harus ATTACK dulu")
+	force_d20([2])
+	m._on_hud_command("ability:attack")
+	m._on_hud_command("confirm")
+	await frames()
+	var before: int = enemy_hp()
+	check(m.get_unarmed_block_reason() == "", "tersedia sesudah ATTACK")
+	force_d20([19])
+	m._on_hud_command("ability:unarmed_strike")
+	await frames()
+	check(before - enemy_hp() >= 4 and before - enemy_hp() <= 7, "damage 1d4+3")
+	check(m.bonus_action_used and m.get_unarmed_block_reason() != "", "sekali per giliran")
+	await prepare("Monk", Vector2i(8, 7))
+	m.weapon_attack_action_used = true
+	check(m.get_unarmed_block_reason() != "", "musuh harus di sebelah")
+	reached_end = true
+
+
+# ---------- T-125: DADU TIDAK BISA DIULANG LEWAT CONTINUE ----------
+
+# Jumlah percobaan acak, jadi hasil dikumpulkan lalu diperiksa sekali.
+func kept_roll_case(id: String) -> void:
+	var seen: Dictionary = {}
+	var same_result: bool = true
+	var same_lines: bool = true
+	var no_reroll: bool = true
+	var same_state: bool = true
+	for i in 80:
+		await start_adventure("Bard")
+		gm.adventure_scene_id = id
+		var screen: Node = current_scene
+		screen.open_scene(id)
+		if id == "S3P":
+			screen.choose(0)
+		else:
+			screen._on_continue_pressed()
+			screen._on_continue_pressed()
+		var result: Dictionary = screen.check_result.duplicate(true)
+		var lines: Array = screen.lines.duplicate()
+		var potions: int = gm.get_item_qty("potion_of_healing")
+		var first: bool = gm.player_first
+		# keluar saat dadu masih berputar, Continue dua kali
+		for again in 2:
+			await menu_continue(false)
+			screen = current_scene
+			same_result = same_result and current_path().ends_with("prologue.tscn")
+			same_result = same_result and screen.check_result == result
+			same_lines = same_lines and screen.lines == lines
+			no_reroll = no_reroll and not screen.at_choice() and not screen.waiting_for_check() \
+				and not screen.check_button.visible
+			same_state = same_state and gm.get_item_qty("potion_of_healing") == potions and gm.player_first == first
+		seen[result.get("success", false)] = true
+		if seen.size() == 2:
+			break
+	check(same_result, "%s: hasil dadu sama" % id)
+	check(same_lines, "%s: cabang naskah sama" % id)
+	check(no_reroll, "%s: tidak bisa melempar lagi" % id)
+	check(same_state, "%s: potion dan player_first tidak berubah" % id)
+	check(seen.size() == 2, "%s: berhasil dan gagal sama-sama diuji" % id)
+
+
+func test_78_persuasion_tidak_bisa_diulang() -> void:
+	await kept_roll_case("S3P")
+	reached_end = true
+
+
+func test_79_perception_tidak_bisa_diulang() -> void:
+	await kept_roll_case("S4")
+	reached_end = true
+
+
+func test_80_hasil_dadu_dibersihkan_dan_save_lama() -> void:
+	await start_adventure("Bard")
+	gm.adventure_scene_id = "S3P"
+	current_scene.open_scene("S3P")
+	current_scene.choose(0)
+	gm.start_new_adventure()
+	check(gm.scene_check.is_empty(), "adventure baru: hasil dibersihkan")
+	gm.adventure_scene_id = "S4"
+	check(gm.save_game(), "save dibuat")
+	var file := FileAccess.open(gm.save_path, FileAccess.READ)
+	var data: Dictionary = file.get_var()
+	file.close()
+	data.erase("scene_check")
+	file = FileAccess.open(gm.save_path, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	gm.scene_check = {"scene": "S4"}
+	check(gm.load_game() and gm.scene_check.is_empty(), "save lama tanpa scene_check tetap dimuat")
+	reached_end = true
+
+
+func test_81_rage_tersimpan() -> void:
+	await start_adventure("Barbarian")
+	var script: GDScript = load("res://scripts/main/main.gd")
+	script.rage_spent_entering = 1
+	script.rage_entering_id = "E2"
+	gm.adventure_scene_id = "S4"
+	check(gm.save_game(), "save dibuat")
+	reset_rage_static()
+	check(gm.load_game() and script.rage_spent_entering == 1 and script.rage_entering_id == "E2",
+		"jatah Rage dipulihkan dari save")
+	var file := FileAccess.open(gm.save_path, FileAccess.READ)
+	var data: Dictionary = file.get_var()
+	file.close()
+	data.erase("rage_spent_entering")
+	data.erase("rage_entering_id")
+	file = FileAccess.open(gm.save_path, FileAccess.WRITE)
+	file.store_var(data)
+	file.close()
+	check(gm.load_game() and script.rage_spent_entering == 0 and script.rage_entering_id == "",
+		"save lama: Rage penuh")
+	reset_rage_static()
 	reached_end = true
