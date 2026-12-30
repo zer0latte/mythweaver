@@ -37,6 +37,22 @@ const UI_FONT_FILE: FontFile = preload("res://assets/fonts/Alegreya-Bold.ttf")
 # Alegreya dengan angka sejajar (lnum), dibuat di _ready()
 var ui_font: FontVariation = FontVariation.new()
 
+# POTRET DAN TOKEN (T-122). Data diambil dari main.gd dan database, hanya dibaca.
+# main.gd di-load() saat jalan: preload akan saling memanggil.
+const MAIN_PATH: String = "res://scripts/main/main.gd"
+const AllyData = preload("res://scripts/data/ally_database.gd")
+const CharacterSelect = preload("res://scripts/main/character_select.gd")
+const PORTRAIT_SIZE: float = 64.0
+const RING_PLAYER: Color = Color(0.35, 0.6, 1.0)
+const RING_ALLY: Color = Color(0.3, 0.85, 0.4)
+const RING_ENEMY: Color = Color(0.85, 0.28, 0.22)
+# Senada bubble narasi di prologue.gd
+const GOLD: Color = Color("c9a867")
+const CARD_FILL: Color = Color(0.085, 0.07, 0.055, 0.93)
+var texture_cache: Dictionary = {} # path -> tekstur dengan mipmap
+var player_portrait: Control
+var enemy_portrait: Control
+
 var last_state: Dictionary = {}
 
 var map_label: Label
@@ -136,6 +152,7 @@ func build_ui() -> void:
 	var top_left: VBoxContainer = make_area(root, 0.0, 0.0, 24.0, 24.0, SIDE_W)
 	var ticker: VBoxContainer = make_area(root, 0.5, 0.0, -TICKER_W * 0.5, 8.0, TICKER_W)
 	var cards: VBoxContainer = make_area(root, 0.0, 1.0, MARGIN, -MARGIN, SIDE_W)
+	cards.add_theme_constant_override("separation", 14) # permata sudut tidak bertumpuk
 	var commands: VBoxContainer = make_area(root, 1.0, 1.0, -SIDE_W - MARGIN, -MARGIN, SIDE_W)
 
 	# TOMBOL CENTER (KANAN ATAS)
@@ -165,7 +182,7 @@ func build_ui() -> void:
 
 	# 2. PANEL PEMAIN
 
-	player_panel = make_panel(COLOR_BORDER)
+	player_panel = make_card()
 	cards.add_child(player_panel)
 
 	var player_box: VBoxContainer = VBoxContainer.new()
@@ -176,19 +193,19 @@ func build_ui() -> void:
 	use_ui_font(player_title, 21)
 	player_box.add_child(player_title)
 
-	var hp_row: HBoxContainer = HBoxContainer.new()
-	hp_row.add_theme_constant_override("separation", 8)
-	player_box.add_child(hp_row)
+	var player_body: HBoxContainer = make_card_body(RING_PLAYER)
+	player_portrait = player_body.get_child(0)
+	player_box.add_child(player_body)
+	var player_info: VBoxContainer = player_body.get_child(1)
 
 	player_hp_bar = make_bar(Color(0.2, 0.8, 0.3))
-	hp_row.add_child(player_hp_bar)
+	player_info.add_child(player_hp_bar)
 
 	player_hp_label = make_label(16, Color(0.4, 1.0, 0.4))
-	player_hp_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	hp_row.add_child(player_hp_label)
+	player_info.add_child(player_hp_label)
 
 	player_stats = make_label(14, Color(0.85, 0.85, 0.9))
-	player_box.add_child(player_stats)
+	player_info.add_child(player_stats)
 
 	# 3. PANEL KONTEKS (GERAK / SERANG)
 
@@ -223,7 +240,7 @@ func build_ui() -> void:
 
 	# 4. PANEL MUSUH
 
-	enemy_panel = make_panel(Color(0.75, 0.30, 0.25))
+	enemy_panel = make_card()
 	cards.add_child(enemy_panel)
 
 	var enemy_box: VBoxContainer = VBoxContainer.new()
@@ -234,19 +251,19 @@ func build_ui() -> void:
 	use_ui_font(enemy_title, 21)
 	enemy_box.add_child(make_close_row(enemy_title, "close_enemy"))
 
-	var enemy_row: HBoxContainer = HBoxContainer.new()
-	enemy_row.add_theme_constant_override("separation", 8)
-	enemy_box.add_child(enemy_row)
+	var enemy_body: HBoxContainer = make_card_body(RING_ENEMY)
+	enemy_portrait = enemy_body.get_child(0)
+	enemy_box.add_child(enemy_body)
+	var enemy_info: VBoxContainer = enemy_body.get_child(1)
 
 	enemy_hp_bar = make_bar(Color(0.85, 0.25, 0.2))
-	enemy_row.add_child(enemy_hp_bar)
+	enemy_info.add_child(enemy_hp_bar)
 
 	enemy_hp_label = make_label(16)
-	enemy_hp_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	enemy_row.add_child(enemy_hp_label)
+	enemy_info.add_child(enemy_hp_label)
 
 	enemy_stats = make_label(14, Color(0.85, 0.85, 0.9))
-	enemy_box.add_child(enemy_stats)
+	enemy_info.add_child(enemy_stats)
 
 	# 5. SUBMENU (ACTION / BONUS ACTION)
 
@@ -367,6 +384,136 @@ func make_panel(border: Color) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", style)
 
 	return panel
+
+
+# KARTU UNIT: bingkai emas, garis dalam, dan permata sudut seperti bubble narasi
+func make_card() -> PanelContainer:
+
+	var panel: PanelContainer = make_panel(GOLD)
+	var style: StyleBoxFlat = panel.get_theme_stylebox("panel")
+	style.bg_color = CARD_FILL
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(14)
+	style.shadow_color = Color(0, 0, 0, 0.6)
+	style.shadow_size = 10
+	style.set_content_margin_all(14)
+	panel.draw.connect(draw_card_deco.bind(panel))
+
+	return panel
+
+
+func draw_card_deco(panel: Control) -> void:
+
+	var size_now: Vector2 = panel.size
+	panel.draw_rect(Rect2(Vector2(7, 7), size_now - Vector2(14, 14)),
+		Color(GOLD, 0.35), false, 1.0)
+	for corner in [Vector2.ZERO, Vector2(size_now.x, 0), Vector2(0, size_now.y), size_now]:
+		var at: Vector2 = corner.clamp(Vector2(3, 3), size_now - Vector2(3, 3))
+		panel.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -8),
+			at + Vector2(8, 0), at + Vector2(0, 8), at + Vector2(-8, 0)]), GOLD)
+
+
+# Potret di kiri, kolom HP dan statistik di kanan (nama tetap selebar kartu)
+func make_card_body(ring: Color) -> HBoxContainer:
+
+	var body: HBoxContainer = HBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	body.add_child(make_portrait(PORTRAIT_SIZE, ring))
+
+	var info: VBoxContainer = VBoxContainer.new()
+	info.add_theme_constant_override("separation", 3)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(info)
+
+	return body
+
+
+func make_portrait(diameter: float, ring: Color) -> Control:
+
+	var portrait: Control = Control.new()
+	portrait.custom_minimum_size = Vector2(diameter, diameter)
+	portrait.size = portrait.custom_minimum_size
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	portrait.set_meta("art", {})
+	portrait.draw.connect(draw_portrait.bind(portrait, ring))
+
+	return portrait
+
+
+func set_portrait(portrait: Control, art: Dictionary) -> void:
+
+	portrait.set_meta("art", art)
+	portrait.visible = not art.is_empty()
+	portrait.queue_redraw()
+
+
+func draw_portrait(portrait: Control, ring: Color) -> void:
+
+	var art: Dictionary = portrait.get_meta("art")
+	if art.is_empty():
+		return
+	var half: float = portrait.custom_minimum_size.x / 2.0
+	var middle: Vector2 = Vector2(half, half)
+	var points: PackedVector2Array = PackedVector2Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	for i in 48:
+		var direction: Vector2 = Vector2.from_angle(TAU * i / 48.0)
+		points.append(middle + direction * half)
+		uvs.append(art["center"] + direction * art["radius"])
+	portrait.draw_colored_polygon(points, Color.WHITE, uvs, art["texture"])
+	portrait.draw_arc(middle, half - 1.5, 0, TAU, 48, ring, 3.0, true)
+
+
+func mipmapped(path: String) -> Texture2D:
+
+	if not texture_cache.has(path):
+		var image: Image = (load(path) as Texture2D).get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.generate_mipmaps()
+		texture_cache[path] = ImageTexture.create_from_image(image)
+
+	return texture_cache[path]
+
+
+# KOSONG = tidak ada gambar (pemain tanpa potret, unit tak dikenal)
+func player_art() -> Dictionary:
+
+	var portrait_id: String = str(GameManager.player_data.get("portrait_id", ""))
+	for portrait in CharacterSelect.PORTRAITS:
+		if portrait["id"] == portrait_id and ResourceLoader.exists(portrait["path"]):
+			var texture: Texture2D = mipmapped(portrait["path"])
+			var crop: float = load(MAIN_PATH).PLAYER_CROP
+			return {"texture": texture, "center": portrait["face_center"],
+				"radius": Vector2(crop, crop * texture.get_width() / texture.get_height())}
+
+	return {}
+
+
+# Musuh dan sekutu dicari dari namanya (state HUD tidak membawa id token)
+func unit_art(unit_name: String) -> Dictionary:
+
+	var main_script: GDScript = load(MAIN_PATH)
+	var art: Dictionary = {}
+
+	for id in AllyData.ALLY_DATABASE:
+		if AllyData.ALLY_DATABASE[id]["name"] == unit_name:
+			art = main_script.ALLY_TOKENS.get(id, {})
+
+	if art.is_empty():
+		var id: String = unit_name.to_snake_case()
+		if not main_script.ENEMY_TOKENS.has(id):
+			id = id.get_slice("_", 0)
+		art = main_script.ENEMY_TOKENS.get(id, {})
+
+	if art.is_empty():
+		return {}
+
+	var copy: Dictionary = art.duplicate()
+	copy["texture"] = mipmapped(art["texture"].resource_path)
+	return copy
 
 
 func make_box(fill: Color, border: Color, shadow: int) -> StyleBoxFlat:
@@ -563,6 +710,9 @@ func update_turn_chips(order: Array) -> void:
 			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			turn_chips.add_child(chip)
 			chip_buttons[id] = chip
+			for unit in shown:
+				if str(unit["id"]) == id:
+					decorate_chip(chip, unit)
 
 	for unit in shown:
 		var chip: Button = chip_buttons[str(unit["id"])]
@@ -571,13 +721,55 @@ func update_turn_chips(order: Array) -> void:
 			initials += word.left(1)
 		chip.text = "%s\n%d" % [initials, unit["initiative"]]
 		style_chip(chip, unit["active"])
+		if chip.has_meta("number"):
+			(chip.get_meta("number") as Label).text = str(unit["initiative"])
+			# Token sedikit lebih besar pada chip aktif
+			var token: Control = chip.get_meta("token")
+			var diameter: float = 62.0 if unit["active"] else 54.0
+			token.custom_minimum_size = Vector2(diameter, diameter)
+			token.size = token.custom_minimum_size
+			token.position = Vector2((chip.custom_minimum_size.x - diameter) / 2.0, 6)
+			token.queue_redraw()
 
 	if hidden > 0:
 		chip_buttons["+"].text = "+%d" % hidden
 		chip_buttons["+"].disabled = true
 
 
-# AKTIF = LEBIH BESAR DENGAN BINGKAI ANTIQUE GOLD
+# CHIP BERGAMBAR: token di atas, initiative di bawah. Teks tombol tetap diisi
+# (dipakai tes), hanya dibuat tembus pandang. Tanpa gambar = inisial seperti dulu.
+func decorate_chip(chip: Button, unit: Dictionary) -> void:
+
+	var art: Dictionary = player_art() if unit["side"] == "player" \
+		else unit_art(str(unit["name"]))
+	if art.is_empty():
+		return
+
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color",
+			"font_outline_color"]:
+		chip.add_theme_color_override(color_name, Color.TRANSPARENT)
+
+	var ring: Color = RING_PLAYER if unit["side"] == "player" \
+		else (RING_ALLY if unit["side"] == "ally" else RING_ENEMY)
+	var token: Control = make_portrait(54.0, ring)
+	chip.add_child(token)
+	set_portrait(token, art)
+
+	var number: Label = make_label(20, COLOR_PARCHMENT)
+	number.add_theme_font_override("font", ui_font)
+	number.add_theme_color_override("font_outline_color", Color.BLACK)
+	number.add_theme_constant_override("outline_size", 5)
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	number.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	number.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	number.offset_bottom = -3
+	chip.add_child(number)
+
+	chip.set_meta("token", token)
+	chip.set_meta("number", number)
+
+
+# AKTIF = LEBIH BESAR DENGAN BINGKAI EMAS
 
 func style_chip(chip: Button, active: bool) -> void:
 
@@ -587,6 +779,8 @@ func style_chip(chip: Button, active: bool) -> void:
 		var style: StyleBoxFlat = chip.get_theme_stylebox(state).duplicate()
 		style.set_border_width_all(4 if active else 2)
 		style.border_color = Color(1.0, 0.86, 0.52) if active else COLOR_BORDER
+		style.shadow_color = Color(1.0, 0.78, 0.35, 0.75) if active else Color(0, 0, 0, 0.55)
+		style.shadow_size = 7 if active else 4
 		chip.add_theme_stylebox_override(state, style)
 
 
@@ -622,7 +816,9 @@ func update_state(state: Dictionary) -> void:
 	player_hp_label.text = "HP %d/%d" % [
 		state.get("player_hp", 0),
 		state.get("player_max_hp", 0)]
-	player_stats.text = state.get("player_stats", "")
+	player_stats.text = str(state.get("player_stats", "")).replace("  AC ", "\nAC ")
+	if player_panel.visible:
+		set_portrait(player_portrait, player_art())
 
 	# KONTEKS
 
@@ -648,7 +844,9 @@ func update_state(state: Dictionary) -> void:
 	enemy_hp_label.text = "HP %d/%d" % [
 		state.get("enemy_hp", 0),
 		state.get("enemy_max_hp", 0)]
-	enemy_stats.text = state.get("enemy_stats", "")
+	enemy_stats.text = str(state.get("enemy_stats", "")).replace("  AC ", "\nAC ")
+	if enemy_panel.visible:
+		set_portrait(enemy_portrait, unit_art(enemy_title.text))
 
 	# SUBMENU
 

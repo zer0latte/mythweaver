@@ -18,6 +18,12 @@ const ATTRIBUTIONS: Array = [
 	"This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
 ]
 
+# FONT (SIL OFL 1.1). Baris copyright disalin dari assets/fonts/*_OFL.txt.
+const FONT_CREDITS := """FONTS
+Cinzel: Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+Alegreya: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+Both fonts are licensed under the SIL Open Font License, Version 1.1, available at https://openfontlicense.org"""
+
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
@@ -56,7 +62,7 @@ func build_interface() -> void:
 	layout.add_child(scroll)
 
 	var text := Label.new()
-	text.text = TEAM + "\n\n" + "\n\n".join(ATTRIBUTIONS)
+	text.text = TEAM + "\n\n" + "\n\n".join(ATTRIBUTIONS) + "\n\n" + FONT_CREDITS
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_font_size_override("font_size", 18)
