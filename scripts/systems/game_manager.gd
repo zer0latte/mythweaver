@@ -574,7 +574,10 @@ func save_game() -> bool:
 		"player_first": player_first,
 		"scene_check": scene_check,
 		# ID combat yang dimasuki tanpa Second Wind; "" = tersedia.
-		"wind_spent_entering": main_script.wind_spent_entering
+		"wind_spent_entering": main_script.wind_spent_entering,
+		# Rage terpakai dan ID combat tujuannya; "" = Rage penuh.
+		"rage_spent_entering": main_script.rage_spent_entering,
+		"rage_entering_id": main_script.rage_entering_id
 	}
 	# Tulis ke file sementara dulu agar save lama tidak rusak bila game tertutup.
 	var temp_path: String = save_path + ".tmp"
@@ -608,6 +611,9 @@ func load_game() -> bool:
 	scene_check = data.get("scene_check", {})
 	var main_script: Variant = load(MAIN_SCRIPT_PATH)
 	main_script.wind_spent_entering = data["wind_spent_entering"]
+	# Save sebelum T-126 tidak punya kunci Rage.
+	main_script.rage_spent_entering = data.get("rage_spent_entering", 0)
+	main_script.rage_entering_id = data.get("rage_entering_id", "")
 	adventure_active = true
 	current_turn = 1
 	current_scene_name = "dungeon"
@@ -650,6 +656,9 @@ func _read_save() -> Dictionary:
 		if typeof(data.get(key)) != types[key]:
 			return {}
 	if not data.get("scene_check", {}) is Dictionary:
+		return {}
+	if (typeof(data.get("rage_spent_entering", 0)) != TYPE_INT
+			or typeof(data.get("rage_entering_id", "")) != TYPE_STRING):
 		return {}
 	if (data["version"] != SAVE_VERSION
 			or not CLASS_COMBAT_PROFILES.has(data["selected_class"])
