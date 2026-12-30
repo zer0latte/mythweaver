@@ -316,6 +316,22 @@ var cast_bonus_spell: bool = false
 var cast_leveled_action: bool = false
 var bonus_action_used: bool = false
 
+# FITUR CLASS (T-124, SRD 5.1 LEVEL 1-2)
+const RAGE_USES: int = 2 # per long rest
+const RAGE_ROUNDS: int = 10 # 1 menit
+const RAGE_DAMAGE_BONUS: int = 2
+const SNEAK_ATTACK_DICE: String = "1d6"
+const MARTIAL_ARTS_DIE: String = "1d4"
+var raging: bool = false
+var rage_rounds: int = 0
+var rage_uses_spent: int = 0
+var attacked_since_last_turn: bool = false
+var damaged_since_last_turn: bool = false
+var weapon_attack_action_used: bool = false # syarat Martial Arts
+# RAGE TERPAKAI YANG DIBAWA KE COMBAT BERIKUTNYA (BELUM MASUK FILE SAVE)
+static var rage_spent_entering: int = 0
+static var rage_entering_id: String = ""
+
 # STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
 # Hanya bermakna saat current_turn_phase == PHASE_PLAYER; di fase lain = IDLE.
 #
@@ -440,6 +456,7 @@ func load_encounter() -> void:
 	encounter = data
 	player_goes_first = GameManager.player_first
 	second_wind_used = wind_spent_entering == id
+	rage_uses_spent = rage_spent_entering if rage_entering_id == id else 0
 	entry_player_data = GameManager.player_data.duplicate(true)
 	entry_inventory = GameManager.inventory.duplicate(true)
 
@@ -678,6 +695,10 @@ func end_player_turn() -> void:
 
 	var summaries: Array[String] = []
 
+	if update_rage_at_turn_end():
+		summaries.append(tr("Your rage ends"))
+		combat_message = tr("Your rage ends")
+
 	if not await run_unit_turns(get_units_in_order(false), summaries):
 		return
 
@@ -802,6 +823,7 @@ func begin_player_turn(message: String) -> void:
 
 	current_turn_phase = PHASE_PLAYER
 	player_attack_used = false
+	weapon_attack_action_used = false
 	player_reaction_used = false
 	player_disengaged = false
 	start_turn_spell_effects()
@@ -1460,9 +1482,7 @@ func enemy_attack(enemy: Dictionary, is_ranged: bool, target: Dictionary = {}) -
 
 	if result["success"]:
 
-		var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
-
-		GameManager.take_damage(damage)
+		var damage: int = damage_player(dice.damage(enemy["damage"], result["critical"])["total"])
 
 		show_hit_effect(player_pixel_position)
 
@@ -1760,6 +1780,8 @@ func _on_continue_pressed() -> void:
 	var next_id: String = encounter["next"]
 
 	wind_spent_entering = next_combat_without_rest(next_id) if second_wind_used else ""
+	rage_entering_id = next_combat_without_rest(next_id)
+	rage_spent_entering = rage_uses_spent if rage_entering_id != "" else 0
 	GameManager.player_first = false
 
 	if next_id == "":
@@ -1915,6 +1937,8 @@ func attack_enemy() -> void:
 		return
 
 	player_attack_used = true
+	weapon_attack_action_used = true
+	attacked_since_last_turn = true
 	var result: Dictionary = weapon_attack_roll(enemy)
 	await show_player_die(result["chosen"])
 
@@ -1927,7 +1951,8 @@ func attack_enemy() -> void:
 		result["success"])
 
 	if result["success"]:
-		var damage: int = weapon_damage(enemy, result["critical"])
+		var sneak: int = sneak_attack_damage(enemy, result)
+		var damage: int = weapon_damage(enemy, result["critical"]) + sneak
 
 		enemy["hp"] = maxi(
 			0,
@@ -1945,6 +1970,9 @@ func attack_enemy() -> void:
 			weapon_damage_dice(),
 			damage]
 
+		if sneak > 0:
+			combat_message += " (%s +%d)" % [tr("Sneak Attack"), sneak]
+
 		print("ATTACK HIT!")
 		print("DAMAGE: ", damage)
 		print("ENEMY HP: ", enemy["hp"])
@@ -1954,6 +1982,8 @@ func attack_enemy() -> void:
 				Dice.describe(result),
 				damage,
 				str(enemy["name"]).to_upper()]
+			if sneak > 0:
+				combat_message += " (%s +%d)" % [tr("Sneak Attack"), sneak]
 			print(str(enemy["name"]).to_upper(), " DEFEATED!")
 
 			# MENANG HANYA JIKA SEMUA MUSUH SUDAH MATI
@@ -2012,6 +2042,11 @@ func get_actions() -> Array[Dictionary]:
 	if has_spells():
 		actions.append(feature_entry(
 			"spells", "SPELLS" + slot_suffix(), "" if has_usable_spell() else "Nothing to cast now"))
+
+	var potions: int = GameManager.get_item_qty("potion_of_healing")
+	if potions > 0:
+		actions.append(feature_entry(
+			"potion", "%s x%d" % [tr("POTION"), potions], get_potion_block_reason()))
 
 	return actions
 
@@ -2210,8 +2245,7 @@ func enemy_opportunity_attack(enemy: Dictionary) -> String:
 		Dice.describe(result)]
 
 	if result["success"]:
-		var damage: int = dice.damage(enemy["damage"], result["critical"])["total"]
-		GameManager.take_damage(damage)
+		var damage: int = damage_player(dice.damage(enemy["damage"], result["critical"])["total"])
 		show_hit_effect(player_pixel_position)
 		show_floating_text(player_pixel_position, "-%d" % damage, Color(1.0, 0.35, 0.3))
 		var after: String = await on_player_damaged(damage, enemy)
@@ -2227,6 +2261,7 @@ func enemy_opportunity_attack(enemy: Dictionary) -> String:
 func player_opportunity_attack(enemy: Dictionary) -> String:
 
 	player_reaction_used = true
+	attacked_since_last_turn = true
 
 	var result: Dictionary = weapon_attack_roll(enemy)
 	await show_player_die(result["chosen"])
@@ -2237,11 +2272,14 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 	var position_on_screen: Vector2 = grid_to_pixel(enemy["grid_position"])
 
 	if result["success"]:
-		var damage: int = weapon_damage(enemy, result["critical"])
+		var sneak: int = sneak_attack_damage(enemy, result)
+		var damage: int = weapon_damage(enemy, result["critical"]) + sneak
 		enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
 		show_hit_effect(position_on_screen)
 		show_floating_text(position_on_screen, "-%d" % damage, Color(1.0, 0.9, 0.2))
 		summary += ", %d damage" % damage
+		if sneak > 0:
+			summary += " (%s +%d)" % [tr("Sneak Attack"), sneak]
 
 		if int(enemy["hp"]) <= 0:
 			summary += ", %s DEFEATED!" % str(enemy["name"]).to_upper()
@@ -2841,8 +2879,11 @@ func weapon_attack_roll(enemy: Dictionary) -> Dictionary:
 	enemy["guided_until"] = 0
 	var bless: int = bless_die()
 
-	return dice.attack_test(
+	var result: Dictionary = dice.attack_test(
 		weapon_attack_bonus() + bless, int(enemy["ac"]), mode)
+	result["mode"] = mode # dipakai Sneak Attack
+
+	return result
 
 
 func weapon_damage(enemy: Dictionary, critical: bool) -> int:
@@ -2851,6 +2892,9 @@ func weapon_damage(enemy: Dictionary, critical: bool) -> int:
 
 	if concentration == "hunters_mark" and is_same(marked_enemy, enemy):
 		damage += int(dice.damage("1d6", critical)["total"])
+
+	if raging:
+		damage += RAGE_DAMAGE_BONUS
 
 	return damage
 
@@ -3015,6 +3059,15 @@ func get_bonus_actions() -> Array[Dictionary]:
 			"enabled": reason == "",
 			"reason": reason})
 
+	if GameManager.selected_class == "Barbarian":
+		actions.append(feature_entry(
+			"rage", "%s (%d/%d)" % [tr("RAGE"), RAGE_USES - rage_uses_spent, RAGE_USES],
+			get_rage_block_reason()))
+
+	if GameManager.selected_class == "Monk":
+		actions.append(feature_entry(
+			"unarmed_strike", tr("UNARMED STRIKE"), get_unarmed_block_reason()))
+
 	for id in known_spells("bonus_action"):
 		actions.append(feature_entry(
 			"spell:" + id,
@@ -3065,6 +3118,210 @@ func use_second_wind() -> void:
 	# TUTUP SUBMENU; ACTION DAN SISA GERAK TIDAK TERPAKAI
 
 	change_state(CmdState.MOVE_SELECT)
+
+
+# ==================================================
+# 7C. POTION DAN FITUR CLASS (T-124, SRD 5.1)
+# ==================================================
+
+# MINUM POTION = ACTION
+func get_potion_block_reason() -> String:
+
+	if player_attack_used:
+		return tr("Action used")
+
+	if GameManager.get_player_stat("hp") >= GameManager.get_player_stat("max_hp"):
+		return tr("HP is full")
+
+	return ""
+
+
+func use_potion_action() -> void:
+
+	if not can_use_action():
+		return
+
+	var reason: String = get_potion_block_reason()
+
+	if reason != "":
+		combat_message = reason
+		return
+
+	var hp_before: int = GameManager.get_player_stat("hp")
+
+	if GameManager.use_potion(dice) == 0:
+		return
+
+	player_attack_used = true
+
+	var healed: int = GameManager.get_player_stat("hp") - hp_before
+
+	sfx.play("heal")
+	show_floating_text(player_pixel_position, "+%d" % healed, Color(0.4, 1.0, 0.5))
+	combat_message = tr("Potion of Healing: +%d HP") % healed
+	print("POTION | HEALED: ", healed)
+	change_state(CmdState.MOVE_SELECT)
+
+
+# RAGE = BONUS ACTION: +2 DAMAGE MELEE, SETENGAH DAMAGE SENJATA YANG DITERIMA
+func get_rage_block_reason() -> String:
+
+	if raging:
+		return tr("Already raging")
+
+	if rage_uses_spent >= RAGE_USES:
+		return tr("No Rage uses left")
+
+	if bonus_action_used:
+		return tr("Bonus action used")
+
+	return ""
+
+
+func use_rage() -> void:
+
+	if GameManager.selected_class != "Barbarian":
+		return
+
+	var reason: String = get_rage_block_reason()
+
+	if reason != "":
+		combat_message = reason
+		return
+
+	raging = true
+	rage_rounds = RAGE_ROUNDS
+	rage_uses_spent += 1
+	bonus_action_used = true
+	show_floating_text(player_pixel_position, tr("RAGE!"), Color(1.0, 0.45, 0.2))
+	combat_message = tr("Rage! +2 melee damage, weapon damage halved")
+	print("RAGE | USES SPENT: ", rage_uses_spent)
+	change_state(CmdState.MOVE_SELECT)
+
+
+# SRD: RAGE BERAKHIR BILA GILIRAN HABIS TANPA MENYERANG DAN TANPA KENA DAMAGE
+# SEJAK GILIRAN SEBELUMNYA, ATAU SESUDAH 1 MENIT. true = BARU SAJA BERAKHIR
+func update_rage_at_turn_end() -> bool:
+
+	var active: bool = attacked_since_last_turn or damaged_since_last_turn
+	attacked_since_last_turn = false
+	damaged_since_last_turn = false
+
+	if not raging:
+		return false
+
+	rage_rounds -= 1
+	raging = active and rage_rounds > 0
+
+	return not raging
+
+
+# DAMAGE DARI SENJATA MUSUH (SEMUA SERANGAN MUSUH SAAT INI). HASIL = YANG DITERIMA
+func damage_player(amount: int) -> int:
+
+	if raging:
+		amount = int(amount / 2.0)
+
+	if amount > 0:
+		damaged_since_last_turn = true
+
+	GameManager.take_damage(amount)
+
+	return amount
+
+
+# SNEAK ATTACK: SENJATA FINESSE / RANGED, DAN ADVANTAGE, ATAU ADA KAWAN DI
+# SEBELAH TARGET TANPA DISADVANTAGE. 1x PER GILIRAN SUDAH TERJAMIN: HANYA 1
+# SERANGAN DI GILIRAN SENDIRI DAN 1 REACTION DI GILIRAN LAIN
+func sneak_attack_damage(enemy: Dictionary, result: Dictionary) -> int:
+
+	if GameManager.selected_class != "Rogue":
+		return 0
+
+	var weapon: Dictionary = GameManager.player_data.get("weapon", {})
+
+	if not (weapon.get("finesse", false) or weapon.get("ranged", false)):
+		return 0
+
+	var ally_adjacent: bool = allies.any(
+		func(ally: Dictionary) -> bool:
+			return int(ally["hp"]) > 0 and tile_distance(ally["grid_position"], enemy["grid_position"]) <= 1)
+
+	if not (result["mode"] == "advantage" or (ally_adjacent and result["mode"] != "disadvantage")):
+		return 0
+
+	return int(dice.damage(SNEAK_ATTACK_DICE, result["critical"])["total"])
+
+
+# MARTIAL ARTS: SESUDAH ACTION ATTACK DENGAN SENJATA MONK (QUARTERSTAFF),
+# 1 PUKULAN TANGAN KOSONG SEBAGAI BONUS ACTION. -1 = TIDAK ADA MUSUH DI SEBELAH
+func find_unarmed_target() -> int:
+
+	var order: Array = [selected_enemy_index]
+	order.append_array(range(enemies.size()))
+
+	for i in order:
+		var enemy: Dictionary = enemies[i]
+		if (int(enemy["hp"]) > 0 and get_distance_to_player(enemy) <= 1
+				and has_line_of_sight(player_grid_position, enemy["grid_position"])):
+			return i
+
+	return -1
+
+
+func get_unarmed_block_reason() -> String:
+
+	if bonus_action_used:
+		return tr("Bonus action used")
+
+	if not weapon_attack_action_used:
+		return tr("Attack first")
+
+	if find_unarmed_target() == -1:
+		return tr("No target in range")
+
+	return ""
+
+
+func use_unarmed_strike() -> void:
+
+	if GameManager.selected_class != "Monk" or dice_rolling:
+		return
+
+	var reason: String = get_unarmed_block_reason()
+
+	if reason != "":
+		combat_message = reason
+		return
+
+	bonus_action_used = true
+	selected_enemy_index = find_unarmed_target()
+	enemy_status_visible = true
+	change_state(CmdState.MOVE_SELECT)
+
+	var enemy: Dictionary = get_selected_enemy()
+	var data: Dictionary = GameManager.get_player_data()
+	var modifier: int = maxi(
+		StatBuilder.modifier(data["abilities"]["str"]),
+		StatBuilder.modifier(data["abilities"]["dex"]))
+	var mode: String = attack_mode(is_guided(enemy), false)
+	enemy["guided_until"] = 0
+	var result: Dictionary = dice.attack_test(
+		modifier + StatBuilder.proficiency_bonus(data["level"]) + bless_die(), int(enemy["ac"]), mode)
+	await show_player_die(result["chosen"])
+
+	sfx.play_attack("", result["success"])
+
+	var damage: int = 0
+
+	if result["success"]:
+		damage = maxi(0, int(dice.damage("%s%+d" % [MARTIAL_ARTS_DIE, modifier], result["critical"])["total"]))
+
+	combat_message = "%s %s%s" % [
+		tr("UNARMED STRIKE"), Dice.describe(result),
+		apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2))]
+	print(combat_message)
+	after_player_damage_dealt()
 
 
 # ==================================================
@@ -4399,7 +4656,7 @@ func build_hud_state() -> Dictionary:
 		"player_title": "%s - %s" % [GameManager.selected_class, GameManager.selected_race],
 		"player_hp": GameManager.get_player_stat("hp"),
 		"player_max_hp": GameManager.get_player_stat("max_hp"),
-		"player_stats": slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
+		"player_stats": (tr("RAGING") + "  " if raging else "") + slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
 			weapon_attack_bonus(),
 			weapon_damage_dice(),
 			GameManager.get_player_stat("ac"),
@@ -4520,6 +4777,15 @@ func _on_hud_command(command: String) -> void:
 
 		"ability:second_wind":
 			use_second_wind()
+
+		"ability:potion":
+			use_potion_action()
+
+		"ability:rage":
+			use_rage()
+
+		"ability:unarmed_strike":
+			use_unarmed_strike()
 
 		"ability:spells":
 			spell_page = has_usable_spell()

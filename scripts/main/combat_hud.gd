@@ -661,6 +661,8 @@ func update_action_buttons(list: VBoxContainer, buttons: Dictionary, actions: Ar
 		if reason != "":
 			button.text += "\n(%s)" % tr(reason)
 		button.disabled = not action.get("enabled", false)
+		# T-124: 5 tombol (dengan POTION) harus tetap muat di layar 720
+		button.custom_minimum_size.y = 72 if actions.size() <= 4 else 60
 
 
 # ==================================================
