@@ -305,6 +305,32 @@ func picture(parent: Node, data: Dictionary, area: Vector2, caption: String) -> 
 	t.clip_contents = true
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(t)
+	art_border(t)
+
+
+# Satu gaya bingkai untuk semua gambar: ras, class, dan karakter.
+func art_border(art: Control) -> void:
+	var frame := Control.new()
+	frame.name = "ArtBorder"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.add_child(frame)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.draw.connect(func():
+		var full := frame.size
+		var gold := Color("c9a867")
+		frame.draw_rect(Rect2(Vector2(1.5, 1.5), full - Vector2(3, 3)), gold, false, 3.0)
+		frame.draw_rect(Rect2(Vector2(7, 7), full - Vector2(14, 14)),
+			Color(gold, 0.45), false, 1.0)
+		for at in [Vector2(6, 6), Vector2(full.x - 6, 6), Vector2(6, full.y - 6), full - Vector2(6, 6)]:
+			frame.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6),
+				at + Vector2(6, 0), at + Vector2(0, 6), at + Vector2(-6, 0)]), gold))
+
+
+# Ilustrasi generik ras (pria dan wanita); kosong bila berkasnya tidak ada.
+func race_art(race: String) -> Dictionary:
+	var path: String = "res://assets/art/characters/races/race_%s.webp" \
+		% race.to_lower().replace("-", "_")
+	return {"path": path} if ResourceLoader.exists(path) else {}
 
 
 # Potret contoh sebuah race; kalau gender contoh belum ada, pakai gender lain.
@@ -539,7 +565,8 @@ func carousel(parent: Node) -> void:
 		var art := Vector2(card_size.x - 16, card_size.y - 90)
 		var lines: String = tr(id)
 		if d.step == 0:
-			picture(inner, sample_for(id), art, "?")
+			var shown: Dictionary = race_art(id)
+			picture(inner, shown if not shown.is_empty() else sample_for(id), art, "?")
 		else:
 			var emblem: String = "res://assets/art/ui/emblems/emblem_%s.png" % id.to_lower()
 			if ResourceLoader.exists(emblem):
@@ -654,7 +681,7 @@ func build_class(content: Node) -> void:
 			tr("Starting gear"), gear_text(), tr("Level 1 features"), ", ".join(record["level_1_features"])])
 		if SUBCLASS.has(d["class"]):
 			label(v, tr("Subclass") + ": " + tr(SUBCLASS[d["class"]]))
-		label(v, tr("Only Second Wind is active for now.") if d["class"] == "Fighter" else tr("Class features not active yet."))
+		label(v, tr("Some class features are not active yet."))
 		return
 	var locked: Array = race_data().get("skill_proficiencies", []) + d.race_skills
 	var options: Array = rule["options"].duplicate()

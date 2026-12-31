@@ -1,4 +1,4 @@
-# MYTHWEAVER - HANDOFF v86 (RINGKAS)
+# MYTHWEAVER - HANDOFF v87 (RINGKAS)
 Updated: 30 Des 2026, sesi baru 18:35 WITA. Hanya PM yang mengubah. Detail lama: ARSIP_HANDOFF_v67.md (baca hanya bila tiket butuh).
 
 ## Aturan inti
@@ -24,17 +24,16 @@ Standar director: terinspirasi DnD / Baldur's Gate; jangan mengecewakan pemain.
 1. Director: tes T-119 di PC + HP.
 2. SELESAI: T-077b, T-078, TK-005, T-122, T-109. T-120, T-121, T-123 sudah di-push.
 3. SELESAI: T-124 s.d. T-127 (run_tests 81, Gagal 0). Di bawah 55%: Rogue, Monk, Druid (Bard, Paladin tipis).
-4. SELESAI: T-128, T-129, T-130, T-132, T-133 (81 + 12 tes, Gagal 0). Director sudah main: secara umum bagus.
-   Antrean: T-131 (DEV-1 fitur level 2) -> T-134 (DEV-1 efek hit per senjata); T-135 (DEV-2 layar penutup, shake gempa, simbol gender);
-   T-136 (DEV-3 level 3 + spell level 2); T-137 (DEV-5 deskripsi skill di HUD, sesudah T-131); art ras (duo pria-wanita, menunggu setuju).
-   Lalu T-070, PT1.
+4. SELESAI: s.d. T-136. T-138 (potret ras, bingkai kartu, art bible v2.2; PM): menunggu tes director.
+   T-131 (DEV-1) berjalan, limit s.d. 22:50. Sesudahnya T-134 (efek hit per senjata + kamera center + jejak kaki + bayangan token; main.gd).
+   T-137 (DEV-5 deskripsi skill di HUD) sesudah T-131. Lalu T-070, PT1.
 Ide lanjutan tampilan: chip giliran bergambar token.
 
 ## Limit GPT (29 Des)
 Sudah bisa: GPT-4 (16:50), GPT-1 (17:06). Menyusul: GPT-6 19:16, ALT-1 20:56, GPT-7 21:32, GPT-5 23:50.
 
 ## Log
-73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) + 30 Des 05:20-05:48 (28m) + 05:48-06:26 (38m) + 06:26-08:02 (1j36m) = 76 jam 57 menit. + 11:45-12:30 (45m) = 77 jam 42 menit. Sesi baru 18:35-19:21 (46m) = 78 jam 28 menit. + 19:21-20:08 (47m) = 79 jam 15 menit. + 20:08-21:30 (1j22m) = 80 jam 37 menit. 00:30-01:15 (45m) = 81 jam 22 menit (31 Des). + 18:00-18:47 (47m) = 82 jam 9 menit.
+73j30m (s.d. 28 Des 23:05) + 29 Des 16:25-17:10 (45m) + 30 Des 05:20-05:48 (28m) + 05:48-06:26 (38m) + 06:26-08:02 (1j36m) = 76 jam 57 menit. + 11:45-12:30 (45m) = 77 jam 42 menit. Sesi baru 18:35-19:21 (46m) = 78 jam 28 menit. + 19:21-20:08 (47m) = 79 jam 15 menit. + 20:08-21:30 (1j22m) = 80 jam 37 menit. 00:30-01:15 (45m) = 81 jam 22 menit (31 Des). + 18:00-18:47 (47m) = 82 jam 9 menit. + 18:47-19:30 (43m) = 82 jam 52 menit. Lanjut 21:56.
 
 ## Perintah
 cast resume / confirmed / next step / evaluate / pause / lapor / handoff / logout / lognote.
