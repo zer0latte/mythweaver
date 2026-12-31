@@ -9,6 +9,9 @@ extends Control
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 const ClassData = preload("res://scripts/data/class_database.gd")
 const BackgroundScene = preload("res://addons/mythweaver_ui/mythweaver_background.tscn")
+const MainMenu = preload("res://scripts/main/main_menu.gd") # tema bersama
+# Class yang peluang menangnya paling rendah (T-109 / T-127).
+const HARD_CLASSES: Array[String] = ["Rogue", "Monk"]
 
 const STEPS: Array[String] = ["Race", "Class", "Ability Score", "Identity", "Summary"]
 const RACES: Array[String] = ["Dragonborn", "Dwarf", "Elf", "Gnome", "Half-Elf", "Half-Orc", "Halfling", "Human", "Tiefling"]
@@ -102,6 +105,7 @@ static func parse_portrait(file: String) -> Dictionary:
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
+	theme = MainMenu.fantasy_theme()
 	add_child(BackgroundScene.instantiate())
 	add_backdrop()
 	# GameManager.character kosong = permainan baru (reset_game).
@@ -234,6 +238,8 @@ func label(parent: Node, text: String, font_size: int = 22, color: Color = Color
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
+	if font_size >= 28 and color == GOLD:
+		l.add_theme_font_override("font", MainMenu.TITLE_FONT)
 	parent.add_child(l)
 	return l
 
@@ -246,11 +252,10 @@ func button(parent: Node, text: String, action: Callable, selected: bool = false
 	b.add_theme_font_size_override("font_size", 22)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	if selected:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.22, 0.18, 0.10, 0.95)
-		style.border_color = GOLD
-		style.set_border_width_all(4)
-		style.set_corner_radius_all(8)
+		var style: StyleBoxFlat = MainMenu.frame_box(Color(0.24, 0.17, 0.08, 0.96), Color("f2cf7a"), 4)
+		style.shadow_color = Color(1.0, 0.78, 0.35, 0.45)
+		style.shadow_size = 7
+		MainMenu.add_gems(b)
 		for state in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(state, style)
 	b.pressed.connect(action)
@@ -273,6 +278,9 @@ func scroller(parent: Node, width: float) -> BoxContainer:
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.scroll_deadzone = 16
+	var panel: StyleBoxFlat = MainMenu.frame_box(Color(MainMenu.FILL, 0.88), Color(GOLD, 0.55), 2, 12)
+	panel.set_content_margin_all(10)
+	s.add_theme_stylebox_override("panel", panel)
 	parent.add_child(s)
 	var v := box(s, true)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -351,23 +359,27 @@ func render() -> void:
 		extra = maxf(safe.position.x, screen.x - safe.end.x) * size.x / screen.x
 	root.add_theme_constant_override("margin_left", 32 + int(extra))
 	root.add_theme_constant_override("margin_right", 32 + int(extra))
+	root.add_theme_constant_override("margin_bottom", 12) # tombol bawah tidak menempel tepi
 
 	var frame := box(root, true, 0, 0)
 	var header := box(frame, false)
-	header.custom_minimum_size.y = 80
+	header.custom_minimum_size.y = 64
 	label(header, tr(STEPS[d.step]), 32, GOLD)
 	for i in STEPS.size():
 		var dot := label(header, "◆" if i == d.step else "◇", 28, GOLD)
+		dot.add_theme_font_override("font", ThemeDB.fallback_font) # glyph wajik
 		dot.size_flags_horizontal = 0
 		dot.autowrap_mode = TextServer.AUTOWRAP_OFF
 
+	divider(frame)
 	var content := box(frame, false, 0, 16)
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
 	[build_race, build_class, build_ability, build_identity, build_summary][d.step].call(content)
 
+	divider(frame)
 	var footer := box(frame, false, 0, 16)
-	footer.custom_minimum_size.y = 100
+	footer.custom_minimum_size.y = 94
 	button(footer, tr("BACK"), go_back, false, Vector2(200, 88))
 	reason_label = label(footer, "")
 	reason_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -376,6 +388,18 @@ func render() -> void:
 	refresh_next()
 	if detail_scroll:
 		detail_scroll.set_deferred("scroll_vertical", keep)
+
+
+# Garis emas tipis dengan permata di tengah.
+func divider(parent: Node) -> void:
+	var line := Control.new()
+	line.custom_minimum_size.y = 10
+	line.draw.connect(func():
+		var middle := Vector2(line.size.x / 2.0, 5)
+		line.draw_line(Vector2(0, 5), Vector2(line.size.x, 5), Color(GOLD, 0.45), 2.0)
+		line.draw_colored_polygon(PackedVector2Array([middle + Vector2(0, -6),
+			middle + Vector2(8, 0), middle + Vector2(0, 6), middle + Vector2(-8, 0)]), GOLD))
+	parent.add_child(line)
 
 
 func refresh_next() -> void:
@@ -524,8 +548,32 @@ func carousel(parent: Node) -> void:
 				label(inner, id.left(1), 96, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lines += "\n" + " / ".join(GameManager.CLASS_METADATA[id]["primary_abilities"]).to_upper()
 		label(inner, lines, 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if d.step == 1 and id in HARD_CLASSES:
+			hard_badge(card)
 	button(row, ">", shift.bind(1)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	label(column, "%d/%d" % [index + 1, list.size()], 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+# Label "Hard" menempel di atas kartu class.
+func hard_badge(card: Control) -> void:
+	var badge := PanelContainer.new()
+	badge.name = "HardBadge"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style: StyleBoxFlat = MainMenu.frame_box(Color(0.55, 0.12, 0.09), Color("f2cf7a"), 2, 8)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.set_content_margin(SIDE_TOP, 2)
+	style.set_content_margin(SIDE_BOTTOM, 2)
+	badge.add_theme_stylebox_override("panel", style)
+	card.add_child(badge)
+	var text := Label.new()
+	text.text = tr("Hard")
+	text.add_theme_font_override("font", MainMenu.TITLE_FONT)
+	text.add_theme_font_size_override("font_size", 20)
+	badge.add_child(text)
+	badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE)
+	badge.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	badge.position.y = -14
 
 
 # Tombol pilih banyak dengan batas; yang terkunci tidak bisa diketuk.
@@ -544,7 +592,7 @@ func picker(parent: Node, options: Array, chosen: Array, limit: int, locked: Arr
 			for skill in d.expertise.duplicate():
 				if not skill in all_skills():
 					d.expertise.erase(skill)
-			render(), is_locked or option in chosen, Vector2(182, 88))
+			render(), is_locked or option in chosen, Vector2(176, 88))
 		b.disabled = is_locked
 
 
@@ -598,6 +646,8 @@ func build_class(content: Node) -> void:
 		label(side, heavy_warning(), 22, Color(1.0, 0.55, 0.4))
 	var v := scroller(side, 380)
 	if d.tab == "info":
+		if d["class"] in HARD_CLASSES:
+			label(v, tr("Hard"), 28, Color(1.0, 0.55, 0.4))
 		var saves: Array = record["saving_throws"].map(func(a): return a.to_upper())
 		label(v, "%s: d%d\n%s: %s\n%s: %s\n%s: %s\n%s: %s" % [tr("Hit die"), record["hit_die"],
 			tr("Saving throws"), ", ".join(saves), tr("Armor"), ", ".join(record["armor"]),
@@ -745,13 +795,13 @@ func build_identity(content: Node) -> void:
 		var half := button(halves, "", func():
 			d.gender = gender
 			d.portrait_id = data.get("id", "")
-			render(), d.gender == gender, Vector2(600, 436))
+			render(), d.gender == gender, Vector2(600, 420))
 		half.modulate = Color.WHITE if d.gender == gender else Color(0.5, 0.5, 0.5)
 		var center := CenterContainer.new()
 		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		half.add_child(center)
-		picture(center, data, Vector2(290, 428), "%s\n%s" % [tr(d.race), tr(gender)])
+		picture(center, data, Vector2(290, 412), "%s\n%s" % [tr(d.race), tr(gender)])
 		var tag := label(half, tr(gender), 28, GOLD)
 		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
 		tag.position = Vector2(16, 8)
@@ -761,7 +811,7 @@ func build_identity(content: Node) -> void:
 					d.gender = gender
 					d.portrait_id = list[posmod(index + side, list.size())].id
 					render())
-				arrow.position = Vector2(60 if side < 0 else 452, 340)
+				arrow.position = Vector2(60 if side < 0 else 452, 324)
 				arrow.mouse_filter = Control.MOUSE_FILTER_STOP
 
 

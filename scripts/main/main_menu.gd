@@ -18,6 +18,55 @@ const PARCHMENT := Color(0.91, 0.88, 0.80)
 const MUTED := Color(0.66, 0.69, 0.64)
 const PANEL := Color(0.12, 0.15, 0.145, 0.95)
 
+# ---------- TEMA FANTASI (T-133), senada HUD. Dipakai juga character_select ----------
+const TITLE_FONT: FontFile = preload("res://assets/fonts/Cinzel-Bold.ttf")
+const BODY_FONT: FontFile = preload("res://assets/fonts/Alegreya-Bold.ttf")
+const FRAME_GOLD := Color("c9a867")
+const FILL := Color(0.085, 0.07, 0.055, 0.93)
+const PRIMARY_FILL := Color(0.24, 0.10, 0.08, 0.96)
+
+
+static func frame_box(fill: Color, border: Color, width: int = 2, radius: int = 10) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(width)
+	style.set_corner_radius_all(radius)
+	style.shadow_color = Color(0, 0, 0, 0.55)
+	style.shadow_size = 5
+	style.set_content_margin_all(8)
+	return style
+
+
+static func fantasy_theme() -> Theme:
+	var theme := Theme.new()
+	theme.default_font = BODY_FONT
+	var boxes := {"normal": frame_box(FILL, FRAME_GOLD.darkened(0.25)),
+		"hover": frame_box(FILL.lightened(0.08), Color("f2cf7a")),
+		"pressed": frame_box(Color(0.22, 0.17, 0.09, 0.97), Color("f2cf7a"), 3),
+		"disabled": frame_box(Color(FILL, 0.75), Color(FRAME_GOLD, 0.25)),
+		"focus": StyleBoxEmpty.new()}
+	for state in boxes:
+		theme.set_stylebox(state, "Button", boxes[state])
+	theme.set_color("font_color", "Button", Color(0.93, 0.89, 0.78))
+	theme.set_color("font_hover_color", "Button", Color("ffe2a0"))
+	theme.set_color("font_pressed_color", "Button", Color("ffe2a0"))
+	theme.set_color("font_disabled_color", "Button", Color(0.93, 0.89, 0.78, 0.35))
+	theme.set_stylebox("panel", "PanelContainer", frame_box(FILL, FRAME_GOLD, 3, 14))
+	theme.set_stylebox("normal", "LineEdit", frame_box(FILL, FRAME_GOLD.darkened(0.25)))
+	theme.set_stylebox("focus", "LineEdit", frame_box(Color.TRANSPARENT, Color("f2cf7a"), 3))
+	return theme
+
+
+# Permata di empat sudut, seperti bingkai bubble dan kartu HUD.
+static func add_gems(control: Control) -> void:
+	control.draw.connect(func():
+		var area: Vector2 = control.size
+		for corner in [Vector2.ZERO, Vector2(area.x, 0), Vector2(0, area.y), area]:
+			var at: Vector2 = corner.clamp(Vector2(3, 3), area - Vector2(3, 3))
+			control.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7),
+				at + Vector2(7, 0), at + Vector2(0, 7), at + Vector2(-7, 0)]), FRAME_GOLD))
+
 var continue_button: Button # null bila tidak ada save
 var start_button: Button
 var how_to_button: Button
@@ -37,6 +86,7 @@ var selected_adventure: String = ""
 func _ready() -> void:
 	# Back Android ditangani sendiri: menu utama = tanya keluar; layar lain = kembali.
 	get_tree().quit_on_go_back = false
+	theme = fantasy_theme()
 	build_menu()
 
 
@@ -79,7 +129,9 @@ func build_menu() -> void:
 	column.add_theme_constant_override("separation", 10)
 	menu_view.add_child(column)
 
-	make_label(column, "MYTHWEAVER", 56, GOLD)
+	var title := make_label(column, "MYTHWEAVER", 58, Color("f2cf7a"))
+	title.add_theme_color_override("font_outline_color", Color.BLACK)
+	title.add_theme_constant_override("outline_size", 8)
 	make_label(column, tr("Weave Your Own Legend"), 24, PARCHMENT)
 	if GameManager.has_save():
 		continue_button = make_button(column, tr("CONTINUE"), _on_continue_pressed, MENU_BUTTON)
@@ -88,6 +140,11 @@ func build_menu() -> void:
 	settings_button = make_button(column, tr("SETTINGS"), open_settings, MENU_BUTTON)
 	credits_button = make_button(column, tr("CREDITS"), _on_credits_pressed, MENU_BUTTON)
 	exit_button = make_button(column, tr("EXIT GAME"), _on_exit_pressed, MENU_BUTTON)
+
+	# Tombol utama (lanjut / mulai) berwarna merah tua seperti papan nama.
+	var primary: Button = continue_button if continue_button != null else start_button
+	primary.add_theme_stylebox_override("normal", frame_box(PRIMARY_FILL, FRAME_GOLD, 3))
+	add_gems(primary)
 
 	var version := make_label(menu_view, "PLAYABLE PROTOTYPE 1.0", 18, MUTED)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
@@ -146,8 +203,8 @@ func add_card(list: Control, data: Dictionary, group: ButtonGroup) -> void:
 	fill_card(card, data)
 
 	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL
-	style.border_color = Color(GOLD, 0.35)
+	style.bg_color = FILL
+	style.border_color = Color(GOLD, 0.45)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(12)
 	var chosen: StyleBoxFlat = style.duplicate()
@@ -300,6 +357,8 @@ func make_label(parent: Node, text: String, font_size: int, color: Color) -> Lab
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
+	if font_size >= 34:
+		label.add_theme_font_override("font", TITLE_FONT)
 	parent.add_child(label)
 	return label
 

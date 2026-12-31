@@ -140,6 +140,7 @@ func open_scene(id: String) -> void:
 	if data["type"] == "combat":
 		GameManager.save_game()
 		leaving = true
+		fade_to_combat.call_deferred()
 		get_tree().change_scene_to_file.call_deferred(MAIN_SCENE)
 		return
 
@@ -277,6 +278,34 @@ func press_effect(button: Button, target: float) -> void:
 	var tween := button.create_tween()
 	button.set_meta("press", tween)
 	tween.tween_property(button, "scale", Vector2(target, target), 0.08)
+
+
+# Fade ke combat (T-133) tanpa mengubah main.gd. Scene combat tetap dimuat seketika
+# (SKIP tidak tertahan); tirai di root menampilkan cuplikan layar narasi yang meredup
+# ke hitam, lalu membuka combat. Total 0,3 detik.
+func fade_to_combat() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "CombatFade"
+	layer.layer = 100
+	var still := TextureRect.new()
+	if DisplayServer.get_name() != "headless": # headless tidak punya gambar layar
+		still.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+	still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	still.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	still.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(still)
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.modulate.a = 0.0
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(black) # menahan tap hanya selama combat belum terlihat
+	get_tree().root.add_child(layer)
+	var tween := layer.create_tween()
+	tween.tween_property(black, "modulate:a", 1.0, 0.15)
+	tween.tween_callback(still.hide)
+	tween.tween_callback(black.set.bind("mouse_filter", Control.MOUSE_FILTER_IGNORE))
+	tween.tween_property(black, "modulate:a", 0.0, 0.15)
+	tween.tween_callback(layer.queue_free)
 
 
 # Hasil baru terlihat sesudah dadu selesai.
@@ -520,6 +549,8 @@ func return_to_menu() -> void:
 # Back = baris sebelumnya. Di awal adventure kembali ke buat karakter.
 # Di tengah adventure minta konfirmasi; hasil dadu tidak bisa diulang.
 func _on_back_pressed() -> void:
+	if leaving:
+		return
 	if dice.active:
 		dice.skip()
 	elif leave_overlay != null:
