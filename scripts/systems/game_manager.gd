@@ -626,6 +626,46 @@ func has_save() -> bool:
 	return not _read_save().is_empty()
 
 
+# ---------- HERO TERSIMPAN (T-135) ----------
+# Terpisah dari auto-save: tidak ikut terhapus saat adventure tamat.
+
+var heroes_path: String = "user://heroes.dat"
+
+
+# [] = belum ada; null = file ada tapi tidak terbaca.
+func load_heroes() -> Variant:
+	if not FileAccess.file_exists(heroes_path):
+		return []
+	var file := FileAccess.open(heroes_path, FileAccess.READ)
+	if file == null or file.get_length() < 8 or file.get_32() != file.get_length() - 4:
+		return null
+	file.seek(0)
+	var value: Variant = file.get_var()
+	return value if value is Array else null
+
+
+func save_hero() -> bool:
+	var heroes: Variant = load_heroes()
+	if heroes == null:
+		return false # jangan menimpa file yang tidak terbaca
+	heroes.append({
+		"selected_class": selected_class,
+		"selected_race": selected_race,
+		"character": character.duplicate(true),
+		"character_level": character_level,
+		"player_data": player_data.duplicate(true),
+		"inventory": inventory.duplicate(true)
+	})
+	var temp_path: String = heroes_path + ".tmp"
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_var(heroes)
+	var error: Error = file.get_error()
+	file.close()
+	return error == OK and DirAccess.rename_absolute(temp_path, heroes_path) == OK
+
+
 func delete_save() -> void:
 	for path in [save_path, save_path + ".tmp"]:
 		if FileAccess.file_exists(path):

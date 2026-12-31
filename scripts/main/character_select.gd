@@ -785,34 +785,61 @@ func build_identity(content: Node) -> void:
 	field.text_submitted.connect(func(_text): field.release_focus())
 	v.add_child(field)
 	var halves := box(v, false, 0, 0)
+	if not d.has("preview"):
+		d["preview"] = {} # gender -> potret yang sedang ditampilkan
 	for gender in GameManager.GENDERS:
 		var list := portraits_for(d.race, gender, d["class"])
+		var shown: String = d.portrait_id if d.gender == gender else d.preview.get(gender, "")
 		var index: int = 0
 		for i in list.size():
-			if list[i].id == d.portrait_id:
+			if list[i].id == shown:
 				index = i
 		var data: Dictionary = list[index] if not list.is_empty() else {}
-		var half := button(halves, "", func():
+		var choose_gender := func():
 			d.gender = gender
 			d.portrait_id = data.get("id", "")
-			render(), d.gender == gender, Vector2(600, 420))
+			render()
+		var half := button(halves, "", choose_gender, d.gender == gender, Vector2(600, 420))
 		half.modulate = Color.WHITE if d.gender == gender else Color(0.5, 0.5, 0.5)
 		var center := CenterContainer.new()
 		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		half.add_child(center)
 		picture(center, data, Vector2(290, 412), "%s\n%s" % [tr(d.race), tr(gender)])
-		var tag := label(half, tr(gender), 28, GOLD)
-		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
-		tag.position = Vector2(16, 8)
+		gender_badge(half, gender, choose_gender)
 		if list.size() > 1:
 			for side in [-1, 1]:
+				# Panah hanya mengganti potret; gender dipilih lewat simbol / potret.
 				var arrow := button(half, "<" if side < 0 else ">", func():
-					d.gender = gender
-					d.portrait_id = list[posmod(index + side, list.size())].id
+					var next_id: String = list[posmod(index + side, list.size())].id
+					d.preview[gender] = next_id
+					if d.gender == gender:
+						d.portrait_id = next_id
 					render())
 				arrow.position = Vector2(60 if side < 0 else 452, 324)
 				arrow.mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+# Simbol Mars / Venus berbingkai di pojok potret. Digambar, bukan teks, supaya
+# tidak tergantung glyph font di HP.
+func gender_badge(half: Button, gender: String, action: Callable) -> void:
+	var badge := button(half, "", action, d.gender == gender, Vector2(68, 68))
+	badge.name = gender + "Badge"
+	badge.tooltip_text = tr(gender)
+	badge.position = Vector2(163, 12) # pojok kiri atas potret (lebar 290 di tengah 600)
+	badge.size = Vector2(68, 68)
+	badge.mouse_filter = Control.MOUSE_FILTER_STOP
+	badge.draw.connect(func():
+		var color := Color("f2cf7a")
+		if gender == "Male":
+			badge.draw_arc(Vector2(29, 39), 13, 0, TAU, 32, color, 4.0, true)
+			badge.draw_line(Vector2(38, 30), Vector2(51, 17), color, 4.0, true)
+			badge.draw_polyline(PackedVector2Array([Vector2(39, 17), Vector2(51, 17),
+				Vector2(51, 29)]), color, 4.0, true)
+		else:
+			badge.draw_arc(Vector2(34, 27), 13, 0, TAU, 32, color, 4.0, true)
+			badge.draw_line(Vector2(34, 40), Vector2(34, 57), color, 4.0, true)
+			badge.draw_line(Vector2(25, 49), Vector2(43, 49), color, 4.0, true))
 
 
 # ---------- 5. SUMMARY ----------

@@ -73,6 +73,11 @@ var deco: Control # hiasan, papan nama, dan ikon di tepi bubble
 var name_plate: PanelContainer
 var npc_token: Control
 # ---------- ANIMASI (T-128): semuanya <= 0,3 detik dan tidak menahan input ----------
+const EPILOGUE_SCENE: String = "res://scenes/ui/epilogue.tscn"
+# Baris yang menggetarkan ilustrasi: id baris -> kekuatan (piksel). Tambah baris di sini.
+const LINE_SHAKE: Dictionary = {"QUAKE_01": 14.0}
+const SHAKE_TIME: float = 0.6
+var shake_tween: Tween
 const ART_FADE: float = 0.25
 const POP_FADE: float = 0.18
 const PRESS_SCALE: float = 0.94
@@ -203,6 +208,7 @@ func load_art(path: String) -> Texture2D:
 
 func show_line() -> void:
 	show_art(current_art())
+	stop_shake()
 	var deco_was_hidden: bool = not deco.visible or shown_speaker == ""
 
 	for child in choice_box.get_children():
@@ -217,6 +223,8 @@ func show_line() -> void:
 		fade_in(choice_box)
 	else:
 		show_bubble()
+		if LINE_SHAKE.has(lines[line_index]) and not instant:
+			shake(LINE_SHAKE[lines[line_index]])
 		# Hanya saat adegan atau pembicara berganti, supaya tidak berkedip tiap baris.
 		var key: String = "%s/%s" % [scene_id, AdventureData.LINES[lines[line_index]]["speaker"]]
 		if key != shown_speaker or instant:
@@ -227,6 +235,32 @@ func show_line() -> void:
 			fade_in(deco)
 	update_check_button()
 	refresh_info()
+
+
+# Getar ilustrasi yang mereda. Tidak menahan input; bubble tidak ikut bergetar.
+func shake(strength: float) -> void:
+	stop_shake()
+	shake_tween = create_tween()
+	shake_tween.tween_method(shake_step.bind(strength), 0.0, 1.0, SHAKE_TIME)
+	shake_tween.tween_callback(stop_shake)
+
+
+func shake_step(t: float, strength: float) -> void:
+	var offset := Vector2(sin(t * TAU * 8.0), 0.6 * sin(t * TAU * 11.0)) * strength * (1.0 - t)
+	for art in [illustration, art_fader]:
+		# Sedikit diperbesar supaya tepi gambar tidak terlihat.
+		art.pivot_offset = art.size / 2.0
+		art.scale = Vector2.ONE * (1.0 + strength / 200.0)
+		art.position = offset
+
+
+func stop_shake() -> void:
+	if shake_tween != null:
+		shake_tween.kill()
+		shake_tween = null
+	for art in [illustration, art_fader]:
+		art.scale = Vector2.ONE
+		art.position = Vector2.ZERO
 
 
 # Crossfade saat ilustrasi berganti; gambar pertama muncul dari latar.
@@ -532,7 +566,9 @@ func finish_scene() -> void:
 	var next: String = scene_data()["next"]
 	if next == "":
 		GameManager.delete_save() # tamat: tombol Continue hilang
-		return_to_menu()
+		# Belum di-reset: layar penutup masih perlu data hero (T-135).
+		leaving = true
+		get_tree().change_scene_to_file.call_deferred(EPILOGUE_SCENE)
 		return
 	GameManager.adventure_scene_id = next
 	open_scene(next)
