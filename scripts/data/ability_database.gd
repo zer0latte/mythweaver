@@ -1,10 +1,10 @@
 extends RefCounted
 
-# Fitur class level 1-2 SRD 5.1 (CC-BY-4.0, lihat docs/SRD_ATTRIBUTION.txt), termasuk
+# Fitur class level 1-3 SRD 5.1 (CC-BY-4.0, lihat docs/SRD_ATTRIBUTION.txt), termasuk
 # subclass SRD (kunci "subclass"). summary = parafrase aturan SRD, belum tentu
-# semua efeknya sudah jalan di game. Level 3-5 menyusul.
+# semua efeknya sudah jalan di game. Level 4-5 menyusul.
 # action_type: action, bonus_action, free_action, passive, passive_trigger, rest_feature.
-# Larik angka: indeks = level class - 1 (baru level 1-2; batasi indeks saat membaca).
+# Larik angka: indeks = level class - 1 (baru level 1-3; batasi indeks saat membaca).
 # Kunci angka bersifat opsional: baca dengan .get().
 const ABILITY_DATABASE: Dictionary = {
 	"Barbarian": [
@@ -15,8 +15,8 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "rage_uses",
 			"level": 1,
 			"summary": "Fight with fury: extra melee damage, resistance to physical damage, and advantage on Strength checks and saves. Ends early if you neither attack nor take damage.",
-			"uses_per_long_rest": [2, 2],
-			"damage_bonus": [2, 2],
+			"uses_per_long_rest": [2, 2, 3],
+			"damage_bonus": [2, 2, 2],
 			"duration_rounds": 10
 		},
 		{
@@ -42,6 +42,23 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "none",
 			"level": 2,
 			"summary": "Advantage on Dexterity saves against effects you can see."
+		},
+		{
+			"id": "primal_path",
+			"name": "Primal Path",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Choose a path that shapes your rage. SRD offers the Berserker."
+		},
+		{
+			"id": "frenzy",
+			"name": "Frenzy",
+			"action_type": "bonus_action",
+			"resource": "none",
+			"level": 3,
+			"summary": "While raging you may frenzy: one melee attack as a bonus action on later turns. You gain a level of exhaustion when the rage ends.",
+			"subclass": "berserker"
 		}
 	],
 	"Bard": [
@@ -77,6 +94,40 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "none",
 			"level": 2,
 			"summary": "Allies who spend Hit Dice on a short rest recover an extra 1d6 HP."
+		},
+		{
+			"id": "bard_college",
+			"name": "Bard College",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Choose a college that grants extra features. SRD offers the College of Lore."
+		},
+		{
+			"id": "expertise",
+			"name": "Expertise",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Double your proficiency bonus for two chosen skills."
+		},
+		{
+			"id": "bonus_proficiencies",
+			"name": "Bonus Proficiencies",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Gain proficiency in three skills.",
+			"subclass": "lore"
+		},
+		{
+			"id": "cutting_words",
+			"name": "Cutting Words",
+			"action_type": "reaction",
+			"resource": "bardic_inspiration_uses",
+			"level": 3,
+			"summary": "Spend Bardic Inspiration to subtract the die from a creature's attack, check, or damage roll within 60 ft.",
+			"subclass": "lore"
 		}
 	],
 	"Cleric": [
@@ -122,6 +173,25 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "Split healing equal to 5 x cleric level among creatures within 30 ft, up to half their max HP. Shares the Channel Divinity use.",
 			"subclass": "life"
+		},
+		{
+			"id": "bonus_proficiency",
+			"name": "Bonus Proficiency",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 1,
+			"summary": "You can wear heavy armor.",
+			"subclass": "life"
+		},
+		{
+			"id": "domain_spells",
+			"name": "Domain Spells",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 1,
+			"summary": "Life domain spells are always prepared and do not count against your limit.",
+			"subclass": "life",
+			"spells_by_level": {"1": ["bless", "cure_wounds"], "3": ["lesser_restoration", "spiritual_weapon"]}
 		}
 	],
 	"Druid": [
@@ -175,6 +245,15 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "On a short rest, recover spell slots with total levels up to half your druid level (rounded up). Once per long rest.",
 			"subclass": "land"
+		},
+		{
+			"id": "circle_spells",
+			"name": "Circle Spells",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Your chosen land grants extra spells that are always prepared.",
+			"subclass": "land"
 		}
 	],
 	"Fighter": [
@@ -206,6 +285,24 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "Take one extra action on your turn. Once per short rest.",
 			"uses_per_short_rest": 1
+		},
+		{
+			"id": "martial_archetype",
+			"name": "Martial Archetype",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Choose a fighting archetype. SRD offers the Champion."
+		},
+		{
+			"id": "improved_critical",
+			"name": "Improved Critical",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Weapon attacks score a critical hit on a roll of 19 or 20.",
+			"subclass": "champion",
+			"critical_min": 19
 		}
 	],
 	"Monk": [
@@ -233,7 +330,8 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "ki_points",
 			"level": 2,
 			"summary": "Spend ki points on special moves. Points return after a short or long rest.",
-			"points": 2
+			"points": 2,
+			"points_by_level": [0, 2, 3]
 		},
 		{
 			"id": "flurry_of_blows",
@@ -270,6 +368,33 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "Move 10 ft farther without armor or shield.",
 			"speed_bonus_tiles": 2
+		},
+		{
+			"id": "monastic_tradition",
+			"name": "Monastic Tradition",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Choose a tradition. SRD offers the Way of the Open Hand."
+		},
+		{
+			"id": "deflect_missiles",
+			"name": "Deflect Missiles",
+			"action_type": "reaction",
+			"resource": "ki_points",
+			"level": 3,
+			"summary": "Reduce ranged weapon damage by 1d10 + Dexterity + monk level. If reduced to 0, spend 1 ki to throw it back.",
+			"reduce_dice": "1d10",
+			"cost": 1
+		},
+		{
+			"id": "open_hand_technique",
+			"name": "Open Hand Technique",
+			"action_type": "passive_trigger",
+			"resource": "none",
+			"level": 3,
+			"summary": "Flurry of Blows hits can knock the target prone, push it, or stop its reactions.",
+			"subclass": "open_hand"
 		}
 	],
 	"Paladin": [
@@ -317,6 +442,51 @@ const ABILITY_DATABASE: Dictionary = {
 			"damage_dice": "2d8",
 			"damage_type": "Radiant",
 			"bonus_dice_vs_undead_fiend": "1d8"
+		},
+		{
+			"id": "divine_health",
+			"name": "Divine Health",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "You are immune to disease."
+		},
+		{
+			"id": "sacred_oath",
+			"name": "Sacred Oath",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Swear an oath that grants extra features. SRD offers the Oath of Devotion."
+		},
+		{
+			"id": "oath_spells",
+			"name": "Oath Spells",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Oath spells are always prepared.",
+			"subclass": "devotion",
+			"spells_by_level": {"3": ["protection_from_evil_and_good", "sanctuary"]}
+		},
+		{
+			"id": "sacred_weapon",
+			"name": "Channel Divinity: Sacred Weapon",
+			"action_type": "action",
+			"resource": "channel_divinity_uses",
+			"level": 3,
+			"summary": "For 1 minute, add your Charisma modifier (at least +1) to attack rolls with one weapon. Once per short rest.",
+			"subclass": "devotion",
+			"uses_per_short_rest": 1
+		},
+		{
+			"id": "turn_the_unholy",
+			"name": "Channel Divinity: Turn the Unholy",
+			"action_type": "action",
+			"resource": "channel_divinity_uses",
+			"level": 3,
+			"summary": "Fiends and undead within 30 ft that fail a Wisdom save flee for 1 minute or until damaged. Shares the Channel Divinity use.",
+			"subclass": "devotion"
 		}
 	],
 	"Ranger": [
@@ -352,6 +522,33 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "spell_slots",
 			"level": 2,
 			"summary": "Cast spells using spell slots. Cantrips are free."
+		},
+		{
+			"id": "ranger_archetype",
+			"name": "Ranger Archetype",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Choose an archetype. SRD offers the Hunter."
+		},
+		{
+			"id": "primeval_awareness",
+			"name": "Primeval Awareness",
+			"action_type": "action",
+			"resource": "spell_slots",
+			"level": 3,
+			"summary": "Spend a spell slot to sense whether certain creature types are nearby."
+		},
+		{
+			"id": "hunters_prey",
+			"name": "Hunter's Prey",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Choose a hunting technique against foes.",
+			"subclass": "hunter",
+			"options": ["Colossus Slayer", "Giant Killer", "Horde Breaker"],
+			"colossus_slayer_dice": "1d8"
 		}
 	],
 	"Rogue": [
@@ -370,7 +567,7 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "none",
 			"level": 1,
 			"summary": "Once per turn, deal extra damage with a finesse or ranged weapon if you have advantage, or an ally is next to the target and you have no disadvantage.",
-			"damage_dice": ["1d6", "1d6"]
+			"damage_dice": ["1d6", "1d6", "2d6"]
 		},
 		{
 			"id": "thieves_cant",
@@ -387,6 +584,32 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "none",
 			"level": 2,
 			"summary": "Dash, Disengage, or Hide as a bonus action."
+		},
+		{
+			"id": "roguish_archetype",
+			"name": "Roguish Archetype",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Choose an archetype. SRD offers the Thief."
+		},
+		{
+			"id": "fast_hands",
+			"name": "Fast Hands",
+			"action_type": "bonus_action",
+			"resource": "none",
+			"level": 3,
+			"summary": "Use Cunning Action to pick pockets, disarm traps, open locks, or use an object.",
+			"subclass": "thief"
+		},
+		{
+			"id": "second_story_work",
+			"name": "Second-Story Work",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Climb without extra movement cost and jump farther when running.",
+			"subclass": "thief"
 		}
 	],
 	"Sorcerer": [
@@ -433,7 +656,18 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "sorcery_points",
 			"level": 2,
 			"summary": "Trade sorcery points and spell slots. Points return after a long rest.",
-			"points": 2
+			"points": 2,
+			"points_by_level": [0, 2, 3]
+		},
+		{
+			"id": "metamagic",
+			"name": "Metamagic",
+			"action_type": "free_action",
+			"resource": "sorcery_points",
+			"level": 3,
+			"summary": "Spend sorcery points to alter a spell. Choose two options.",
+			"count": 2,
+			"options": ["Careful", "Distant", "Empowered", "Extended", "Heightened", "Quickened", "Subtle", "Twinned"]
 		}
 	],
 	"Warlock": [
@@ -470,6 +704,15 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "Learn two invocations that add new magical abilities.",
 			"count": 2
+		},
+		{
+			"id": "pact_boon",
+			"name": "Pact Boon",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 3,
+			"summary": "Your patron grants a gift: a familiar, a pact weapon, or a book of cantrips.",
+			"options": ["Pact of the Chain", "Pact of the Blade", "Pact of the Tome"]
 		}
 	],
 	"Wizard": [
