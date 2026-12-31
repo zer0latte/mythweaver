@@ -11,6 +11,7 @@ const SPELL_DATABASE: Dictionary = {
 	"fire_bolt": {
 		"id": "fire_bolt",
 		"name": "Fire Bolt",
+		"summary": "Hurl a mote of fire at a creature.",
 		"stage": 1,
 		"level": 0,
 		"classes": ["Sorcerer", "Wizard"],
@@ -27,6 +28,7 @@ const SPELL_DATABASE: Dictionary = {
 	"sacred_flame": {
 		"id": "sacred_flame",
 		"name": "Sacred Flame",
+		"summary": "Radiant flame descends on a creature. Cover does not help it.",
 		"stage": 1,
 		"level": 0,
 		"classes": ["Cleric"],
@@ -45,6 +47,7 @@ const SPELL_DATABASE: Dictionary = {
 	"eldritch_blast": {
 		"id": "eldritch_blast",
 		"name": "Eldritch Blast",
+		"summary": "A crackling beam of force strikes a creature.",
 		"stage": 1,
 		"level": 0,
 		"classes": ["Warlock"],
@@ -61,6 +64,7 @@ const SPELL_DATABASE: Dictionary = {
 	"vicious_mockery": {
 		"id": "vicious_mockery",
 		"name": "Vicious Mockery",
+		"summary": "Magical insults hurt a creature and spoil its next attack.",
 		"stage": 1,
 		"level": 0,
 		"classes": ["Bard"],
@@ -79,6 +83,7 @@ const SPELL_DATABASE: Dictionary = {
 	"produce_flame": {
 		"id": "produce_flame",
 		"name": "Produce Flame",
+		"summary": "Conjure a flame in your hand and throw it at a creature.",
 		"stage": 1,
 		"level": 0,
 		"classes": ["Druid"],
@@ -95,6 +100,7 @@ const SPELL_DATABASE: Dictionary = {
 	"magic_missile": {
 		"id": "magic_missile",
 		"name": "Magic Missile",
+		"summary": "Glowing darts of force that never miss.",
 		"stage": 1,
 		"level": 1,
 		"classes": ["Sorcerer", "Wizard"],
@@ -113,6 +119,7 @@ const SPELL_DATABASE: Dictionary = {
 	"healing_word": {
 		"id": "healing_word",
 		"name": "Healing Word",
+		"summary": "A quick word of power heals a creature from a distance.",
 		"stage": 1,
 		"level": 1,
 		"classes": ["Bard", "Cleric", "Druid"],
@@ -129,6 +136,7 @@ const SPELL_DATABASE: Dictionary = {
 	"cure_wounds": {
 		"id": "cure_wounds",
 		"name": "Cure Wounds",
+		"summary": "Your touch mends a creature's wounds.",
 		"stage": 1,
 		"level": 1,
 		"classes": ["Bard", "Cleric", "Druid", "Paladin", "Ranger"],
@@ -145,6 +153,7 @@ const SPELL_DATABASE: Dictionary = {
 	"guiding_bolt": {
 		"id": "guiding_bolt",
 		"name": "Guiding Bolt",
+		"summary": "A flash of light strikes a creature and marks it for the next attacker.",
 		"stage": 1,
 		"level": 1,
 		"classes": ["Cleric"],
@@ -163,6 +172,7 @@ const SPELL_DATABASE: Dictionary = {
 	"ray_of_frost": {
 		"id": "ray_of_frost",
 		"name": "Ray of Frost",
+		"summary": "A freezing beam damages and slows a creature.",
 		"stage": 2,
 		"level": 0,
 		"classes": ["Sorcerer", "Wizard"],
@@ -180,6 +190,7 @@ const SPELL_DATABASE: Dictionary = {
 	"thunderwave": {
 		"id": "thunderwave",
 		"name": "Thunderwave",
+		"summary": "A wave of thunder bursts from you and pushes creatures away.",
 		"stage": 2,
 		"level": 1,
 		"classes": ["Bard", "Druid", "Sorcerer", "Wizard"],
@@ -200,6 +211,7 @@ const SPELL_DATABASE: Dictionary = {
 	"burning_hands": {
 		"id": "burning_hands",
 		"name": "Burning Hands",
+		"summary": "A sheet of flames shoots from your fingers in a cone.",
 		"stage": 2,
 		"level": 1,
 		"classes": ["Sorcerer", "Wizard"],
@@ -219,6 +231,7 @@ const SPELL_DATABASE: Dictionary = {
 	"bless": {
 		"id": "bless",
 		"name": "Bless",
+		"summary": "Bolster your allies' attacks and saving throws.",
 		"stage": 2,
 		"level": 1,
 		"classes": ["Cleric", "Paladin"],
@@ -236,6 +249,7 @@ const SPELL_DATABASE: Dictionary = {
 	"shield": {
 		"id": "shield",
 		"name": "Shield",
+		"summary": "An invisible barrier raises your AC and blocks Magic Missile.",
 		"stage": 2,
 		"level": 1,
 		"classes": ["Sorcerer", "Wizard"],
@@ -252,6 +266,7 @@ const SPELL_DATABASE: Dictionary = {
 	"hellish_rebuke": {
 		"id": "hellish_rebuke",
 		"name": "Hellish Rebuke",
+		"summary": "Answer a creature that hurt you with hellish flames.",
 		"stage": 2,
 		"level": 1,
 		"classes": ["Warlock"],
@@ -271,6 +286,7 @@ const SPELL_DATABASE: Dictionary = {
 	"hunters_mark": {
 		"id": "hunters_mark",
 		"name": "Hunter's Mark",
+		"summary": "Mark your quarry to deal extra damage to it with weapons.",
 		"stage": 2,
 		"level": 1,
 		"classes": ["Ranger"],
