@@ -28,7 +28,7 @@ Make a portrait character artwork illustration of:
 * Skintone: crimson red #A83A22 scales, fine overlapping scales
 * Expression: fierce roaring
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: greataxe held upright in one hand, trophy fangs
+* Equipment & Items: greataxe held upright in right hand, blade above right shoulder; left hand empty in a fist; trophy fangs hanging from the belt on left hip
 * Pose: roaring, free fist clenched
 * Stature: tall
 * Body size: massive heavily muscled build, draconic head and snout
@@ -50,7 +50,7 @@ Make a portrait character artwork illustration of:
 * Skintone: steel blue #6E86A6 scales, large plated scales
 * Expression: confident smirk
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: greataxe resting on shoulder, hunting horn
+* Equipment & Items: greataxe shaft on right shoulder, gripped by right hand, blade behind the head; hunting horn hanging from the belt on left hip
 * Pose: weapon resting on shoulder
 * Stature: tall
 * Body size: powerful muscular build, draconic head and snout
@@ -72,7 +72,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: fiercely determined
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: twin hand axes gripped low
+* Equipment & Items: one hand axe in each hand, both held low beside the hips, blades facing outward
 * Pose: leaning forward, ready to charge
 * Stature: short
 * Body size: massive heavily muscled build, short limbs, large nose
@@ -94,7 +94,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: fierce roaring
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: hand axe held up in one hand, trophy fangs
+* Equipment & Items: one hand axe held up in right hand; left hand empty in a fist; trophy fangs hanging from the belt on left hip
 * Pose: roaring, free fist clenched
 * Stature: short
 * Body size: powerful muscular build, short limbs, large nose
@@ -116,7 +116,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: confident smirk
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: greataxe resting on shoulder, hunting horn
+* Equipment & Items: greataxe shaft on right shoulder, gripped by right hand, blade behind the head; hunting horn hanging from the belt on left hip
 * Pose: weapon resting on shoulder
 * Stature: tall
 * Body size: massive heavily muscled build, long limbs, pointed ears
@@ -138,7 +138,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: fiercely determined
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: two-handed warclub gripped low
+* Equipment & Items: one warclub held with both hands, low across the front of the waist, head of the club pointing to the character's left
 * Pose: leaning forward, ready to charge
 * Stature: tall
 * Body size: powerful muscular build, long limbs, pointed ears
@@ -160,7 +160,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: fierce roaring
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: hand axe held up in one hand, trophy fangs
+* Equipment & Items: one hand axe held up in right hand; left hand empty in a fist; trophy fangs hanging from the belt on left hip
 * Pose: roaring, free fist clenched
 * Stature: small
 * Body size: massive heavily muscled build, big head, round nose, short limbs
@@ -182,7 +182,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: confident smirk
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: short hand axe resting on shoulder, small hunting horn
+* Equipment & Items: one short hand axe resting on right shoulder, gripped by right hand, blade facing back; small hunting horn hanging from the belt on left hip
 * Pose: weapon resting on shoulder
 * Stature: small
 * Body size: powerful muscular build, big head, round nose, short limbs
@@ -204,7 +204,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: fiercely determined
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: two-handed warclub gripped low
+* Equipment & Items: one warclub held with both hands, low across the front of the waist, head of the club pointing to the character's left
 * Pose: leaning forward, ready to charge
 * Stature: medium
 * Body size: massive heavily muscled build, slightly pointed ears
@@ -226,7 +226,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: fierce roaring
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: greataxe held upright in one hand, trophy fangs
+* Equipment & Items: greataxe held upright in right hand, blade above right shoulder; left hand empty in a fist; trophy fangs hanging from the belt on left hip
 * Pose: roaring, free fist clenched
 * Stature: medium
 * Body size: powerful muscular build, slightly pointed ears
@@ -248,7 +248,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: confident smirk
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: greataxe resting on shoulder, hunting horn
+* Equipment & Items: greataxe shaft on right shoulder, gripped by right hand, blade behind the head; hunting horn hanging from the belt on left hip
 * Pose: weapon resting on shoulder
 * Stature: large
 * Body size: massive heavily muscled build, small tusks, strong jaw
@@ -270,7 +270,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: fiercely determined
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: two-handed warclub gripped low
+* Equipment & Items: one warclub held with both hands, low across the front of the waist, head of the club pointing to the character's left
 * Pose: leaning forward, ready to charge
 * Stature: large
 * Body size: powerful muscular build, small tusks, strong jaw
@@ -292,7 +292,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: fierce roaring
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: hand axe held up in one hand, trophy fangs
+* Equipment & Items: one hand axe held up in right hand; left hand empty in a fist; trophy fangs hanging from the belt on left hip
 * Pose: roaring, free fist clenched
 * Stature: small
 * Body size: massive heavily muscled build, round cheeks, short limbs
@@ -314,7 +314,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: confident smirk
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: short hand axe resting on shoulder, small hunting horn
+* Equipment & Items: one short hand axe resting on right shoulder, gripped by right hand, blade facing back; small hunting horn hanging from the belt on left hip
 * Pose: weapon resting on shoulder
 * Stature: small
 * Body size: powerful muscular build, round cheeks, short limbs
@@ -336,7 +336,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: fiercely determined
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: two-handed warclub gripped low
+* Equipment & Items: one warclub held with both hands, low across the front of the waist, head of the club pointing to the character's left
 * Pose: leaning forward, ready to charge
 * Stature: medium
 * Body size: massive heavily muscled build, human proportions
@@ -358,7 +358,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: fierce roaring
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: greataxe held upright in one hand, trophy fangs
+* Equipment & Items: greataxe held upright in right hand, blade above right shoulder; left hand empty in a fist; trophy fangs hanging from the belt on left hip
 * Pose: roaring, free fist clenched
 * Stature: medium
 * Body size: powerful muscular build, human proportions
@@ -380,7 +380,7 @@ Make a portrait character artwork illustration of:
 * Skintone: crimson #A4404C skin
 * Expression: confident smirk
 * Outfit & Accessories: bare chest and belly, fur mantle, leather straps, bone necklace, wide belt
-* Equipment & Items: greataxe resting on shoulder, hunting horn
+* Equipment & Items: greataxe shaft on right shoulder, gripped by right hand, blade behind the head; hunting horn hanging from the belt on left hip
 * Pose: weapon resting on shoulder
 * Stature: medium
 * Body size: massive heavily muscled build, curved horns, pointed ears, tail
@@ -402,7 +402,7 @@ Make a portrait character artwork illustration of:
 * Skintone: plum #8E3F6A skin
 * Expression: fiercely determined
 * Outfit & Accessories: practical fur-and-leather chest wrap, bare belly, fur mantle, bone necklace, wide belt
-* Equipment & Items: two-handed warclub gripped low
+* Equipment & Items: one warclub held with both hands, low across the front of the waist, head of the club pointing to the character's left
 * Pose: leaning forward, ready to charge
 * Stature: medium
 * Body size: powerful muscular build, curved horns, pointed ears, tail
@@ -426,7 +426,7 @@ Make a portrait character artwork illustration of:
 * Skintone: forest green #4F6B3A scales, diamond-shaped scales
 * Expression: playful wink
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: lute being strummed, song scrolls
+* Equipment & Items: lute held across the torso, neck pointing up to the character's left, left hand on the neck, right hand strumming; rolled song scrolls inside a sling bag on right hip, scroll ends sticking out
 * Pose: strumming, winking
 * Stature: tall
 * Body size: slender graceful build, draconic head and snout
@@ -447,8 +447,8 @@ Make a portrait character artwork illustration of:
 * Horns & Crest: tall straight horns
 * Skintone: obsidian black #2E2C30 scales, ridged keeled scales
 * Expression: cheerful smile
-* Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: feathered cap in hand, lute slung on back
+* Outfit & Accessories: fantasy bard, colorful doublet, jeweled brooch
+* Equipment & Items: feathered cap held in right hand, swept out to the side, head bare; left hand on chest; lute slung on the back by a diagonal strap, neck rising behind left shoulder
 * Pose: bowing with hat flourish
 * Stature: tall
 * Body size: slender graceful build, draconic head and snout
@@ -470,7 +470,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: serene, eyes half closed
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: small pan pipes held to lips
+* Equipment & Items: one set of small pan pipes held to the lips with both hands
 * Pose: playing flute, head tilted
 * Stature: short
 * Body size: slender graceful build, short limbs, large nose
@@ -492,7 +492,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: playful wink
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: small mandolin being strummed, song scrolls
+* Equipment & Items: small mandolin held across the chest, neck pointing up to the character's left, left hand on the neck, right hand strumming; rolled song scrolls inside a small sling bag on right hip, scroll ends sticking out
 * Pose: strumming, winking
 * Stature: short
 * Body size: slender graceful build, short limbs, large nose
@@ -513,8 +513,8 @@ Make a portrait character artwork illustration of:
 * Hairstyle: long straight
 * Skintone: #E3B995 skin
 * Expression: cheerful smile
-* Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: feathered cap in hand, lute slung on back
+* Outfit & Accessories: fantasy bard, colorful doublet, jeweled brooch
+* Equipment & Items: feathered cap held in right hand, swept out to the side, head bare; left hand on chest; lute slung on the back by a diagonal strap, neck rising behind left shoulder
 * Pose: bowing with hat flourish
 * Stature: tall
 * Body size: slender graceful build, long limbs, pointed ears
@@ -536,7 +536,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: serene, eyes half closed
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: wooden flute held to lips
+* Equipment & Items: one wooden flute held sideways to the lips with both hands, flute extending to the character's right
 * Pose: playing flute, head tilted
 * Stature: tall
 * Body size: slender graceful build, long limbs, pointed ears
@@ -558,7 +558,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: playful wink
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: small mandolin being strummed, song scrolls
+* Equipment & Items: small mandolin held across the chest, neck pointing up to the character's left, left hand on the neck, right hand strumming; rolled song scrolls inside a small sling bag on right hip, scroll ends sticking out
 * Pose: strumming, winking
 * Stature: small
 * Body size: slender graceful build, big head, round nose, short limbs
@@ -579,8 +579,8 @@ Make a portrait character artwork illustration of:
 * Hairstyle: single side braid
 * Skintone: #E0A579 skin
 * Expression: cheerful smile
-* Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: feathered cap in hand, small flute at belt
+* Outfit & Accessories: fantasy bard, colorful doublet, jeweled brooch
+* Equipment & Items: feathered cap held in right hand, swept out to the side, head bare; left hand on chest; small flute tucked into the belt on left hip
 * Pose: bowing with hat flourish
 * Stature: small
 * Body size: slender graceful build, big head, round nose, short limbs
@@ -602,7 +602,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: serene, eyes half closed
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: wooden flute held to lips
+* Equipment & Items: one wooden flute held sideways to the lips with both hands, flute extending to the character's right
 * Pose: playing flute, head tilted
 * Stature: medium
 * Body size: slender graceful build, slightly pointed ears
@@ -624,7 +624,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: playful wink
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: lute being strummed, song scrolls
+* Equipment & Items: lute held across the torso, neck pointing up to the character's left, left hand on the neck, right hand strumming; rolled song scrolls inside a sling bag on right hip, scroll ends sticking out
 * Pose: strumming, winking
 * Stature: medium
 * Body size: slender graceful build, slightly pointed ears
@@ -645,8 +645,8 @@ Make a portrait character artwork illustration of:
 * Hairstyle: low ponytail
 * Skintone: #8A8A52 green-olive skin
 * Expression: cheerful smile
-* Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: feathered cap in hand, lute slung on back
+* Outfit & Accessories: fantasy bard, colorful doublet, jeweled brooch
+* Equipment & Items: feathered cap held in right hand, swept out to the side, head bare; left hand on chest; lute slung on the back by a diagonal strap, neck rising behind left shoulder
 * Pose: bowing with hat flourish
 * Stature: large
 * Body size: slender graceful build, small tusks, strong jaw
@@ -668,7 +668,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: serene, eyes half closed
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: wooden flute held to lips
+* Equipment & Items: one wooden flute held sideways to the lips with both hands, flute extending to the character's right
 * Pose: playing flute, head tilted
 * Stature: large
 * Body size: slender graceful build, small tusks, strong jaw
@@ -690,7 +690,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: playful wink
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: small mandolin being strummed, song scrolls
+* Equipment & Items: small mandolin held across the chest, neck pointing up to the character's left, left hand on the neck, right hand strumming; rolled song scrolls inside a small sling bag on right hip, scroll ends sticking out
 * Pose: strumming, winking
 * Stature: small
 * Body size: slender graceful build, round cheeks, short limbs
@@ -711,8 +711,8 @@ Make a portrait character artwork illustration of:
 * Hairstyle: long straight
 * Skintone: #D9996A skin
 * Expression: cheerful smile
-* Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: feathered cap in hand, small flute at belt
+* Outfit & Accessories: fantasy bard, colorful doublet, jeweled brooch
+* Equipment & Items: feathered cap held in right hand, swept out to the side, head bare; left hand on chest; small flute tucked into the belt on left hip
 * Pose: bowing with hat flourish
 * Stature: small
 * Body size: slender graceful build, round cheeks, short limbs
@@ -734,7 +734,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: serene, eyes half closed
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: wooden flute held to lips
+* Equipment & Items: one wooden flute held sideways to the lips with both hands, flute extending to the character's right
 * Pose: playing flute, head tilted
 * Stature: medium
 * Body size: slender graceful build, human proportions
@@ -756,7 +756,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: playful wink
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: lute being strummed, song scrolls
+* Equipment & Items: lute held across the torso, neck pointing up to the character's left, left hand on the neck, right hand strumming; rolled song scrolls inside a sling bag on right hip, scroll ends sticking out
 * Pose: strumming, winking
 * Stature: medium
 * Body size: slender graceful build, human proportions
@@ -777,8 +777,8 @@ Make a portrait character artwork illustration of:
 * Hairstyle: long loose waves
 * Skintone: slate blue #6E86A6 skin
 * Expression: cheerful smile
-* Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: feathered cap in hand, lute slung on back
+* Outfit & Accessories: fantasy bard, colorful doublet, jeweled brooch
+* Equipment & Items: feathered cap held in right hand, swept out to the side, head bare; left hand on chest; lute slung on the back by a diagonal strap, neck rising behind left shoulder
 * Pose: bowing with hat flourish
 * Stature: medium
 * Body size: slender graceful build, curved horns, pointed ears, tail
@@ -800,7 +800,7 @@ Make a portrait character artwork illustration of:
 * Skintone: violet #6B4A8A skin
 * Expression: serene, eyes half closed
 * Outfit & Accessories: fantasy bard, colorful doublet, feathered cap, jeweled brooch
-* Equipment & Items: wooden flute held to lips
+* Equipment & Items: one wooden flute held sideways to the lips with both hands, flute extending to the character's right
 * Pose: playing flute, head tilted
 * Stature: medium
 * Body size: slender graceful build, curved horns, pointed ears, tail
@@ -824,7 +824,7 @@ Make a portrait character artwork illustration of:
 * Skintone: ivory white #D8D2C4 scales, smooth tight scales
 * Expression: calm subtle smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: gnarled staff in other hand, herb pouch
+* Equipment & Items: left palm raised with vines growing from it; gnarled staff held upright in right hand; herb pouch tied to the belt on left hip
 * Pose: raised palm sprouting vines
 * Stature: tall
 * Body size: lean weathered build, draconic head and snout
@@ -846,7 +846,7 @@ Make a portrait character artwork illustration of:
 * Skintone: antique gold #C9A867 scales, mottled speckled pattern
 * Expression: gentle warm smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: herb pouch, mistletoe sprig
+* Equipment & Items: small bird perched on the fingers of the raised right hand; left hand relaxed and empty; herb pouch tied to the belt on left hip; mistletoe sprig pinned to the chest
 * Pose: small bird perched on hand
 * Stature: tall
 * Body size: lean weathered build, draconic head and snout
@@ -868,7 +868,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: short knotted walking stick, mistletoe
+* Equipment & Items: one short knotted walking stick planted in front, both hands resting on its top at waist height; mistletoe tied below the hands
 * Pose: both hands on planted staff, eyes closed
 * Stature: short
 * Body size: lean weathered build, short limbs, large nose
@@ -890,7 +890,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: calm subtle smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: short wooden wand in other hand, herb pouch
+* Equipment & Items: left palm raised with vines growing from it; short wooden wand held in right hand; herb pouch tied to the belt on left hip
 * Pose: raised palm sprouting vines
 * Stature: short
 * Body size: lean weathered build, short limbs, large nose
@@ -912,7 +912,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: gentle warm smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: herb pouch, mistletoe sprig
+* Equipment & Items: small bird perched on the fingers of the raised right hand; left hand relaxed and empty; herb pouch tied to the belt on left hip; mistletoe sprig pinned to the chest
 * Pose: small bird perched on hand
 * Stature: tall
 * Body size: lean weathered build, long limbs, pointed ears
@@ -934,7 +934,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: tall gnarled staff, mistletoe
+* Equipment & Items: one tall gnarled staff planted upright in front, both hands stacked on it, not covering the face; mistletoe tied near the top of the staff
 * Pose: both hands on planted staff, eyes closed
 * Stature: tall
 * Body size: lean weathered build, long limbs, pointed ears
@@ -956,7 +956,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: calm subtle smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: short wooden wand in other hand, herb pouch
+* Equipment & Items: left palm raised with vines growing from it; short wooden wand held in right hand; herb pouch tied to the belt on left hip
 * Pose: raised palm sprouting vines
 * Stature: small
 * Body size: lean weathered build, big head, round nose, short limbs
@@ -978,7 +978,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: gentle warm smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: herb pouch, mistletoe sprig
+* Equipment & Items: small bird perched on the fingers of the raised right hand; left hand relaxed and empty; herb pouch tied to the belt on left hip; mistletoe sprig pinned to the chest
 * Pose: small bird perched on hand
 * Stature: small
 * Body size: lean weathered build, big head, round nose, short limbs
@@ -1000,7 +1000,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: tall gnarled staff, mistletoe
+* Equipment & Items: one tall gnarled staff planted upright in front, both hands stacked on it, not covering the face; mistletoe tied near the top of the staff
 * Pose: both hands on planted staff, eyes closed
 * Stature: medium
 * Body size: lean weathered build, slightly pointed ears
@@ -1022,7 +1022,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: calm subtle smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: gnarled staff in other hand, herb pouch
+* Equipment & Items: left palm raised with vines growing from it; gnarled staff held upright in right hand; herb pouch tied to the belt on left hip
 * Pose: raised palm sprouting vines
 * Stature: medium
 * Body size: lean weathered build, slightly pointed ears
@@ -1044,7 +1044,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: gentle warm smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: herb pouch, mistletoe sprig
+* Equipment & Items: small bird perched on the fingers of the raised right hand; left hand relaxed and empty; herb pouch tied to the belt on left hip; mistletoe sprig pinned to the chest
 * Pose: small bird perched on hand
 * Stature: large
 * Body size: lean weathered build, small tusks, strong jaw
@@ -1066,7 +1066,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: tall gnarled staff, mistletoe
+* Equipment & Items: one tall gnarled staff planted upright in front, both hands stacked on it, not covering the face; mistletoe tied near the top of the staff
 * Pose: both hands on planted staff, eyes closed
 * Stature: large
 * Body size: lean weathered build, small tusks, strong jaw
@@ -1088,7 +1088,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: calm subtle smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: short wooden wand in other hand, herb pouch
+* Equipment & Items: left palm raised with vines growing from it; short wooden wand held in right hand; herb pouch tied to the belt on left hip
 * Pose: raised palm sprouting vines
 * Stature: small
 * Body size: lean weathered build, round cheeks, short limbs
@@ -1110,7 +1110,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: gentle warm smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: herb pouch, mistletoe sprig
+* Equipment & Items: small bird perched on the fingers of the raised right hand; left hand relaxed and empty; herb pouch tied to the belt on left hip; mistletoe sprig pinned to the chest
 * Pose: small bird perched on hand
 * Stature: small
 * Body size: lean weathered build, round cheeks, short limbs
@@ -1132,7 +1132,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: tall gnarled staff, mistletoe
+* Equipment & Items: one tall gnarled staff planted upright in front, both hands stacked on it, not covering the face; mistletoe tied near the top of the staff
 * Pose: both hands on planted staff, eyes closed
 * Stature: medium
 * Body size: lean weathered build, human proportions
@@ -1154,7 +1154,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: calm subtle smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: gnarled staff in other hand, herb pouch
+* Equipment & Items: left palm raised with vines growing from it; gnarled staff held upright in right hand; herb pouch tied to the belt on left hip
 * Pose: raised palm sprouting vines
 * Stature: medium
 * Body size: lean weathered build, human proportions
@@ -1176,7 +1176,7 @@ Make a portrait character artwork illustration of:
 * Skintone: wine #6E2A3E skin
 * Expression: gentle warm smile
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: herb pouch, mistletoe sprig
+* Equipment & Items: small bird perched on the fingers of the raised right hand; left hand relaxed and empty; herb pouch tied to the belt on left hip; mistletoe sprig pinned to the chest
 * Pose: small bird perched on hand
 * Stature: medium
 * Body size: lean weathered build, curved horns, pointed ears, tail
@@ -1198,7 +1198,7 @@ Make a portrait character artwork illustration of:
 * Skintone: terracotta #B4643F skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy druid, leaf cloak, antler circlet, wooden beads
-* Equipment & Items: tall gnarled staff, mistletoe
+* Equipment & Items: one tall gnarled staff planted upright in front, both hands stacked on it, not covering the face; mistletoe tied near the top of the staff
 * Pose: both hands on planted staff, eyes closed
 * Stature: medium
 * Body size: lean weathered build, curved horns, pointed ears, tail
@@ -1222,7 +1222,7 @@ Make a portrait character artwork illustration of:
 * Skintone: silver gray #9A9EA3 scales, striped banding
 * Expression: serious focused
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: longsword and kite shield
+* Equipment & Items: kite shield strapped to left forearm, held in front of the left side; longsword in right hand, blade pointing up beside the right shoulder
 * Pose: shield raised, guarded stance
 * Stature: tall
 * Body size: brawny muscular build, broad shoulders, draconic head and snout
@@ -1244,7 +1244,7 @@ Make a portrait character artwork illustration of:
 * Skintone: bronze #8C6239 scales, pale throat and chest plates
 * Expression: confident smirk
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: longsword on shoulder, sheathed dagger
+* Equipment & Items: longsword blade resting on right shoulder, hilt in right hand; left hand relaxed; one sheathed dagger on the belt at left hip
 * Pose: sword resting on shoulder
 * Stature: tall
 * Body size: strong athletic build, broad shoulders, draconic head and snout
@@ -1266,7 +1266,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: calm and stern
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: sheathed short sword at hip
+* Equipment & Items: one short sword in its scabbard hanging from the belt on left hip; both hands empty, arms crossed
 * Pose: arms crossed
 * Stature: short
 * Body size: brawny muscular build, broad shoulders, short limbs, large nose
@@ -1288,7 +1288,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: short sword and small round buckler
+* Equipment & Items: small round buckler in left hand, held forward; short sword in right hand, blade pointing up
 * Pose: shield raised, guarded stance
 * Stature: short
 * Body size: strong athletic build, broad shoulders, short limbs, large nose
@@ -1310,7 +1310,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: longsword on shoulder, sheathed dagger
+* Equipment & Items: longsword blade resting on right shoulder, hilt in right hand; left hand relaxed; one sheathed dagger on the belt at left hip
 * Pose: sword resting on shoulder
 * Stature: tall
 * Body size: brawny muscular build, broad shoulders, long limbs, pointed ears
@@ -1332,7 +1332,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: calm and stern
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: sheathed longsword on back
+* Equipment & Items: one longsword in its scabbard strapped diagonally across the back, hilt rising above right shoulder; both hands empty, arms crossed
 * Pose: arms crossed
 * Stature: tall
 * Body size: strong athletic build, broad shoulders, long limbs, pointed ears
@@ -1354,7 +1354,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: short sword and small round buckler
+* Equipment & Items: small round buckler in left hand, held forward; short sword in right hand, blade pointing up
 * Pose: shield raised, guarded stance
 * Stature: small
 * Body size: brawny muscular build, broad shoulders, big head, round nose, short limbs
@@ -1376,7 +1376,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: short sword on shoulder, sheathed dagger
+* Equipment & Items: short sword blade resting on right shoulder, hilt in right hand; left hand relaxed; one sheathed dagger on the belt at left hip
 * Pose: sword resting on shoulder
 * Stature: small
 * Body size: strong athletic build, broad shoulders, big head, round nose, short limbs
@@ -1398,7 +1398,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: calm and stern
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: sheathed longsword on back
+* Equipment & Items: one longsword in its scabbard strapped diagonally across the back, hilt rising above right shoulder; both hands empty, arms crossed
 * Pose: arms crossed
 * Stature: medium
 * Body size: brawny muscular build, broad shoulders, slightly pointed ears
@@ -1420,7 +1420,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: longsword and kite shield
+* Equipment & Items: kite shield strapped to left forearm, held in front of the left side; longsword in right hand, blade pointing up beside the right shoulder
 * Pose: shield raised, guarded stance
 * Stature: medium
 * Body size: strong athletic build, broad shoulders, slightly pointed ears
@@ -1442,7 +1442,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: longsword on shoulder, sheathed dagger
+* Equipment & Items: longsword blade resting on right shoulder, hilt in right hand; left hand relaxed; one sheathed dagger on the belt at left hip
 * Pose: sword resting on shoulder
 * Stature: large
 * Body size: brawny muscular build, broad shoulders, small tusks, strong jaw
@@ -1464,7 +1464,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: calm and stern
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: sheathed longsword on back
+* Equipment & Items: one longsword in its scabbard strapped diagonally across the back, hilt rising above right shoulder; both hands empty, arms crossed
 * Pose: arms crossed
 * Stature: large
 * Body size: strong athletic build, broad shoulders, small tusks, strong jaw
@@ -1486,7 +1486,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: short sword and small round buckler
+* Equipment & Items: small round buckler in left hand, held forward; short sword in right hand, blade pointing up
 * Pose: shield raised, guarded stance
 * Stature: small
 * Body size: brawny muscular build, broad shoulders, round cheeks, short limbs
@@ -1508,7 +1508,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: short sword on shoulder, sheathed dagger
+* Equipment & Items: short sword blade resting on right shoulder, hilt in right hand; left hand relaxed; one sheathed dagger on the belt at left hip
 * Pose: sword resting on shoulder
 * Stature: small
 * Body size: strong athletic build, broad shoulders, round cheeks, short limbs
@@ -1530,7 +1530,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: calm and stern
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: sheathed longsword on back
+* Equipment & Items: one longsword in its scabbard strapped diagonally across the back, hilt rising above right shoulder; both hands empty, arms crossed
 * Pose: arms crossed
 * Stature: medium
 * Body size: brawny muscular build, broad shoulders, human proportions
@@ -1552,7 +1552,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: longsword and kite shield
+* Equipment & Items: kite shield strapped to left forearm, held in front of the left side; longsword in right hand, blade pointing up beside the right shoulder
 * Pose: shield raised, guarded stance
 * Stature: medium
 * Body size: strong athletic build, broad shoulders, human proportions
@@ -1574,7 +1574,7 @@ Make a portrait character artwork illustration of:
 * Skintone: crimson #A4404C skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: longsword on shoulder, sheathed dagger
+* Equipment & Items: longsword blade resting on right shoulder, hilt in right hand; left hand relaxed; one sheathed dagger on the belt at left hip
 * Pose: sword resting on shoulder
 * Stature: medium
 * Body size: brawny muscular build, broad shoulders, curved horns, pointed ears, tail
@@ -1596,7 +1596,7 @@ Make a portrait character artwork illustration of:
 * Skintone: plum #8E3F6A skin
 * Expression: calm and stern
 * Outfit & Accessories: fantasy fighter, steel breastplate, pauldrons, leather belt
-* Equipment & Items: sheathed longsword on back
+* Equipment & Items: one longsword in its scabbard strapped diagonally across the back, hilt rising above right shoulder; both hands empty, arms crossed
 * Pose: arms crossed
 * Stature: medium
 * Body size: strong athletic build, broad shoulders, curved horns, pointed ears, tail
@@ -1620,7 +1620,7 @@ Make a portrait character artwork illustration of:
 * Skintone: copper #B4642F scales, rough pebbled scales
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped fists, water gourd
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both empty fists; water gourd hanging from the sash on right hip
 * Pose: fists raised, martial stance
 * Stature: tall
 * Body size: lean toned agile build, draconic head and snout
@@ -1642,7 +1642,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: subtle smile
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped hands, water gourd on sash
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both hands, right fist pressed into left open palm; water gourd hanging from the sash on right hip
 * Pose: palm against fist salute
 * Stature: short
 * Body size: lean toned agile build, short limbs, large nose
@@ -1664,7 +1664,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: round stone prayer beads between palms, headband, water gourd
+* Equipment & Items: one loop of round stone prayer beads draped over the pressed palms at chest height; headband tied on forehead; water gourd hanging from the sash on right hip
 * Pose: palms pressed together
 * Stature: tall
 * Body size: lean wiry toned build, long limbs, pointed ears
@@ -1686,7 +1686,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped fists, water gourd
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both empty fists; water gourd hanging from the sash on right hip
 * Pose: fists raised, martial stance
 * Stature: tall
 * Body size: lean toned agile build, long limbs, pointed ears
@@ -1708,7 +1708,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: subtle smile
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped hands, water gourd on sash
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both hands, right fist pressed into left open palm; water gourd hanging from the sash on right hip
 * Pose: palm against fist salute
 * Stature: small
 * Body size: lean toned agile build, big head, round nose, short limbs
@@ -1730,7 +1730,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: round stone prayer beads between palms, headband, water gourd
+* Equipment & Items: one loop of round stone prayer beads draped over the pressed palms at chest height; headband tied on forehead; water gourd hanging from the sash on right hip
 * Pose: palms pressed together
 * Stature: medium
 * Body size: lean wiry toned build, slightly pointed ears
@@ -1752,7 +1752,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped fists, water gourd
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both empty fists; water gourd hanging from the sash on right hip
 * Pose: fists raised, martial stance
 * Stature: medium
 * Body size: lean toned agile build, slightly pointed ears
@@ -1774,7 +1774,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: subtle smile
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped hands, water gourd on sash
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both hands, right fist pressed into left open palm; water gourd hanging from the sash on right hip
 * Pose: palm against fist salute
 * Stature: large
 * Body size: lean wiry toned build, small tusks, strong jaw
@@ -1796,7 +1796,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: round stone prayer beads between palms, headband, water gourd
+* Equipment & Items: one loop of round stone prayer beads draped over the pressed palms at chest height; headband tied on forehead; water gourd hanging from the sash on right hip
 * Pose: palms pressed together
 * Stature: large
 * Body size: lean toned agile build, small tusks, strong jaw
@@ -1818,7 +1818,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped fists, water gourd
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both empty fists; water gourd hanging from the sash on right hip
 * Pose: fists raised, martial stance
 * Stature: small
 * Body size: lean wiry toned build, round cheeks, short limbs
@@ -1840,7 +1840,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: subtle smile
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped hands, water gourd on sash
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both hands, right fist pressed into left open palm; water gourd hanging from the sash on right hip
 * Pose: palm against fist salute
 * Stature: small
 * Body size: lean toned agile build, round cheeks, short limbs
@@ -1862,7 +1862,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: round stone prayer beads between palms, headband, water gourd
+* Equipment & Items: one loop of round stone prayer beads draped over the pressed palms at chest height; headband tied on forehead; water gourd hanging from the sash on right hip
 * Pose: palms pressed together
 * Stature: medium
 * Body size: lean wiry toned build, human proportions
@@ -1884,7 +1884,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped fists, water gourd
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both empty fists; water gourd hanging from the sash on right hip
 * Pose: fists raised, martial stance
 * Stature: medium
 * Body size: lean toned agile build, human proportions
@@ -1906,7 +1906,7 @@ Make a portrait character artwork illustration of:
 * Skintone: slate blue #6E86A6 skin
 * Expression: subtle smile
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: headband, stone bead necklace, wrapped hands, water gourd on sash
+* Equipment & Items: headband tied on forehead; round stone bead necklace around the neck; cloth wraps on both hands, right fist pressed into left open palm; water gourd hanging from the sash on right hip
 * Pose: palm against fist salute
 * Stature: medium
 * Body size: lean wiry toned build, curved horns, pointed ears, tail
@@ -1928,7 +1928,7 @@ Make a portrait character artwork illustration of:
 * Skintone: violet #6B4A8A skin
 * Expression: peaceful, eyes closed
 * Outfit & Accessories: fantasy monk, wrapped robe, cloth sash, prayer beads
-* Equipment & Items: round stone prayer beads between palms, headband, water gourd
+* Equipment & Items: one loop of round stone prayer beads draped over the pressed palms at chest height; headband tied on forehead; water gourd hanging from the sash on right hip
 * Pose: palms pressed together
 * Stature: medium
 * Body size: lean toned agile build, curved horns, pointed ears, tail
@@ -1952,7 +1952,7 @@ Make a portrait character artwork illustration of:
 * Skintone: deep sea teal #2F6E6A scales, large plated scales
 * Expression: solemn
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: holy symbol, warhammer at belt, shield on back
+* Equipment & Items: right hand flat over the heart; holy symbol on a chain at the chest below the hand; warhammer hanging head-up from a belt loop on right hip; shield strapped on the back, rim visible behind the shoulders
 * Pose: hand over heart, solemn
 * Stature: tall
 * Body size: broad solid sturdy build, draconic head and snout
@@ -1974,7 +1974,7 @@ Make a portrait character artwork illustration of:
 * Skintone: dusk purple #5E4670 scales, diamond-shaped scales
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: longsword held point down, holy emblem
+* Equipment & Items: one longsword held point down in front of the body, both hands on the hilt at chest height; holy emblem on the tabard
 * Pose: both hands on weapon hilt before chest
 * Stature: tall
 * Body size: tall-postured sturdy build, draconic head and snout
@@ -1996,7 +1996,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: small crested shield and light hammer
+* Equipment & Items: small crested shield on left arm, pushed forward; light hammer in right hand, held low beside the right hip
 * Pose: shield forward, protective stance
 * Stature: short
 * Body size: broad solid sturdy build, short limbs, large nose
@@ -2018,7 +2018,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: solemn
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: holy symbol, small light hammer at belt
+* Equipment & Items: right hand flat over the heart; holy symbol on a chain at the chest below the hand; small light hammer hanging from a belt loop on right hip
 * Pose: hand over heart, solemn
 * Stature: short
 * Body size: tall-postured sturdy build, short limbs, large nose
@@ -2040,7 +2040,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: longsword held point down, holy emblem
+* Equipment & Items: one longsword held point down in front of the body, both hands on the hilt at chest height; holy emblem on the tabard
 * Pose: both hands on weapon hilt before chest
 * Stature: tall
 * Body size: broad solid sturdy build, long limbs, pointed ears
@@ -2062,7 +2062,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: crested shield and warhammer
+* Equipment & Items: crested shield on left arm, pushed forward; warhammer in right hand, held low beside the right hip
 * Pose: shield forward, protective stance
 * Stature: tall
 * Body size: tall-postured sturdy build, long limbs, pointed ears
@@ -2084,7 +2084,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: solemn
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: holy symbol, small light hammer at belt
+* Equipment & Items: right hand flat over the heart; holy symbol on a chain at the chest below the hand; small light hammer hanging from a belt loop on right hip
 * Pose: hand over heart, solemn
 * Stature: small
 * Body size: broad solid sturdy build, big head, round nose, short limbs
@@ -2106,7 +2106,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: short sword held point down, holy emblem
+* Equipment & Items: one short sword held point down in front of the body, both hands on the hilt at chest height; holy emblem on the tabard
 * Pose: both hands on weapon hilt before chest
 * Stature: small
 * Body size: tall-postured sturdy build, big head, round nose, short limbs
@@ -2128,7 +2128,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: crested shield and warhammer
+* Equipment & Items: crested shield on left arm, pushed forward; warhammer in right hand, held low beside the right hip
 * Pose: shield forward, protective stance
 * Stature: medium
 * Body size: broad solid sturdy build, slightly pointed ears
@@ -2150,7 +2150,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: solemn
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: holy symbol, warhammer at belt, shield on back
+* Equipment & Items: right hand flat over the heart; holy symbol on a chain at the chest below the hand; warhammer hanging head-up from a belt loop on right hip; shield strapped on the back, rim visible behind the shoulders
 * Pose: hand over heart, solemn
 * Stature: medium
 * Body size: tall-postured sturdy build, slightly pointed ears
@@ -2172,7 +2172,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: longsword held point down, holy emblem
+* Equipment & Items: one longsword held point down in front of the body, both hands on the hilt at chest height; holy emblem on the tabard
 * Pose: both hands on weapon hilt before chest
 * Stature: large
 * Body size: broad solid sturdy build, small tusks, strong jaw
@@ -2194,7 +2194,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: crested shield and warhammer
+* Equipment & Items: crested shield on left arm, pushed forward; warhammer in right hand, held low beside the right hip
 * Pose: shield forward, protective stance
 * Stature: large
 * Body size: tall-postured sturdy build, small tusks, strong jaw
@@ -2216,7 +2216,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: solemn
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: holy symbol, small light hammer at belt
+* Equipment & Items: right hand flat over the heart; holy symbol on a chain at the chest below the hand; small light hammer hanging from a belt loop on right hip
 * Pose: hand over heart, solemn
 * Stature: small
 * Body size: broad solid sturdy build, round cheeks, short limbs
@@ -2238,7 +2238,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: short sword held point down, holy emblem
+* Equipment & Items: one short sword held point down in front of the body, both hands on the hilt at chest height; holy emblem on the tabard
 * Pose: both hands on weapon hilt before chest
 * Stature: small
 * Body size: tall-postured sturdy build, round cheeks, short limbs
@@ -2260,7 +2260,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: crested shield and warhammer
+* Equipment & Items: crested shield on left arm, pushed forward; warhammer in right hand, held low beside the right hip
 * Pose: shield forward, protective stance
 * Stature: medium
 * Body size: broad solid sturdy build, human proportions
@@ -2282,7 +2282,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: solemn
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: holy symbol, warhammer at belt, shield on back
+* Equipment & Items: right hand flat over the heart; holy symbol on a chain at the chest below the hand; warhammer hanging head-up from a belt loop on right hip; shield strapped on the back, rim visible behind the shoulders
 * Pose: hand over heart, solemn
 * Stature: medium
 * Body size: tall-postured sturdy build, human proportions
@@ -2304,7 +2304,7 @@ Make a portrait character artwork illustration of:
 * Skintone: wine #6E2A3E skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: longsword held point down, holy emblem
+* Equipment & Items: one longsword held point down in front of the body, both hands on the hilt at chest height; holy emblem on the tabard
 * Pose: both hands on weapon hilt before chest
 * Stature: medium
 * Body size: broad solid sturdy build, curved horns, pointed ears, tail
@@ -2326,7 +2326,7 @@ Make a portrait character artwork illustration of:
 * Skintone: terracotta #B4643F skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy paladin, ornate plate armor, tabard, holy emblem
-* Equipment & Items: crested shield and warhammer
+* Equipment & Items: crested shield on left arm, pushed forward; warhammer in right hand, held low beside the right hip
 * Pose: shield forward, protective stance
 * Stature: medium
 * Body size: tall-postured sturdy build, curved horns, pointed ears, tail
@@ -2350,7 +2350,7 @@ Make a portrait character artwork illustration of:
 * Skintone: crimson red #A83A22 scales, ridged keeled scales
 * Expression: sly smirk
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: sheathed daggers, lockpicks
+* Equipment & Items: two sheathed daggers, one on each hip; lockpicks tucked in a leather loop on the chest strap; both hands empty
 * Pose: peeking over shoulder
 * Stature: tall
 * Body size: slim agile build, draconic head and snout
@@ -2372,7 +2372,7 @@ Make a portrait character artwork illustration of:
 * Skintone: steel blue #6E86A6 scales, smooth tight scales
 * Expression: relaxed grin
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: airborne coin, coin pouch, one sheathed dagger
+* Equipment & Items: one coin in the air just above the right hand; coin pouch tied to the belt on right hip; one sheathed dagger on left hip
 * Pose: flipping a coin
 * Stature: tall
 * Body size: slim agile build, draconic head and snout
@@ -2394,7 +2394,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: suspicious squinting
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: twin daggers
+* Equipment & Items: one dagger in each hand, both held reversed with blades pointing down along the forearms
 * Pose: crouched, dagger held reversed
 * Stature: short
 * Body size: slim agile build, short limbs, large nose
@@ -2416,7 +2416,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: sly smirk
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: sheathed daggers, lockpicks
+* Equipment & Items: two sheathed daggers, one on each hip; lockpicks tucked in a leather loop on the chest strap; both hands empty
 * Pose: peeking over shoulder
 * Stature: short
 * Body size: slim agile build, short limbs, large nose
@@ -2438,7 +2438,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: relaxed grin
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: airborne coin, coin pouch, one sheathed dagger
+* Equipment & Items: one coin in the air just above the right hand; coin pouch tied to the belt on right hip; one sheathed dagger on left hip
 * Pose: flipping a coin
 * Stature: tall
 * Body size: slim agile build, long limbs, pointed ears
@@ -2460,7 +2460,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: suspicious squinting
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: twin daggers
+* Equipment & Items: one dagger in each hand, both held reversed with blades pointing down along the forearms
 * Pose: crouched, dagger held reversed
 * Stature: tall
 * Body size: slim agile build, long limbs, pointed ears
@@ -2482,7 +2482,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: sly smirk
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: sheathed daggers, lockpicks
+* Equipment & Items: two sheathed daggers, one on each hip; lockpicks tucked in a leather loop on the chest strap; both hands empty
 * Pose: peeking over shoulder
 * Stature: small
 * Body size: slim agile build, big head, round nose, short limbs
@@ -2504,7 +2504,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: relaxed grin
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: airborne coin, coin pouch, one sheathed dagger
+* Equipment & Items: one coin in the air just above the right hand; coin pouch tied to the belt on right hip; one sheathed dagger on left hip
 * Pose: flipping a coin
 * Stature: small
 * Body size: slim agile build, big head, round nose, short limbs
@@ -2526,7 +2526,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: suspicious squinting
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: twin daggers
+* Equipment & Items: one dagger in each hand, both held reversed with blades pointing down along the forearms
 * Pose: crouched, dagger held reversed
 * Stature: medium
 * Body size: slim agile build, slightly pointed ears
@@ -2548,7 +2548,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: sly smirk
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: sheathed daggers, lockpicks
+* Equipment & Items: two sheathed daggers, one on each hip; lockpicks tucked in a leather loop on the chest strap; both hands empty
 * Pose: peeking over shoulder
 * Stature: medium
 * Body size: slim agile build, slightly pointed ears
@@ -2570,7 +2570,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: relaxed grin
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: airborne coin, coin pouch, one sheathed dagger
+* Equipment & Items: one coin in the air just above the right hand; coin pouch tied to the belt on right hip; one sheathed dagger on left hip
 * Pose: flipping a coin
 * Stature: large
 * Body size: slim agile build, small tusks, strong jaw
@@ -2592,7 +2592,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: suspicious squinting
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: twin daggers
+* Equipment & Items: one dagger in each hand, both held reversed with blades pointing down along the forearms
 * Pose: crouched, dagger held reversed
 * Stature: large
 * Body size: slim agile build, small tusks, strong jaw
@@ -2614,7 +2614,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: sly smirk
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: sheathed daggers, lockpicks
+* Equipment & Items: two sheathed daggers, one on each hip; lockpicks tucked in a leather loop on the chest strap; both hands empty
 * Pose: peeking over shoulder
 * Stature: small
 * Body size: slim agile build, round cheeks, short limbs
@@ -2636,7 +2636,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: relaxed grin
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: airborne coin, coin pouch, one sheathed dagger
+* Equipment & Items: one coin in the air just above the right hand; coin pouch tied to the belt on right hip; one sheathed dagger on left hip
 * Pose: flipping a coin
 * Stature: small
 * Body size: slim agile build, round cheeks, short limbs
@@ -2658,7 +2658,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: suspicious squinting
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: twin daggers
+* Equipment & Items: one dagger in each hand, both held reversed with blades pointing down along the forearms
 * Pose: crouched, dagger held reversed
 * Stature: medium
 * Body size: slim agile build, human proportions
@@ -2680,7 +2680,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: sly smirk
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: sheathed daggers, lockpicks
+* Equipment & Items: two sheathed daggers, one on each hip; lockpicks tucked in a leather loop on the chest strap; both hands empty
 * Pose: peeking over shoulder
 * Stature: medium
 * Body size: slim agile build, human proportions
@@ -2702,7 +2702,7 @@ Make a portrait character artwork illustration of:
 * Skintone: crimson #A4404C skin
 * Expression: relaxed grin
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: airborne coin, coin pouch, one sheathed dagger
+* Equipment & Items: one coin in the air just above the right hand; coin pouch tied to the belt on right hip; one sheathed dagger on left hip
 * Pose: flipping a coin
 * Stature: medium
 * Body size: slim agile build, curved horns, pointed ears, tail
@@ -2724,7 +2724,7 @@ Make a portrait character artwork illustration of:
 * Skintone: plum #8E3F6A skin
 * Expression: suspicious squinting
 * Outfit & Accessories: fantasy rogue, dark hooded cloak, leather vest, buckles
-* Equipment & Items: twin daggers
+* Equipment & Items: one dagger in each hand, both held reversed with blades pointing down along the forearms
 * Pose: crouched, dagger held reversed
 * Stature: medium
 * Body size: slim agile build, curved horns, pointed ears, tail
@@ -2748,7 +2748,7 @@ Make a portrait character artwork illustration of:
 * Skintone: forest green #4F6B3A scales, mottled speckled pattern
 * Expression: serious focused
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: arcane flames between hands, crystal pendant
+* Equipment & Items: both hands apart in front of the chest with arcane flames between them; crystal pendant hanging from a chain around the neck
 * Pose: both hands weaving magic
 * Stature: tall
 * Body size: slender build, upright posture, draconic head and snout
@@ -2770,7 +2770,7 @@ Make a portrait character artwork illustration of:
 * Skintone: obsidian black #2E2C30 scales, striped banding
 * Expression: confident smirk
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: small arcane orb above palm
+* Equipment & Items: one small arcane orb floating just above the open right palm; left hand relaxed at side
 * Pose: orb swirling above palm
 * Stature: tall
 * Body size: slender build, upright posture, draconic head and snout
@@ -2792,7 +2792,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: floating crystal shards
+* Equipment & Items: both arms spread, hands open and empty; several crystal shards floating around the shoulders, clear of the face
 * Pose: arms spread, power surging
 * Stature: short
 * Body size: slender build, upright posture, short limbs, large nose
@@ -2814,7 +2814,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: arcane flames between hands, crystal pendant
+* Equipment & Items: both hands apart in front of the chest with arcane flames between them; crystal pendant hanging from a chain around the neck
 * Pose: both hands weaving magic
 * Stature: short
 * Body size: slender build, upright posture, short limbs, large nose
@@ -2836,7 +2836,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: small arcane orb above palm
+* Equipment & Items: one small arcane orb floating just above the open right palm; left hand relaxed at side
 * Pose: orb swirling above palm
 * Stature: tall
 * Body size: slender build, upright posture, long limbs, pointed ears
@@ -2858,7 +2858,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: floating crystal shards
+* Equipment & Items: both arms spread, hands open and empty; several crystal shards floating around the shoulders, clear of the face
 * Pose: arms spread, power surging
 * Stature: tall
 * Body size: slender build, upright posture, long limbs, pointed ears
@@ -2880,7 +2880,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: arcane flames between hands, crystal pendant
+* Equipment & Items: both hands apart in front of the chest with arcane flames between them; crystal pendant hanging from a chain around the neck
 * Pose: both hands weaving magic
 * Stature: small
 * Body size: slender build, upright posture, big head, round nose, short limbs
@@ -2902,7 +2902,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: small arcane orb above palm
+* Equipment & Items: one small arcane orb floating just above the open right palm; left hand relaxed at side
 * Pose: orb swirling above palm
 * Stature: small
 * Body size: slender build, upright posture, big head, round nose, short limbs
@@ -2924,7 +2924,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: floating crystal shards
+* Equipment & Items: both arms spread, hands open and empty; several crystal shards floating around the shoulders, clear of the face
 * Pose: arms spread, power surging
 * Stature: medium
 * Body size: slender build, upright posture, slightly pointed ears
@@ -2946,7 +2946,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: arcane flames between hands, crystal pendant
+* Equipment & Items: both hands apart in front of the chest with arcane flames between them; crystal pendant hanging from a chain around the neck
 * Pose: both hands weaving magic
 * Stature: medium
 * Body size: slender build, upright posture, slightly pointed ears
@@ -2968,7 +2968,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: small arcane orb above palm
+* Equipment & Items: one small arcane orb floating just above the open right palm; left hand relaxed at side
 * Pose: orb swirling above palm
 * Stature: large
 * Body size: slender build, upright posture, small tusks, strong jaw
@@ -2990,7 +2990,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: floating crystal shards
+* Equipment & Items: both arms spread, hands open and empty; several crystal shards floating around the shoulders, clear of the face
 * Pose: arms spread, power surging
 * Stature: large
 * Body size: slender build, upright posture, small tusks, strong jaw
@@ -3012,7 +3012,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: arcane flames between hands, crystal pendant
+* Equipment & Items: both hands apart in front of the chest with arcane flames between them; crystal pendant hanging from a chain around the neck
 * Pose: both hands weaving magic
 * Stature: small
 * Body size: slender build, upright posture, round cheeks, short limbs
@@ -3034,7 +3034,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: small arcane orb above palm
+* Equipment & Items: one small arcane orb floating just above the open right palm; left hand relaxed at side
 * Pose: orb swirling above palm
 * Stature: small
 * Body size: slender build, upright posture, round cheeks, short limbs
@@ -3056,7 +3056,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: floating crystal shards
+* Equipment & Items: both arms spread, hands open and empty; several crystal shards floating around the shoulders, clear of the face
 * Pose: arms spread, power surging
 * Stature: medium
 * Body size: slender build, upright posture, human proportions
@@ -3078,7 +3078,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: serious focused
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: arcane flames between hands, crystal pendant
+* Equipment & Items: both hands apart in front of the chest with arcane flames between them; crystal pendant hanging from a chain around the neck
 * Pose: both hands weaving magic
 * Stature: medium
 * Body size: slender build, upright posture, human proportions
@@ -3100,7 +3100,7 @@ Make a portrait character artwork illustration of:
 * Skintone: slate blue #6E86A6 skin
 * Expression: confident smirk
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: small arcane orb above palm
+* Equipment & Items: one small arcane orb floating just above the open right palm; left hand relaxed at side
 * Pose: orb swirling above palm
 * Stature: medium
 * Body size: slender build, upright posture, curved horns, pointed ears, tail
@@ -3122,7 +3122,7 @@ Make a portrait character artwork illustration of:
 * Skintone: violet #6B4A8A skin
 * Expression: fiercely determined
 * Outfit & Accessories: fantasy sorcerer, silk robes, crystal pendant, arm cuffs
-* Equipment & Items: floating crystal shards
+* Equipment & Items: both arms spread, hands open and empty; several crystal shards floating around the shoulders, clear of the face
 * Pose: arms spread, power surging
 * Stature: medium
 * Body size: slender build, upright posture, curved horns, pointed ears, tail
@@ -3146,7 +3146,7 @@ Make a portrait character artwork illustration of:
 * Skintone: ivory white #D8D2C4 scales, pale throat and chest plates
 * Expression: wary, eyes narrowed
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: black grimoire held closed, occult amulet
+* Equipment & Items: closed black grimoire held against the chest in left arm; right hand near the ear; occult amulet on a chain around the neck
 * Pose: head tilted, hearing whispers
 * Stature: tall
 * Body size: thin angular build, draconic head and snout
@@ -3168,7 +3168,7 @@ Make a portrait character artwork illustration of:
 * Skintone: antique gold #C9A867 scales, rough pebbled scales
 * Expression: sly smile
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: eldritch green flame in open palm
+* Equipment & Items: right arm outstretched, small eldritch green flame above the open palm; left hand relaxed at side
 * Pose: outstretched hand, sly offer
 * Stature: tall
 * Body size: thin angular build, draconic head and snout
@@ -3190,7 +3190,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: cold glare
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: open black grimoire in other hand
+* Equipment & Items: right index finger pointing forward; open black grimoire resting on left forearm and hand
 * Pose: pointing finger, casting curse
 * Stature: short
 * Body size: thin angular build, short limbs, large nose
@@ -3212,7 +3212,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C4835A skin
 * Expression: wary, eyes narrowed
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: black grimoire held closed, occult amulet
+* Equipment & Items: closed black grimoire held against the chest in left arm; right hand near the ear; occult amulet on a chain around the neck
 * Pose: head tilted, hearing whispers
 * Stature: short
 * Body size: thin angular build, short limbs, large nose
@@ -3234,7 +3234,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: sly smile
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: eldritch green flame in open palm
+* Equipment & Items: right arm outstretched, small eldritch green flame above the open palm; left hand relaxed at side
 * Pose: outstretched hand, sly offer
 * Stature: tall
 * Body size: thin angular build, long limbs, pointed ears
@@ -3256,7 +3256,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E3B995 skin
 * Expression: cold glare
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: open black grimoire in other hand
+* Equipment & Items: right index finger pointing forward; open black grimoire resting on left forearm and hand
 * Pose: pointing finger, casting curse
 * Stature: tall
 * Body size: thin angular build, long limbs, pointed ears
@@ -3278,7 +3278,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: wary, eyes narrowed
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: black grimoire held closed, occult amulet
+* Equipment & Items: closed black grimoire held against the chest in left arm; right hand near the ear; occult amulet on a chain around the neck
 * Pose: head tilted, hearing whispers
 * Stature: small
 * Body size: thin angular build, big head, round nose, short limbs
@@ -3300,7 +3300,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #E0A579 skin
 * Expression: sly smile
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: eldritch green flame in open palm
+* Equipment & Items: right arm outstretched, small eldritch green flame above the open palm; left hand relaxed at side
 * Pose: outstretched hand, sly offer
 * Stature: small
 * Body size: thin angular build, big head, round nose, short limbs
@@ -3322,7 +3322,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: cold glare
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: open black grimoire in other hand
+* Equipment & Items: right index finger pointing forward; open black grimoire resting on left forearm and hand
 * Pose: pointing finger, casting curse
 * Stature: medium
 * Body size: thin angular build, slightly pointed ears
@@ -3344,7 +3344,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #B9774A skin
 * Expression: wary, eyes narrowed
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: black grimoire held closed, occult amulet
+* Equipment & Items: closed black grimoire held against the chest in left arm; right hand near the ear; occult amulet on a chain around the neck
 * Pose: head tilted, hearing whispers
 * Stature: medium
 * Body size: thin angular build, slightly pointed ears
@@ -3366,7 +3366,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: sly smile
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: eldritch green flame in open palm
+* Equipment & Items: right arm outstretched, small eldritch green flame above the open palm; left hand relaxed at side
 * Pose: outstretched hand, sly offer
 * Stature: large
 * Body size: thin angular build, small tusks, strong jaw
@@ -3388,7 +3388,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #8A8A52 green-olive skin
 * Expression: cold glare
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: open black grimoire in other hand
+* Equipment & Items: right index finger pointing forward; open black grimoire resting on left forearm and hand
 * Pose: pointing finger, casting curse
 * Stature: large
 * Body size: thin angular build, small tusks, strong jaw
@@ -3410,7 +3410,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: wary, eyes narrowed
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: black grimoire held closed, occult amulet
+* Equipment & Items: closed black grimoire held against the chest in left arm; right hand near the ear; occult amulet on a chain around the neck
 * Pose: head tilted, hearing whispers
 * Stature: small
 * Body size: thin angular build, round cheeks, short limbs
@@ -3432,7 +3432,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #D9996A skin
 * Expression: sly smile
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: eldritch green flame in open palm
+* Equipment & Items: right arm outstretched, small eldritch green flame above the open palm; left hand relaxed at side
 * Pose: outstretched hand, sly offer
 * Stature: small
 * Body size: thin angular build, round cheeks, short limbs
@@ -3454,7 +3454,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: cold glare
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: open black grimoire in other hand
+* Equipment & Items: right index finger pointing forward; open black grimoire resting on left forearm and hand
 * Pose: pointing finger, casting curse
 * Stature: medium
 * Body size: thin angular build, human proportions
@@ -3476,7 +3476,7 @@ Make a portrait character artwork illustration of:
 * Skintone: #C98A5E skin
 * Expression: wary, eyes narrowed
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: black grimoire held closed, occult amulet
+* Equipment & Items: closed black grimoire held against the chest in left arm; right hand near the ear; occult amulet on a chain around the neck
 * Pose: head tilted, hearing whispers
 * Stature: medium
 * Body size: thin angular build, human proportions
@@ -3498,7 +3498,7 @@ Make a portrait character artwork illustration of:
 * Skintone: wine #6E2A3E skin
 * Expression: sly smile
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: eldritch green flame in open palm
+* Equipment & Items: right arm outstretched, small eldritch green flame above the open palm; left hand relaxed at side
 * Pose: outstretched hand, sly offer
 * Stature: medium
 * Body size: thin angular build, curved horns, pointed ears, tail
@@ -3520,7 +3520,7 @@ Make a portrait character artwork illustration of:
 * Skintone: terracotta #B4643F skin
 * Expression: cold glare
 * Outfit & Accessories: fantasy warlock, high-collared coat, occult amulet, rings
-* Equipment & Items: open black grimoire in other hand
+* Equipment & Items: right index finger pointing forward; open black grimoire resting on left forearm and hand
 * Pose: pointing finger, casting curse
 * Stature: medium
 * Body size: thin angular build, curved horns, pointed ears, tail
