@@ -32,7 +32,7 @@
 
 This document defines the visual identity for Mythweaver. It is the shared reference for future artwork, UI decoration, character portraits, enemies, environments, and promotional images.
 
-Every new asset should follow this guide unless a deliberate exception is documented. **Style reference:** `assets/art/characters/portrait_fighter_human_male_01.png`. Where text and image disagree, ask DES-1.
+Every new asset should follow this guide unless a deliberate exception is documented. **Style reference:** the attached reference image. Where text and image disagree, ask DES-1.
 
 The goal is a cohesive dark medieval fantasy RPG, not a collection of unrelated fantasy images.
 
@@ -135,6 +135,16 @@ Damage `#D9382E` · heal `#4FBF6A` · fire `#F2742B` · frost `#7FC8E8` · force
 
 Main cloth uses the class accent hex. Cloth patterns and trim use the race accent from the race palette table.
 
+### Class portrait variation
+
+* Small races (dwarf, halfling, gnome) use small or one-handed equipment only.
+* Barbarians have a bare chest and belly; women wear a practical chest wrap with a bare belly. All characters are adults.
+* Dragonborn scale colors, tiefling skin colors, and hair colors and hairstyles of haired races may go beyond the race palette table, using natural, non-neon tones.
+* Each class uses three poses, with equipment matched to the pose.
+
+* Body build follows the class: heavy fighters are muscular, agile and support classes are lean or slender. Race proportions are kept.
+* Dragonborn vary in horn, crest and frill shape and in scale pattern.
+
 ### Race art
 
 One man and one woman, waist-up, plain travel clothes without class gear, homeland scenery behind, vertical 4:5. Keep both faces inside the middle 80% of the height. Game file: `assets/art/characters/races/race_<race>.webp`, 600x750.
@@ -208,7 +218,7 @@ Use a repeatable process rather than writing a completely new style prompt for e
 
 Generate several candidate images using the master prompt. Select one image that best represents ink-and-cel rendering, color grading, lighting, material detail, and fantasy atmosphere.
 
-Until a new master is approved, use the style reference named at the top. Save the new approved master as:
+Until a new master is approved, use the attached reference image. Save the new approved master as:
 
 `assets/art/references/reference_master_style_01.png`
 
