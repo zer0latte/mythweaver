@@ -49,7 +49,6 @@ const GRID_WIDTH = 18
 const GRID_HEIGHT = 12
 const MAP_NAME: String = "Hollow Stone Pass"
 const DRAG_THRESHOLD: float = 14.0 # geser lebih dari ini = pan, bukan tap
-const PAN_MARGIN: Vector2 = Vector2(270, 130) # ruang agar tepi peta bisa keluar dari bawah HUD
 const ZOOM_MIN: float = 0.7
 const ZOOM_MAX: float = 1.6
 const ZOOM_WHEEL_STEP: float = 1.1
@@ -376,6 +375,21 @@ const SPELL_COLORS: Dictionary = {
 	"sacred_flame": Color(1.0, 0.92, 0.55), "guiding_bolt": Color(1.0, 0.92, 0.55),
 	"vicious_mockery": Color(0.9, 0.45, 0.9)}
 const COLOR_SPELL: Color = Color(0.65, 0.55, 1.0)
+
+# EFEK KENA PER SENJATA (T-134): "slash", "pierce", "blunt", "arrow", "magic"
+const WEAPON_HIT_KIND: Dictionary = {
+	"greataxe": "slash", "greatsword": "slash", "battleaxe": "slash",
+	"longsword": "slash", "scimitar": "slash",
+	"rapier": "pierce", "shortsword": "pierce",
+	"greatclub": "blunt", "quarterstaff": "blunt", "warhammer": "blunt", "mace": "blunt",
+	"longbow": "arrow", "shortbow": "arrow", "light_crossbow": "arrow"}
+const UNIT_HIT_KIND: Dictionary = {
+	"goblin_scout": "slash", "goblin_boss": "slash", "goblin_archer": "arrow",
+	"skeleton_warrior": "pierce", "skeleton_archer": "arrow",
+	"warden_maren": "slash", "keep_soldier": "pierce"}
+const IMPACT_TIME: float = 0.4
+const ARROW_STUCK_TIME: float = 1.1
+var player_hp_pending: int = 0 # HP bar belum turun sampai serangan sampai
 var player_anim_offset: Vector2 = Vector2.ZERO
 var player_token_hidden: bool = false # true = sedang / sudah memudar karena tumbang
 
@@ -658,20 +672,19 @@ func _process(_delta: float) -> void:
 
 # KAMERA SEDERHANA: PETA (Node2D) YANG DIGESER
 
+# BATAS GESER: PETAK MANA PUN (TERMASUK DI TEPI PETA) BISA SAMPAI TENGAH LAYAR (T-134)
 func clamp_pan(target: Vector2) -> Vector2:
 
-	var view: Vector2 = get_viewport_rect().size
+	var center: Vector2 = get_viewport_rect().size * 0.5
 	var map_size: Vector2 = Vector2(GRID_WIDTH, GRID_HEIGHT) * TILE_SIZE * scale.x
+	var half_tile: float = TILE_SIZE * scale.x * 0.5
 	var result: Vector2 = target
 
 	for axis in range(2):
-		var lowest: float = view[axis] - PAN_MARGIN[axis] - map_size[axis]
-		var highest: float = PAN_MARGIN[axis]
-
-		if lowest > highest:
-			result[axis] = (view[axis] - map_size[axis]) * 0.5
-		else:
-			result[axis] = clampf(target[axis], lowest, highest)
+		result[axis] = clampf(
+			target[axis],
+			center[axis] - map_size[axis] + half_tile,
+			center[axis] - half_tile)
 
 	return result.floor()
 
@@ -1619,9 +1632,11 @@ func enemy_attack(enemy: Dictionary, is_ranged: bool, target: Dictionary = {}) -
 
 	if result["success"]:
 
+		var hp_before: int = GameManager.get_player_stat("hp")
 		var damage: int = damage_player(dice.damage(enemy["damage"], result["critical"])["total"])
 
 		show_player_hit(damage, result["critical"], delay)
+		show_attack_on_player(enemy, hp_before, delay)
 
 		var after: String = await on_player_damaged(damage, enemy)
 
@@ -1671,7 +1686,8 @@ func enemy_attack_ally(
 		if result["critical"]:
 			shake_screen(delay)
 
-	summary += apply_unit_damage(ally, damage, Color(1.0, 0.35, 0.3), delay)
+	summary += apply_unit_damage(ally, damage, Color(1.0, 0.35, 0.3), delay,
+		unit_hit_kind(enemy), grid_to_pixel(enemy["grid_position"]))
 
 	print(summary)
 
@@ -1679,7 +1695,13 @@ func enemy_attack_ally(
 
 
 # DAMAGE KE MUSUH ATAU NPC + EFEK. 0 = MELESET. MENGEMBALIKAN TAMBAHAN TEKS
-func apply_unit_damage(unit: Dictionary, damage: int, color: Color, delay: float = 0.0) -> String:
+func apply_unit_damage(
+		unit: Dictionary,
+		damage: int,
+		color: Color,
+		delay: float = 0.0,
+		kind: String = "",
+		from: Vector2 = Vector2.ZERO) -> String:
 
 	var where: Vector2 = grid_to_pixel(unit["grid_position"])
 
@@ -1688,8 +1710,12 @@ func apply_unit_damage(unit: Dictionary, damage: int, color: Color, delay: float
 		return ""
 
 	var was_alive: bool = int(unit["hp"]) > 0
+	var hp_before: int = int(unit["hp"])
 	unit["hp"] = maxi(0, int(unit["hp"]) - damage)
+	hold_hp(unit, hp_before - int(unit["hp"]), delay)
 	show_hit_effect(where, delay)
+	if kind != "":
+		show_impact(where, kind, from, delay)
 	show_floating_text(where, "-%d" % damage, color, delay)
 	if was_alive and int(unit["hp"]) <= 0:
 		fade_unit(unit, delay)
@@ -1835,7 +1861,8 @@ func ally_attack(ally: Dictionary, enemy: Dictionary, label: String) -> String:
 		if result["critical"]:
 			shake_screen(delay)
 
-	summary += apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2), delay)
+	summary += apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2), delay,
+		unit_hit_kind(ally), grid_to_pixel(ally["grid_position"]))
 
 	# TUTUP KARTU & RING MUSUH YANG BARU MATI
 	if (int(enemy["hp"]) <= 0 and is_same(get_selected_enemy(), enemy)
@@ -2111,11 +2138,15 @@ func attack_enemy() -> void:
 		var smite: int = divine_smite_damage(enemy, result["critical"])
 		var damage: int = weapon_damage(enemy, result["critical"]) + sneak + smite
 
+		var hp_before: int = int(enemy["hp"])
 		enemy["hp"] = maxi(
 			0,
 			int(enemy["hp"]) - damage)
+		hold_hp(enemy, hp_before - int(enemy["hp"]), delay)
 
 		show_hit_effect(grid_to_pixel(enemy["grid_position"]), delay)
+		show_impact(grid_to_pixel(enemy["grid_position"]), player_hit_kind(),
+			player_pixel_position, delay, player_magic_color())
 
 		show_floating_text(
 			grid_to_pixel(enemy["grid_position"]),
@@ -2449,8 +2480,10 @@ func enemy_opportunity_attack(enemy: Dictionary) -> String:
 		Dice.describe(result)]
 
 	if result["success"]:
+		var hp_before: int = GameManager.get_player_stat("hp")
 		var damage: int = damage_player(dice.damage(enemy["damage"], result["critical"])["total"])
 		show_player_hit(damage, result["critical"], delay)
+		show_attack_on_player(enemy, hp_before, delay)
 		var after: String = await on_player_damaged(damage, enemy)
 		summary += ", -%d HP%s" % [damage, after]
 	else:
@@ -2479,8 +2512,12 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 		var sneak: int = sneak_attack_damage(enemy, result)
 		var smite: int = divine_smite_damage(enemy, result["critical"])
 		var damage: int = weapon_damage(enemy, result["critical"]) + sneak + smite
+		var hp_before: int = int(enemy["hp"])
 		enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
+		hold_hp(enemy, hp_before - int(enemy["hp"]), delay)
 		show_hit_effect(position_on_screen, delay)
+		show_impact(position_on_screen, player_hit_kind(),
+			player_pixel_position, delay, player_magic_color())
 		show_floating_text(position_on_screen, "-%d" % damage, Color(1.0, 0.9, 0.2), delay)
 		if result["critical"]:
 			shake_screen(delay)
@@ -3017,7 +3054,7 @@ func spell_attack(spell: Dictionary, enemy: Dictionary, numbers: Dictionary) -> 
 	if result["critical"]:
 		shake_screen(delay)
 
-	var text: String = "%s, %s" % [Dice.describe(result), damage_by_spell(enemy, damage, delay)]
+	var text: String = "%s, %s" % [Dice.describe(result), damage_by_spell(enemy, damage, delay, SPELL_COLORS.get(spell["id"], COLOR_SPELL))]
 
 	if invoked and int(enemy["hp"]) > 0: # Repelling Blast
 		push_enemy(enemy, REPELLING_BLAST_TILES)
@@ -3046,7 +3083,8 @@ func spell_save(spell: Dictionary, enemy: Dictionary, dc: int, rolled: int) -> S
 		show_floating_text(grid_to_pixel(enemy["grid_position"]), tr("MISS"), Color(0.85, 0.85, 0.9), delay)
 		return text
 
-	text += ", " + damage_by_spell(enemy, damage, delay)
+	text += ", " + damage_by_spell(
+		enemy, damage, delay, SPELL_COLORS.get(spell["id"], COLOR_SPELL))
 
 	if not saved and int(enemy["hp"]) > 0:
 		if spell.has("push_tiles"):
@@ -3057,11 +3095,15 @@ func spell_save(spell: Dictionary, enemy: Dictionary, dc: int, rolled: int) -> S
 	return text
 
 
-func damage_by_spell(enemy: Dictionary, damage: int, delay: float = 0.0) -> String:
+func damage_by_spell(
+		enemy: Dictionary, damage: int, delay: float = 0.0, color: Color = COLOR_SPELL) -> String:
 
 	var was_alive: bool = int(enemy["hp"]) > 0
+	var hp_before: int = int(enemy["hp"])
 	enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
+	hold_hp(enemy, hp_before - int(enemy["hp"]), delay)
 	show_hit_effect(grid_to_pixel(enemy["grid_position"]), delay)
+	show_impact(grid_to_pixel(enemy["grid_position"]), "magic", player_pixel_position, delay, color)
 	show_floating_text(grid_to_pixel(enemy["grid_position"]), "-%d" % damage, Color(1.0, 0.9, 0.2), delay)
 	if was_alive and int(enemy["hp"]) <= 0:
 		fade_unit(enemy, delay)
@@ -3587,7 +3629,7 @@ func unarmed_attack() -> void:
 
 	combat_message = "%s %s%s" % [
 		tr("UNARMED STRIKE"), Dice.describe(result),
-		apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2), delay)]
+		apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2), delay, "blunt", player_pixel_position)]
 	print(combat_message)
 	after_player_damage_dealt()
 
@@ -4642,6 +4684,13 @@ func set_player_pixel_position(value: Vector2) -> void:
 	queue_redraw()
 
 
+# KAMERA IKUT SELAMA TOKEN PEMAIN BERJALAN
+func follow_player(value: Vector2) -> void:
+
+	set_player_pixel_position(value)
+	focus_on(value)
+
+
 func execute_movement(path: Array[Vector2i]) -> void:
 
 	change_state(CmdState.MOVING)
@@ -4674,7 +4723,7 @@ func execute_movement(path: Array[Vector2i]) -> void:
 		var tween = create_tween()
 
 		tween.tween_method(
-			set_player_pixel_position,
+			follow_player,
 			player_pixel_position,
 			target_position,
 			MOVE_DURATION)
@@ -5255,23 +5304,24 @@ func draw_token_hp_bars() -> void:
 	if not player_token_hidden:
 		draw_hp_bar(
 			player_pixel_position + player_anim_offset,
-			GameManager.get_player_stat("hp"),
+			shown_hp({}),
 			GameManager.get_player_stat("max_hp"))
 
 	for enemy in enemies:
 		if is_enemy_on_map(enemy):
 			draw_hp_bar(
 				token_center(enemy),
-				int(enemy["hp"]),
+				shown_hp(enemy),
 				int(enemy["max_hp"]))
 
 	for ally in allies:
 		if int(ally["hp"]) > 0:
 			draw_hp_bar(
-				token_center(ally), int(ally["hp"]), int(ally["max_hp"]))
+				token_center(ally), shown_hp(ally), int(ally["max_hp"]))
 
 
-func draw_hp_bar(center: Vector2, hp: int, max_hp: int) -> void:
+func draw_hp_bar(
+		center: Vector2, hp: int, max_hp: int, canvas: CanvasItem = self) -> void:
 
 	var ratio: float = clampf(float(hp) / float(maxi(1, max_hp)), 0.0, 1.0)
 	var bar: Rect2 = Rect2(center + Vector2(-22, 24), Vector2(44, 6))
@@ -5283,8 +5333,8 @@ func draw_hp_bar(center: Vector2, hp: int, max_hp: int) -> void:
 		fill_color = Color(0.95, 0.75, 0.2)
 
 	# BINGKAI HITAM, LALU ISI SESUAI SISA HP
-	draw_rect(bar.grow(1.0), Color.BLACK)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), fill_color)
+	canvas.draw_rect(bar.grow(1.0), Color.BLACK)
+	canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), fill_color)
 
 
 func draw_selection_rings() -> void:
@@ -5368,6 +5418,153 @@ func show_hit_effect(
 	tween.tween_callback(flash.queue_free)
 
 
+# ---------- EFEK PER SENJATA DAN HP BAR TERTUNDA (T-134) ----------
+
+func player_hit_kind() -> String:
+
+	if wolf_hp > 0:
+		return "pierce"
+	if uses_cantrip():
+		return "magic"
+
+	return WEAPON_HIT_KIND.get(GameManager.player_data.get("weapon", {}).get("id", ""), "slash")
+
+
+func unit_hit_kind(unit: Dictionary) -> String:
+
+	return UNIT_HIT_KIND.get(
+		unit.get("id", ""), "arrow" if int(unit.get("attack_range", 1)) > 1 else "slash")
+
+
+func player_magic_color() -> Color:
+
+	var record: Dictionary = StatBuilder.class_record(GameManager.selected_class)
+	return SPELL_COLORS.get(
+		record.get("starting_equipment", {}).get("weapon_id", ""), COLOR_SPELL)
+
+
+# unit {} = PEMAIN. DATA HP SUDAH BERKURANG, HANYA TAMPILAN BAR YANG DITAHAN
+func hold_hp(unit: Dictionary, amount: int, delay: float) -> void:
+
+	if amount <= 0 or delay <= 0.0:
+		return
+
+	add_pending_hp(unit, amount)
+	var tween: Tween = create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(add_pending_hp.bind(unit, -amount))
+
+
+func add_pending_hp(unit: Dictionary, amount: int) -> void:
+
+	if unit.is_empty():
+		player_hp_pending = maxi(0, player_hp_pending + amount)
+	else:
+		unit["hp_pending"] = maxi(0, int(unit.get("hp_pending", 0)) + amount)
+
+	queue_redraw()
+
+
+func shown_hp(unit: Dictionary) -> int:
+
+	if unit.is_empty():
+		return mini(
+			GameManager.get_player_stat("max_hp"),
+			GameManager.get_player_stat("hp") + player_hp_pending)
+
+	return mini(int(unit["max_hp"]), int(unit["hp"]) + int(unit.get("hp_pending", 0)))
+
+
+# from = POSISI PENYERANG (MENENTUKAN ARAH TUSUKAN / PANAH)
+func show_impact(
+		where: Vector2,
+		kind: String,
+		from: Vector2,
+		delay: float = 0.0,
+		color: Color = COLOR_SPELL) -> void:
+
+	var effect: Node2D = Node2D.new()
+	effect.position = where
+	effect.z_index = 7
+	effect.set_meta("kind", kind)
+	effect.set_meta("progress", 0.0)
+	var angle: float = 0.0 if from == where else from.angle_to_point(where)
+	effect.draw.connect(draw_impact.bind(effect, kind, angle, color))
+	add_child(effect)
+
+	var tween: Tween = effect.create_tween()
+
+	if delay > 0.0:
+		effect.visible = false
+		tween.tween_interval(delay)
+		tween.tween_callback(effect.show)
+
+	tween.tween_method(set_impact_progress.bind(effect), 0.0, 1.0,
+		ARROW_STUCK_TIME if kind == "arrow" else IMPACT_TIME)
+	tween.tween_callback(effect.queue_free)
+
+
+func set_impact_progress(progress: float, effect: Node2D) -> void:
+
+	effect.set_meta("progress", progress)
+	effect.queue_redraw()
+
+
+func draw_impact(effect: Node2D, kind: String, angle: float, color: Color) -> void:
+
+	var t: float = effect.get_meta("progress")
+	var fade: float = 1.0 - t * t
+	var grow: float = minf(1.0, t * 3.0) # gerakan cepat di awal
+	var forward: Vector2 = Vector2.from_angle(angle)
+	var side: Vector2 = forward.orthogonal()
+
+	match kind:
+
+		"slash": # tiga goresan miring
+			for i in range(3):
+				var shift: Vector2 = Vector2(9, 9) * (i - 1)
+				var start: Vector2 = Vector2(20, -22) + shift
+				var end: Vector2 = start.lerp(Vector2(-20, 22) + shift, grow)
+				effect.draw_line(start, end, Color(0.1, 0.1, 0.1, fade), 7.0 - absi(i - 1) * 2.0)
+				effect.draw_line(start, end, Color(1, 1, 1, fade), 4.0 - absi(i - 1) * 1.5)
+
+		"pierce": # ujung runcing menusuk dari arah penyerang
+			var tip: Vector2 = forward * lerpf(-14.0, 12.0, grow)
+			var base: Vector2 = tip - forward * 38.0
+			effect.draw_colored_polygon(
+				PackedVector2Array([tip, base + side * 8.0, base - side * 8.0]),
+				Color(0.92, 0.96, 1.0, fade))
+			for turn in [-0.9, -0.45, 0.45, 0.9]:
+				var ray: Vector2 = forward.rotated(turn)
+				effect.draw_line(tip + ray * 6.0, tip + ray * (6.0 + 18.0 * grow),
+					Color(1.0, 0.95, 0.6, fade), 3.0)
+
+		"blunt": # gelombang benturan
+			effect.draw_arc(Vector2.ZERO, lerpf(8.0, 34.0, t), 0, TAU, 40,
+				Color(1.0, 0.8, 0.25, fade), 6.0 * (1.0 - t) + 1.0)
+			for i in range(8):
+				var ray: Vector2 = Vector2.from_angle(TAU * i / 8.0 + 0.4)
+				effect.draw_line(ray * (10.0 + 14.0 * t), ray * (20.0 + 20.0 * t),
+					Color(1, 1, 1, fade), 4.0)
+
+		"arrow": # anak panah menancap, lalu memudar
+			var alpha: float = 1.0 if t < 0.65 else (1.0 - t) / 0.35
+			var tip: Vector2 = forward * -6.0
+			var tail: Vector2 = tip - forward * 30.0
+			effect.draw_line(tail, tip, Color(0.1, 0.08, 0.05, alpha), 6.0)
+			effect.draw_line(tail, tip, Color(COLOR_ARROW, alpha), 3.0)
+			for offset in [0.0, 6.0]:
+				var root_point: Vector2 = tail + forward * offset
+				effect.draw_line(root_point, root_point - forward * 7.0 + side * 7.0, Color(0.95, 0.95, 0.9, alpha), 3.0)
+				effect.draw_line(root_point, root_point - forward * 7.0 - side * 7.0, Color(0.95, 0.95, 0.9, alpha), 3.0)
+
+		"magic": # cipratan sihir sewarna spell
+			effect.draw_circle(Vector2.ZERO, 10.0 + 18.0 * t, Color(color, 0.55 * fade))
+			for i in range(12):
+				var drop: Vector2 = Vector2.from_angle(TAU * i / 12.0) * (8.0 + (26.0 + 10.0 * (i % 3)) * t)
+				effect.draw_circle(drop, 6.0 * (1.0 - t) + 1.5, Color(color.lightened(0.25), fade))
+
+
 # TEKS MELAYANG (ANGKA DAMAGE / MISS) DI ATAS TOKEN
 
 func show_floating_text(
@@ -5428,6 +5625,9 @@ func token_center(unit: Dictionary) -> Vector2:
 func animate_attack(unit: Dictionary, from: Vector2, to: Vector2, ranged: bool) -> float:
 
 	if ranged:
+		# pemain dengan cantrip menembakkan bola sihir, bukan anak panah
+		if unit.is_empty() and uses_cantrip():
+			return play_projectile(from, to, player_magic_color())
 		return play_projectile(from, to, COLOR_ARROW, 0.0, true)
 
 	var reach: Vector2 = from.direction_to(to) * LUNGE_DISTANCE
@@ -5526,15 +5726,26 @@ func show_player_hit(damage: int, critical: bool, delay: float) -> void:
 		fade_player(delay)
 
 
+func show_attack_on_player(attacker: Dictionary, hp_before: int, delay: float) -> void:
+
+	hold_hp({}, hp_before - GameManager.get_player_stat("hp"), delay)
+	show_impact(player_pixel_position, unit_hit_kind(attacker),
+		grid_to_pixel(attacker["grid_position"]), delay)
+
+
 # TOKEN MUSUH / NPC YANG TUMBANG: SALINAN GAMBARNYA MEMUDAR (ASLINYA SUDAH TIDAK DIGAMBAR)
 func fade_unit(unit: Dictionary, delay: float) -> void:
 
-	if unit.has("token"):
-		fade_token(grid_to_pixel(unit["grid_position"]),
-			ENEMY_TOKENS[unit["token"]], Color(0.75, 0.22, 0.18), delay)
-	else:
-		fade_token(grid_to_pixel(unit["grid_position"]),
-			ALLY_TOKENS[unit["id"]], ALLY_RING_COLOR, delay)
+	var center: Vector2 = grid_to_pixel(unit["grid_position"])
+	var art: Dictionary = ENEMY_TOKENS[unit["token"]] if unit.has("token") else ALLY_TOKENS[unit["id"]]
+	var ring: Color = Color(0.75, 0.22, 0.18) if unit.has("token") else ALLY_RING_COLOR
+
+	fade_ghost(
+		func(canvas: CanvasItem) -> void:
+			draw_round_token(center, art, ring, canvas)
+			if shown_hp(unit) > 0:
+				draw_hp_bar(center, shown_hp(unit), int(unit["max_hp"]), canvas),
+		delay)
 
 
 func fade_player(delay: float) -> void:
@@ -5543,15 +5754,14 @@ func fade_player(delay: float) -> void:
 		return
 
 	player_token_hidden = true
-	fade_ghost(draw_player_token, delay)
-	queue_redraw()
-
-
-func fade_token(center: Vector2, art: Dictionary, ring_color: Color, delay: float) -> void:
-
 	fade_ghost(
-		func(canvas: CanvasItem) -> void: draw_round_token(center, art, ring_color, canvas),
+		func(canvas: CanvasItem) -> void:
+			draw_player_token(canvas)
+			if shown_hp({}) > 0:
+				draw_hp_bar(player_pixel_position, shown_hp({}),
+					GameManager.get_player_stat("max_hp"), canvas),
 		delay)
+	queue_redraw()
 
 
 # painter(canvas) MENGGAMBAR TOKEN KE NODE SEMENTARA YANG MEMUDAR
@@ -5566,6 +5776,7 @@ func fade_ghost(painter: Callable, delay: float) -> void:
 
 	if delay > 0.0:
 		tween.tween_interval(delay)
+		tween.tween_callback(ghost.queue_redraw) # HP bar turun saat serangan sampai
 
 	tween.tween_property(ghost, "modulate:a", 0.0, DEATH_FADE_TIME)
 	tween.tween_callback(ghost.queue_free)
@@ -5751,7 +5962,7 @@ func build_hud_state() -> Dictionary:
 		"player_visible": token_is_selected(),
 		"player_title": "%s - %s" % [GameManager.selected_class,
 			tr("Wolf form") if wolf_hp > 0 else GameManager.selected_race],
-		"player_hp": GameManager.get_player_stat("hp"),
+		"player_hp": shown_hp({}),
 		"player_max_hp": GameManager.get_player_stat("max_hp"),
 		"player_stats": status_text() + slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
 			weapon_attack_bonus(),
@@ -5772,7 +5983,7 @@ func build_hud_state() -> Dictionary:
 
 		"enemy_visible": enemy_status_visible,
 		"enemy_title": "ENEMY: %s" % str(enemy["name"]),
-		"enemy_hp": int(enemy["hp"]),
+		"enemy_hp": shown_hp(enemy),
 		"enemy_max_hp": int(enemy["max_hp"]),
 		"enemy_stats": "ATK +%d  DMG %s  AC %d" % [
 			int(enemy["attack_bonus"]),
