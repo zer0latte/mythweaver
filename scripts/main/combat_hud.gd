@@ -27,7 +27,7 @@ const ACTION_INFO: Dictionary = {
 	"dash": ["Dash", "Gain extra movement this turn, equal to your speed."],
 	"disengage": ["Disengage", "Your movement this turn does not provoke opportunity attacks."],
 	"spells": ["Spells", "Open your spell list. Spells of level 1 or higher use a spell slot; cantrips are free."],
-	"second_wind": ["Second Wind", "Bonus action. Recover some of your own HP. Usable once until you rest."],
+	"second_wind": ["Second Wind", "Bonus action. Recover some of your own HP. Usable once per fight."],
 	"rage": ["Rage", "Bonus action. Your weapon attacks deal extra damage and damage from enemy weapons is halved. Ends early if you neither attack nor take damage."],
 	"unarmed_strike": ["Unarmed Strike", "Bonus action after attacking. Strike once more without a weapon."],
 	"reckless": ["Reckless Attack", "Free. Your melee attacks this turn have advantage, but attacks against you also have advantage until your next turn."],
@@ -41,10 +41,23 @@ const ACTION_INFO: Dictionary = {
 	"hide": ["Cunning Action: Hide", "Bonus action, only while no enemy can see you. On a Stealth success your next attack has advantage."],
 	"create_slot": ["Font of Magic", "Bonus action. Spend 2 sorcery points to gain a level 1 spell slot."],
 	"smite_toggle": ["Divine Smite", "When ON, a melee hit spends a spell slot for extra radiant damage, more against undead."],
-	"turn_undead": ["Turn Undead", "Action. Undead within 6 tiles make a Wisdom save or flee until damaged."],
-	"preserve_life": ["Preserve Life", "Action. Restore HP to you and allies nearby, up to half their maximum."],
+	"turn_undead": ["Turn Undead", "Action. Undead within 6 tiles make a Wisdom save or flee for up to 10 rounds, until damaged. Shares one use per fight with Preserve Life."],
+	"preserve_life": ["Preserve Life", "Action. Restore HP to you and allies within 6 tiles, up to half their maximum. Shares one use per fight with Turn Undead."],
 	"wild_shape": ["Wild Shape: Wolf", "Action. Fight as a wolf with its own HP, bite, and speed. No spells while transformed."],
 	"revert_form": ["Revert Form", "Bonus action. Return to your normal form."]}
+
+# T-137: SUMMARY DATABASE DIPAKAI BILA SESUAI DENGAN YANG JALAN DI GAME.
+# YANG MENJANJIKAN LEBIH DIGANTI DI SINI (FITUR LAIN MEMAKAI ACTION_INFO)
+const SUMMARY_FEATURES: Array = ["flurry_of_blows"]
+const SPELL_SUMMARY_OVERRIDE: Dictionary = {
+	"sacred_flame": "Radiant flame descends on a creature.", # game tidak punya cover
+	"shield": "An invisible barrier raises your AC."} # Magic Missile musuh tidak ada
+
+# ID TOMBOL -> ID FITUR DI ability_database
+const FEATURE_ID: Dictionary = {"rage": "rage", "second_wind": "second_wind",
+	"flurry": "flurry_of_blows", "patient_defense": "patient_defense",
+	"step_dash": "step_of_the_wind", "step_disengage": "step_of_the_wind",
+	"smite_toggle": "divine_smite"}
 
 const SIDE_W: float = 232.0 # lebar kolom kiri/kanan
 const MARGIN: float = 16.0 # jarak dari tepi layar
@@ -739,9 +752,45 @@ func info_for(id: String) -> Array:
 			potion["heal_dice_count"], potion["heal_die"], potion["heal_bonus"]]]
 
 	if ACTION_INFO.has(id):
-		return [tr(ACTION_INFO[id][0]), tr(ACTION_INFO[id][1])]
+		return [tr(ACTION_INFO[id][0]), describe_action(id)]
 
 	return []
+
+
+# RECORD FITUR CLASS PEMAIN DARI DATABASE; {} BILA TIDAK ADA
+func feature_record(feature_id: String) -> Dictionary:
+
+	for record in GameManager.get_ability_metadata(GameManager.selected_class):
+		if record.get("id", "") == feature_id:
+			return record
+
+	return {}
+
+
+func describe_action(id: String) -> String:
+
+	var text: String = tr(ACTION_INFO[id][1])
+	var record: Dictionary = feature_record(FEATURE_ID.get(id, ""))
+
+	if record.is_empty():
+		return text
+
+	if record["id"] in SUMMARY_FEATURES:
+		return tr(str(record["summary"]))
+
+	var level: int = GameManager.get_player_stat("level")
+
+	match id:
+		"rage":
+			var bonus: Array = record["damage_bonus"]
+			text += "\n" + tr("Damage bonus: +%d") % bonus[clampi(level - 1, 0, bonus.size() - 1)]
+		"second_wind":
+			text += "\n" + tr("Heals %s + %d") % [record["heal_dice"], level]
+		"smite_toggle":
+			text += "\n" + tr("Damage: +%s %s, +%s against undead") % [
+				record["damage_dice"], tr(str(record["damage_type"])), record["bonus_dice_vs_undead_fiend"]]
+
+	return text
 
 
 func describe_spell(spell: Dictionary) -> String:
@@ -752,6 +801,10 @@ func describe_spell(spell: Dictionary) -> String:
 	lines.append("%s | %s" % [
 		tr("Cantrip") if level == 0 else tr("Level %d, uses a spell slot") % level,
 		tr(str(spell["casting_time"]).capitalize())])
+
+	var summary: String = str(SPELL_SUMMARY_OVERRIDE.get(spell["id"], spell.get("summary", "")))
+	if summary != "":
+		lines.push_front(tr(summary))
 
 	var area: Dictionary = spell.get("area", {})
 	if not area.is_empty():
@@ -796,6 +849,10 @@ func describe_spell(spell: Dictionary) -> String:
 		lines.append(tr("On hit: next attack against the target has advantage."))
 	if spell.has("target_next_attack"):
 		lines.append(tr("Failed save: target's next attack has disadvantage."))
+	# WARLOCK LEVEL 2: AGONIZING + REPELLING BLAST (T-131)
+	if (spell["id"] == "eldritch_blast" and not feature_record("eldritch_invocations").is_empty()
+			and GameManager.get_player_stat("level") >= 2):
+		lines.append(tr("Invocations: adds your Charisma modifier to damage and pushes the target 2 tiles."))
 	if spell.get("concentration", false):
 		lines.append(tr("Needs concentration."))
 
