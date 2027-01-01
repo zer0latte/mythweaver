@@ -6,7 +6,7 @@
 **Tagline:** Weave Your Own Legend  
 **Engine:** Godot 4.8  
 **Primary target:** Android landscape, with PC support  
-**Status:** Draft revision of v3.0 (waist-up class portraits, 1 image per request), awaiting director approval
+**Status:** Approved by director, 1 January 2027
 
 ---
 
@@ -344,5 +344,5 @@ Rules:
 **Document owner:** Mythweaver project  
 **Version:** 3.1  
 **Date:** 1 January 2027  
-**Status:** Draft, awaiting director approval
+**Status:** Approved
 

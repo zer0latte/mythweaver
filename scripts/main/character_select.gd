@@ -12,7 +12,7 @@ const ItemData = preload("res://scripts/data/item_database.gd")
 const BackgroundScene = preload("res://addons/mythweaver_ui/mythweaver_background.tscn")
 const MainMenu = preload("res://scripts/main/main_menu.gd") # tema bersama
 # Class yang peluang menangnya paling rendah (T-109 / T-127).
-const HARD_CLASSES: Array[String] = ["Rogue", "Monk"]
+const CLASS_DIFFICULTY: Dictionary = {"Rogue": "Hard", "Monk": "Medium"}
 
 const STEPS: Array[String] = ["Race", "Class", "Ability Score", "Identity", "Summary"]
 const RACES: Array[String] = ["Dragonborn", "Dwarf", "Elf", "Gnome", "Half-Elf", "Half-Orc", "Halfling", "Human", "Tiefling"]
@@ -577,14 +577,14 @@ func carousel(parent: Node) -> void:
 				label(inner, id.left(1), 96, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lines += "\n" + " / ".join(GameManager.CLASS_METADATA[id]["primary_abilities"]).to_upper()
 		label(inner, lines, 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if d.step == 1 and id in HARD_CLASSES:
-			hard_badge(card)
+		if d.step == 1 and id in CLASS_DIFFICULTY:
+			hard_badge(card, CLASS_DIFFICULTY[id])
 	button(row, ">", shift.bind(1)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	label(column, "%d/%d" % [index + 1, list.size()], 22, GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-# Label "Hard" menempel di atas kartu class.
-func hard_badge(card: Control) -> void:
+# Label tingkat kesulitan menempel di atas kartu class.
+func hard_badge(card: Control, level: String) -> void:
 	var badge := PanelContainer.new()
 	badge.name = "HardBadge"
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -596,7 +596,7 @@ func hard_badge(card: Control) -> void:
 	badge.add_theme_stylebox_override("panel", style)
 	card.add_child(badge)
 	var text := Label.new()
-	text.text = tr("Hard")
+	text.text = tr(level)
 	text.add_theme_font_override("font", MainMenu.TITLE_FONT)
 	text.add_theme_font_size_override("font_size", 20)
 	badge.add_child(text)
@@ -675,8 +675,8 @@ func build_class(content: Node) -> void:
 		label(side, heavy_warning(), 22, Color(1.0, 0.55, 0.4))
 	var v := scroller(side, 380)
 	if d.tab == "info":
-		if d["class"] in HARD_CLASSES:
-			label(v, tr("Hard"), 28, Color(1.0, 0.55, 0.4))
+		if d["class"] in CLASS_DIFFICULTY:
+			label(v, tr(CLASS_DIFFICULTY[d["class"]]), 28, Color(1.0, 0.55, 0.4))
 		var saves: Array = record["saving_throws"].map(func(a): return a.to_upper())
 		label(v, "%s: d%d\n%s: %s\n%s: %s\n%s: %s\n%s: %s" % [tr("Hit die"), record["hit_die"],
 			tr("Saving throws"), ", ".join(saves), tr("Armor"), ", ".join(record["armor"]),

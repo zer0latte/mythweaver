@@ -2249,6 +2249,8 @@ func get_actions() -> Array[Dictionary]:
 			"wild_shape", "%s (%d/%d)" % [tr("WOLF FORM"), uses - wild_shape_used, uses],
 			get_wild_shape_block_reason()))
 
+	append_berry_action(actions)
+
 	return actions
 
 
@@ -3365,10 +3367,14 @@ func append_supply_actions(actions: Array[Dictionary]) -> void:
 		actions.append(feature_entry(
 			"potion", "%s x%d" % [tr("POTION"), potions], get_potion_block_reason()))
 
+
+# GOODBERRY (SRD): MAKAN 1 BERRY = ACTION, PULIH 1 HP
+func append_berry_action(actions: Array[Dictionary]) -> void:
+
 	var berries: int = GameManager.get_item_qty("healing_berries")
 	if berries > 0:
 		actions.append(feature_entry(
-			"berry", "%s x%d" % [tr("BERRY"), berries], get_potion_block_reason()))
+			"berry", "%s x%d" % [tr("BERRY"), berries], get_berry_block_reason()))
 
 
 func use_second_wind() -> void:
@@ -3419,7 +3425,7 @@ func use_second_wind() -> void:
 # 7C. POTION DAN FITUR CLASS (T-124, SRD 5.1)
 # ==================================================
 
-# MINUM POTION / MAKAN BERRY = BONUS ACTION (T-141)
+# MINUM POTION = BONUS ACTION (T-141)
 func get_potion_block_reason() -> String:
 
 	if wolf_hp > 0:
@@ -3434,18 +3440,33 @@ func get_potion_block_reason() -> String:
 	return ""
 
 
+func get_berry_block_reason() -> String:
+
+	if wolf_hp > 0:
+		return tr("Not in beast form")
+
+	if player_attack_used:
+		return tr("Action used")
+
+	if GameManager.get_player_stat("hp") >= GameManager.get_player_stat("max_hp"):
+		return tr("HP is full")
+
+	return ""
+
+
 func use_potion_action() -> void:
 
 	use_supply("potion_of_healing")
 
 
-# 1 POTION ATAU 1 BERRY PER BONUS ACTION
+# POTION MEMAKAI BONUS ACTION, BERRY MEMAKAI ACTION
 func use_supply(item_id: String) -> void:
 
 	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING or dice_rolling:
 		return
 
-	var reason: String = get_potion_block_reason()
+	var berry: bool = item_id == "healing_berries"
+	var reason: String = get_berry_block_reason() if berry else get_potion_block_reason()
 
 	if reason != "":
 		combat_message = reason
@@ -3453,13 +3474,15 @@ func use_supply(item_id: String) -> void:
 		return
 
 	var hp_before: int = GameManager.get_player_stat("hp")
-	var berry: bool = item_id == "healing_berries"
 	var used: int = GameManager.use_berry() if berry else GameManager.use_potion(dice)
 
 	if used == 0:
 		return
 
-	bonus_action_used = true
+	if berry:
+		player_attack_used = true
+	else:
+		bonus_action_used = true
 
 	var healed: int = GameManager.get_player_stat("hp") - hp_before
 
