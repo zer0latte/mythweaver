@@ -1,10 +1,10 @@
 extends RefCounted
 
-# Fitur class level 1-3 SRD 5.1 (CC-BY-4.0, lihat docs/SRD_ATTRIBUTION.txt), termasuk
+# Fitur class level 1-5 SRD 5.1 (CC-BY-4.0, lihat docs/SRD_ATTRIBUTION.txt), termasuk
 # subclass SRD (kunci "subclass"). summary = parafrase aturan SRD, belum tentu
-# semua efeknya sudah jalan di game. Level 4-5 menyusul.
+# semua efeknya sudah jalan di game. Level 6+ menyusul.
 # action_type: action, bonus_action, free_action, passive, passive_trigger, rest_feature.
-# Larik angka: indeks = level class - 1 (baru level 1-3; batasi indeks saat membaca).
+# Larik angka: indeks = level class - 1 (level 1-5; batasi indeks saat membaca).
 # Kunci angka bersifat opsional: baca dengan .get().
 const ABILITY_DATABASE: Dictionary = {
 	"Barbarian": [
@@ -15,8 +15,8 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "rage_uses",
 			"level": 1,
 			"summary": "Fight with fury: extra melee damage, resistance to physical damage, and advantage on Strength checks and saves. Ends early if you neither attack nor take damage.",
-			"uses_per_long_rest": [2, 2, 3],
-			"damage_bonus": [2, 2, 2],
+			"uses_per_long_rest": [2, 2, 3, 3, 3],
+			"damage_bonus": [2, 2, 2, 2, 2],
 			"duration_rounds": 10
 		},
 		{
@@ -59,6 +59,34 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "While raging you may frenzy: one melee attack as a bonus action on later turns. You gain a level of exhaustion when the rage ends.",
 			"subclass": "berserker"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "extra_attack",
+			"name": "Extra Attack",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 5,
+			"summary": "Attack twice when you take the Attack action.",
+			"attacks": 2
+		},
+		{
+			"id": "fast_movement",
+			"name": "Fast Movement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 5,
+			"summary": "Move 10 ft farther without heavy armor.",
+			"speed_bonus_tiles": 2
 		}
 	],
 	"Bard": [
@@ -77,7 +105,8 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "bardic_inspiration_uses",
 			"level": 1,
 			"summary": "Give an ally within 60 ft a d6 to add to one attack, check, or save. Uses equal your Charisma modifier (at least 1) per long rest.",
-			"die": "1d6"
+			"die": "1d6",
+			"die_by_level": ["1d6", "1d6", "1d6", "1d6", "1d8"]
 		},
 		{
 			"id": "jack_of_all_trades",
@@ -128,6 +157,24 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "Spend Bardic Inspiration to subtract the die from a creature's attack, check, or damage roll within 60 ft.",
 			"subclass": "lore"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "font_of_inspiration",
+			"name": "Font of Inspiration",
+			"action_type": "passive",
+			"resource": "bardic_inspiration_uses",
+			"level": 5,
+			"summary": "Bardic Inspiration uses also return after a short rest."
 		}
 	],
 	"Cleric": [
@@ -191,7 +238,26 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 1,
 			"summary": "Life domain spells are always prepared and do not count against your limit.",
 			"subclass": "life",
-			"spells_by_level": {"1": ["bless", "cure_wounds"], "3": ["lesser_restoration", "spiritual_weapon"]}
+			"spells_by_level": {"1": ["bless", "cure_wounds"], "3": ["lesser_restoration", "spiritual_weapon"], "5": ["beacon_of_hope", "revivify"]}
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "destroy_undead",
+			"name": "Destroy Undead",
+			"action_type": "passive_trigger",
+			"resource": "none",
+			"level": 5,
+			"summary": "Weak undead (CR 1/2 or lower) that fail against Turn Undead are destroyed.",
+			"max_cr": "1/2"
 		}
 	],
 	"Druid": [
@@ -218,7 +284,8 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "wild_shape_uses",
 			"level": 2,
 			"summary": "Turn into a beast you have seen (CR 1/4 or lower, no flying or swimming). Twice per short rest.",
-			"uses_per_short_rest": 2
+			"uses_per_short_rest": 2,
+			"max_cr_by_level": ["", "1/4", "1/4", "1/2", "1/2"]
 		},
 		{
 			"id": "druid_circle",
@@ -254,6 +321,16 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "Your chosen land grants extra spells that are always prepared.",
 			"subclass": "land"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
 		}
 	],
 	"Fighter": [
@@ -303,6 +380,25 @@ const ABILITY_DATABASE: Dictionary = {
 			"summary": "Weapon attacks score a critical hit on a roll of 19 or 20.",
 			"subclass": "champion",
 			"critical_min": 19
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "extra_attack",
+			"name": "Extra Attack",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 5,
+			"summary": "Attack twice when you take the Attack action.",
+			"attacks": 2
 		}
 	],
 	"Monk": [
@@ -321,7 +417,8 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "none",
 			"level": 1,
 			"summary": "Without armor or shield, use Dexterity with unarmed strikes and monk weapons. After attacking with them, make one unarmed strike as a bonus action.",
-			"damage_die": "1d4"
+			"damage_die": "1d4",
+			"damage_die_by_level": ["1d4", "1d4", "1d4", "1d4", "1d6"]
 		},
 		{
 			"id": "ki",
@@ -331,7 +428,7 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "Spend ki points on special moves. Points return after a short or long rest.",
 			"points": 2,
-			"points_by_level": [0, 2, 3]
+			"points_by_level": [0, 2, 3, 4, 5]
 		},
 		{
 			"id": "flurry_of_blows",
@@ -395,6 +492,45 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "Flurry of Blows hits can knock the target prone, push it, or stop its reactions.",
 			"subclass": "open_hand"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "slow_fall",
+			"name": "Slow Fall",
+			"action_type": "reaction",
+			"resource": "none",
+			"level": 4,
+			"summary": "Reduce falling damage by 5 x monk level.",
+			"reduction_per_level": 5
+		},
+		{
+			"id": "extra_attack",
+			"name": "Extra Attack",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 5,
+			"summary": "Attack twice when you take the Attack action.",
+			"attacks": 2
+		},
+		{
+			"id": "stunning_strike",
+			"name": "Stunning Strike",
+			"action_type": "passive_trigger",
+			"resource": "ki_points",
+			"level": 5,
+			"summary": "On a melee weapon hit, spend 1 ki. The target must pass a Constitution save or be stunned until the end of your next turn.",
+			"cost": 1,
+			"save_ability": "con",
+			"condition": "stunned"
 		}
 	],
 	"Paladin": [
@@ -467,7 +603,7 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "Oath spells are always prepared.",
 			"subclass": "devotion",
-			"spells_by_level": {"3": ["protection_from_evil_and_good", "sanctuary"]}
+			"spells_by_level": {"3": ["protection_from_evil_and_good", "sanctuary"], "5": ["lesser_restoration", "zone_of_truth"]}
 		},
 		{
 			"id": "sacred_weapon",
@@ -487,6 +623,25 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "Fiends and undead within 30 ft that fail a Wisdom save flee for 1 minute or until damaged. Shares the Channel Divinity use.",
 			"subclass": "devotion"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "extra_attack",
+			"name": "Extra Attack",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 5,
+			"summary": "Attack twice when you take the Attack action.",
+			"attacks": 2
 		}
 	],
 	"Ranger": [
@@ -549,6 +704,25 @@ const ABILITY_DATABASE: Dictionary = {
 			"subclass": "hunter",
 			"options": ["Colossus Slayer", "Giant Killer", "Horde Breaker"],
 			"colossus_slayer_dice": "1d8"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "extra_attack",
+			"name": "Extra Attack",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 5,
+			"summary": "Attack twice when you take the Attack action.",
+			"attacks": 2
 		}
 	],
 	"Rogue": [
@@ -567,7 +741,7 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "none",
 			"level": 1,
 			"summary": "Once per turn, deal extra damage with a finesse or ranged weapon if you have advantage, or an ally is next to the target and you have no disadvantage.",
-			"damage_dice": ["1d6", "1d6", "2d6"]
+			"damage_dice": ["1d6", "1d6", "2d6", "2d6", "3d6"]
 		},
 		{
 			"id": "thieves_cant",
@@ -610,6 +784,24 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "Climb without extra movement cost and jump farther when running.",
 			"subclass": "thief"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
+		},
+		{
+			"id": "uncanny_dodge",
+			"name": "Uncanny Dodge",
+			"action_type": "reaction",
+			"resource": "none",
+			"level": 5,
+			"summary": "Halve the damage of an attack from an attacker you can see."
 		}
 	],
 	"Sorcerer": [
@@ -657,7 +849,7 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "Trade sorcery points and spell slots. Points return after a long rest.",
 			"points": 2,
-			"points_by_level": [0, 2, 3]
+			"points_by_level": [0, 2, 3, 4, 5]
 		},
 		{
 			"id": "metamagic",
@@ -668,6 +860,16 @@ const ABILITY_DATABASE: Dictionary = {
 			"summary": "Spend sorcery points to alter a spell. Choose two options.",
 			"count": 2,
 			"options": ["Careful", "Distant", "Empowered", "Extended", "Heightened", "Quickened", "Subtle", "Twinned"]
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
 		}
 	],
 	"Warlock": [
@@ -703,7 +905,8 @@ const ABILITY_DATABASE: Dictionary = {
 			"resource": "none",
 			"level": 2,
 			"summary": "Learn two invocations that add new magical abilities.",
-			"count": 2
+			"count": 2,
+			"count_by_level": [0, 2, 2, 2, 3]
 		},
 		{
 			"id": "pact_boon",
@@ -713,6 +916,16 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 3,
 			"summary": "Your patron grants a gift: a familiar, a pact weapon, or a book of cantrips.",
 			"options": ["Pact of the Chain", "Pact of the Blade", "Pact of the Tome"]
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
 		}
 	],
 	"Wizard": [
@@ -757,6 +970,16 @@ const ABILITY_DATABASE: Dictionary = {
 			"level": 2,
 			"summary": "Allies you choose automatically succeed and take no damage from your evocation spells.",
 			"subclass": "evocation"
+		},
+		{
+			"id": "ability_score_improvement",
+			"name": "Ability Score Improvement",
+			"action_type": "passive",
+			"resource": "none",
+			"level": 4,
+			"summary": "Raise one ability score by 2, or two scores by 1 each (maximum 20).",
+			"points": 2,
+			"max_score": 20
 		}
 	]
 }
