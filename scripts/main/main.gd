@@ -2237,11 +2237,6 @@ func get_actions() -> Array[Dictionary]:
 		actions.append(feature_entry(
 			"spells", "SPELLS" + slot_suffix(), "" if has_usable_spell() else "Nothing to cast now"))
 
-	var potions: int = GameManager.get_item_qty("potion_of_healing")
-	if potions > 0:
-		actions.append(feature_entry(
-			"potion", "%s x%d" % [tr("POTION"), potions], get_potion_block_reason()))
-
 	if has_feature("channel_divinity"):
 		actions.append(feature_entry("turn_undead", tr("TURN UNDEAD"), get_turn_undead_block_reason()))
 
@@ -3357,7 +3352,23 @@ func get_bonus_actions() -> Array[Dictionary]:
 			str(SpellData.SPELL_DATABASE[id]["name"]) + slot_suffix(),
 			spell_block_reason(id)))
 
+	append_supply_actions(actions)
+
 	return actions
+
+
+# BEKAL (T-141): POTION DAN BERRY, TOMBOL HANYA MUNCUL SELAMA MASIH PUNYA
+func append_supply_actions(actions: Array[Dictionary]) -> void:
+
+	var potions: int = GameManager.get_item_qty("potion_of_healing")
+	if potions > 0:
+		actions.append(feature_entry(
+			"potion", "%s x%d" % [tr("POTION"), potions], get_potion_block_reason()))
+
+	var berries: int = GameManager.get_item_qty("healing_berries")
+	if berries > 0:
+		actions.append(feature_entry(
+			"berry", "%s x%d" % [tr("BERRY"), berries], get_potion_block_reason()))
 
 
 func use_second_wind() -> void:
@@ -3408,14 +3419,14 @@ func use_second_wind() -> void:
 # 7C. POTION DAN FITUR CLASS (T-124, SRD 5.1)
 # ==================================================
 
-# MINUM POTION = ACTION
+# MINUM POTION / MAKAN BERRY = BONUS ACTION (T-141)
 func get_potion_block_reason() -> String:
 
 	if wolf_hp > 0:
 		return tr("Not in beast form")
 
-	if player_attack_used:
-		return tr("Action used")
+	if bonus_action_used:
+		return tr("Bonus action used")
 
 	if GameManager.get_player_stat("hp") >= GameManager.get_player_stat("max_hp"):
 		return tr("HP is full")
@@ -3425,29 +3436,38 @@ func get_potion_block_reason() -> String:
 
 func use_potion_action() -> void:
 
-	if not can_use_action():
+	use_supply("potion_of_healing")
+
+
+# 1 POTION ATAU 1 BERRY PER BONUS ACTION
+func use_supply(item_id: String) -> void:
+
+	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING or dice_rolling:
 		return
 
 	var reason: String = get_potion_block_reason()
 
 	if reason != "":
 		combat_message = reason
+		queue_redraw()
 		return
 
 	var hp_before: int = GameManager.get_player_stat("hp")
+	var berry: bool = item_id == "healing_berries"
+	var used: int = GameManager.use_berry() if berry else GameManager.use_potion(dice)
 
-	if GameManager.use_potion(dice) == 0:
+	if used == 0:
 		return
 
-	player_attack_used = true
+	bonus_action_used = true
 
 	var healed: int = GameManager.get_player_stat("hp") - hp_before
 
 	sfx.play("heal")
 	show_heal_effect(player_pixel_position)
 	show_floating_text(player_pixel_position, "+%d" % healed, Color(0.4, 1.0, 0.5))
-	combat_message = tr("Potion of Healing: +%d HP") % healed
-	print("POTION | HEALED: ", healed)
+	combat_message = (tr("Healing Berry: +%d HP") if berry else tr("Potion of Healing: +%d HP")) % healed
+	print("SUPPLY ", item_id, " | HEALED: ", healed)
 	change_state(CmdState.MOVE_SELECT)
 
 
@@ -6141,6 +6161,9 @@ func _on_hud_command(command: String) -> void:
 
 		"ability:potion":
 			use_potion_action()
+
+		"ability:berry":
+			use_supply("healing_berries")
 
 		"ability:rage":
 			use_rage()

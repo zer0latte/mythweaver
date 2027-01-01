@@ -8,6 +8,7 @@ extends Control
 
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 const ClassData = preload("res://scripts/data/class_database.gd")
+const ItemData = preload("res://scripts/data/item_database.gd")
 const BackgroundScene = preload("res://addons/mythweaver_ui/mythweaver_background.tscn")
 const MainMenu = preload("res://scripts/main/main_menu.gd") # tema bersama
 # Class yang peluang menangnya paling rendah (T-109 / T-127).
@@ -141,7 +142,8 @@ func new_draft() -> Dictionary:
 		"ancestry": "", "class_skills": [], "expertise": [], "tab": "info", "method": "standard",
 		"scores": {"standard": StatBuilder.standard_scores("Fighter"),
 			"point_buy": StatBuilder.point_buy_start(), "random": {}},
-		"builder": StatBuilder.new(), "swap": "", "gender": "", "portrait_id": "", "name": ""}
+		"builder": StatBuilder.new(), "swap": "", "gender": "", "portrait_id": "", "name": "",
+		"supply": "potion_of_healing"}
 
 
 # ---------- DATA BANTU ----------
@@ -444,7 +446,7 @@ func go_next() -> void:
 		return
 	var error: String = GameManager.set_character({"class": d["class"], "race": d.race, "name": d.name,
 		"gender": d.gender, "portrait_id": d.portrait_id, "method": d.method, "base_scores": scores(),
-		"class_skills": d.class_skills, "expertise": d.expertise,
+		"class_skills": d.class_skills, "expertise": d.expertise, "supply": d.supply,
 		"race_choices": {"abilities": d.abilities, "skills": d.race_skills, "dragon_ancestry": d.ancestry}},
 		d.builder)
 	if error != "":
@@ -879,6 +881,22 @@ func group(parent: Node, step: int, text: String) -> void:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
+# Bekal awal (T-141): pilih satu. Bawaan Potion of Healing.
+func build_supply_choice(parent: Node) -> void:
+	label(parent, tr("Choose your supply (bonus action in combat)"), 22, GOLD)
+	var potion: Dictionary = ItemData.ITEM_DATABASE["potion_of_healing"]
+	var berries: Dictionary = ItemData.ITEM_DATABASE["healing_berries"]
+	var options: Array = [
+		["potion_of_healing", "%s x%d\n%s" % [potion["name"], ItemData.STARTING_SUPPLIES["potion_of_healing"],
+			tr("Heals %dd%d+%d HP") % [potion["heal_dice_count"], potion["heal_die"], potion["heal_bonus"]]]],
+		["healing_berries", "%s x%d\n%s" % [berries["name"], ItemData.STARTING_SUPPLIES["healing_berries"],
+			tr("Each heals %d HP") % berries["heal_flat"]]]]
+	for option in options:
+		button(parent, option[1], func():
+			d["supply"] = option[0]
+			render(), d.supply == option[0])
+
+
 func build_summary(content: Node) -> void:
 	var s := stats()
 	var left := scroller(content, 520)
@@ -893,6 +911,7 @@ func build_summary(content: Node) -> void:
 	group(left, 2, "HP %d   AC %d   %s %+d   %s +%d\n%s %+d   %s %s%+d\n%s %d ft (%d %s)" % [s.max_hp, s.ac,
 		tr("Initiative"), s.modifiers.dex, tr("Proficiency"), s.proficiency_bonus, tr("Attack"), s.attack_bonus,
 		tr("Damage"), s.damage_dice, s.damage_bonus, tr("Speed"), s.movement * 5, s.movement, tr("tiles")])
+	build_supply_choice(middle)
 	var expert: String = "" if d.expertise.is_empty() else "\n" + tr("Expertise") + ": " + ", ".join(d.expertise)
 	group(middle, 1, tr("Skills") + ": " + ", ".join(all_skills()) + expert)
 	var saves: Array = class_data()["saving_throws"].map(func(a): return a.to_upper())

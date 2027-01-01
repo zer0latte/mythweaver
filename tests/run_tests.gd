@@ -1584,17 +1584,18 @@ func prepare(class_id: String, enemy_tile: Vector2i = Vector2i(4, 7)) -> void:
 
 func test_73_potion_di_combat() -> void:
 	await prepare("Fighter")
-	check(not "potion" in entry_ids(m.get_actions()), "tanpa potion tidak ada tombol")
+	check(not "potion" in entry_ids(m.get_bonus_actions()), "tanpa potion tidak ada tombol")
 	gm.add_item("potion_of_healing", 2)
-	check("potion" in entry_ids(m.get_actions()), "tombol POTION muncul")
+	check("potion" in entry_ids(m.get_bonus_actions()), "tombol POTION muncul")
 	check(m.get_potion_block_reason() != "", "ditolak saat HP penuh")
 	m._on_hud_command("ability:potion")
-	check(gm.get_item_qty("potion_of_healing") == 2 and not m.player_attack_used, "penolakan tidak memakai apa pun")
+	check(gm.get_item_qty("potion_of_healing") == 2 and not m.bonus_action_used, "penolakan tidak memakai apa pun")
 	gm.player_data["hp"] = 1
 	m._on_hud_command("ability:potion")
 	var healed: int = gm.get_player_stat("hp") - 1
 	check(healed >= 4 and healed <= 10, "pulih 2d4+2 (%d)" % healed)
-	check(gm.get_item_qty("potion_of_healing") == 1 and m.player_attack_used, "stok berkurang, Action terpakai")
+	check(gm.get_item_qty("potion_of_healing") == 1 and m.bonus_action_used and not m.player_attack_used,
+		"stok berkurang, Bonus Action terpakai, Action utuh")
 	gm.player_data["hp"] = 1
 	m._on_hud_command("ability:potion")
 	check(gm.get_player_stat("hp") == 1 and gm.get_item_qty("potion_of_healing") == 1, "tidak bisa dua kali segiliran")

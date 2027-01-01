@@ -264,6 +264,17 @@ func use_potion(dice: RefCounted = null) -> int:
 	return amount
 
 
+# Makan 1 berry. Mengembalikan HP yang ditawarkan, 0 bila tidak punya.
+# Biaya bonus action diatur pemanggil.
+func use_berry() -> int:
+	if not remove_item("healing_berries"):
+		return 0
+	var amount: int = ItemData.ITEM_DATABASE["healing_berries"]["heal_flat"]
+	heal_player(amount)
+	character_changed.emit()
+	return amount
+
+
 # ---------- DATA KARAKTER (T-041) ----------
 
 # "" = sah.
@@ -299,6 +310,11 @@ func set_character(data: Dictionary, builder: StatBuilder = null) -> String:
 		return "Invalid class"
 	if not RACE_METADATA.has(race_id):
 		return "Invalid race"
+
+	# Bekal awal (T-141). "" = tanpa bekal.
+	var supply: String = data.get("supply", "")
+	if supply != "" and not ItemData.STARTING_SUPPLIES.has(supply):
+		return "Invalid supply"
 
 	var name_error := check_name(data.get("name", ""))
 	if name_error != "":
@@ -368,7 +384,8 @@ func set_character(data: Dictionary, builder: StatBuilder = null) -> String:
 		"base_scores": base_scores.duplicate(),
 		"skills": skills,
 		"expertise": expertise.duplicate(),
-		"race_choices": choices.duplicate(true)
+		"race_choices": choices.duplicate(true),
+		"supply": supply
 	}
 	update_character_data()
 	character_changed.emit()
@@ -520,6 +537,10 @@ func start_new_adventure() -> void:
 	character_level = 1
 	inventory.clear()
 	update_character_data()
+	# Bekal pilihan pemain (T-141); potion hadiah Persuasion menambah di atasnya.
+	var supply: String = character.get("supply", "")
+	if supply != "":
+		add_item(supply, ItemData.STARTING_SUPPLIES[supply])
 	adventure_active = true
 	current_turn = 1
 	current_scene_name = "dungeon"
