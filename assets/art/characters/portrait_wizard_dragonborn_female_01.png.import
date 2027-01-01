@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbxs0fpirf1d8"
-path="res://.godot/imported/portrait_dwarf_wizard_female_01.png-478ca149d0b5b2c1aebf941103769aaa.ctex"
+uid="uid://7nbhcgk5hmfv"
+path="res://.godot/imported/portrait_wizard_dragonborn_female_01.png-0e2d2f624051b11fa1f10b13a95235f0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_dwarf_wizard_female_01.png"
-dest_files=["res://.godot/imported/portrait_dwarf_wizard_female_01.png-478ca149d0b5b2c1aebf941103769aaa.ctex"]
+source_file="res://assets/art/characters/portrait_wizard_dragonborn_female_01.png"
+dest_files=["res://.godot/imported/portrait_wizard_dragonborn_female_01.png-0e2d2f624051b11fa1f10b13a95235f0.ctex"]
 
 [params]
 

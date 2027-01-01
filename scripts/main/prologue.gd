@@ -19,6 +19,14 @@ const CHARACTER_SCENE: String = "res://scenes/ui/character_select.tscn"
 const ART: String = "res://assets/art/environments/ashford_keep/illustration_ashford_%s.png"
 # Gambar pengganti "art" di data: untuk satu scene, atau mulai dari satu baris.
 const SCENE_ART: Dictionary = {}
+# Pop up benda (T-139): id baris -> berkas item. Tanpa berkas tampil "?".
+const ITEM_ART: String = "res://assets/art/items/item_%s.webp"
+const LINE_ITEM: Dictionary = {"ITEM_01": "potion_of_healing", "OFF_02": "flamestone_pendant",
+	"QUAKE_00": "flamestone", "LIGHT_02": "flamestone", "PEND_02": "flamestone_pendant"}
+const DIM_ITEM_LINES: Array = ["PEND_02"] # liontin padam
+const LIGHTS_ON_LINE: String = "LIGHT_03"
+var item_popup: PanelContainer
+var lights: ColorRect
 const LINE_ART: Dictionary = {"GATE_02": "02b_handing_quest", "BOSS_00": "10_met_goblin_boss",
 	"AFT_04": "03b_retreating", "SIEGE_01": "10_battle_on_keep_hall",
 	"LIGHT_02B": "05_lantern_lit", "LIGHT_03": "06b_tower_lights"}
@@ -206,9 +214,70 @@ func load_art(path: String) -> Texture2D:
 	return texture
 
 
+# Benda yang sedang dibicarakan muncul di atas bubble.
+func show_item(line_id: String) -> void:
+	if item_popup != null:
+		item_popup.queue_free()
+		item_popup = null
+	if not LINE_ITEM.has(line_id):
+		return
+	item_popup = PanelContainer.new()
+	item_popup.name = "ItemPopup"
+	item_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := make_box(Color(0.02, 0.03, 0.025, 0.96), GOLD)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(10)
+	item_popup.add_theme_stylebox_override("panel", style)
+	add_child(item_popup)
+	# Pojok kanan atas, supaya wajah di tengah ilustrasi tidak tertutup.
+	item_popup.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	item_popup.offset_left = -300.0
+	item_popup.offset_right = -40.0
+	item_popup.offset_top = 60.0
+	item_popup.offset_bottom = 320.0
+	var path: String = ITEM_ART % LINE_ITEM[line_id]
+	if ResourceLoader.exists(path):
+		var picture := TextureRect.new()
+		picture.texture = load(path)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if line_id in DIM_ITEM_LINES:
+			picture.modulate = Color(0.35, 0.35, 0.4)
+		item_popup.add_child(picture)
+	else:
+		var mark := make_label("?", 120, GOLD)
+		item_popup.add_child(mark)
+	fade_in(item_popup)
+
+
+# Gelap -> kilau hangat -> terang: lentera menara menyala.
+func lights_on(line_id: String) -> void:
+	if lights != null:
+		lights.queue_free()
+		lights = null
+	if line_id != LIGHTS_ON_LINE or instant:
+		return
+	lights = ColorRect.new()
+	lights.name = "LightsOn"
+	lights.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lights.color = Color(0.0, 0.0, 0.03, 0.9)
+	add_child(lights)
+	move_child(lights, maxi(illustration.get_index(), art_fader.get_index()) + 1)
+	lights.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var tween := lights.create_tween()
+	tween.tween_interval(0.35)
+	tween.tween_property(lights, "color", Color(1.0, 0.78, 0.35, 0.55), 0.45)
+	tween.tween_property(lights, "color", Color(1.0, 0.85, 0.5, 0.0), 0.9)
+
+
 func show_line() -> void:
 	show_art(current_art())
 	stop_shake()
+	var line_id: String = "" if at_choice() else lines[line_index]
+	show_item(line_id)
+	lights_on(line_id)
 	var deco_was_hidden: bool = not deco.visible or shown_speaker == ""
 
 	for child in choice_box.get_children():

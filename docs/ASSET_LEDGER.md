@@ -668,3 +668,5 @@ Prompt rencana (teks final belum dikonfirmasi). Bagian umum untuk A dan B:
 | assets/fonts/Cinzel-Bold.ttf | instans wght 700 dari Cinzel.ttf (fontTools) | SIL OFL 1.1, Cinzel_OFL.txt | boleh | sertakan teks lisensi; cantumkan di Credits |
 | assets/fonts/Alegreya-Bold.ttf | instans wght 700 dari github.com/google/fonts (ofl/alegreya) | SIL OFL 1.1, Alegreya_OFL.txt | boleh | sertakan teks lisensi; cantumkan di Credits |
 | assets/art/characters/races/race_*.webp (9) | potret ras buatan director, diperkecil ke 600x750 | generator dan lisensi: director isi | belum dicek | catat prompt dan generator |
+| assets/art/items/item_*.webp (3) | referensi buatan director, diperkecil ke 512 | generator dan lisensi: director isi | belum dicek | catat prompt |
+| assets/art/characters/portrait_monk_gnome_male_01.png | buatan director, diperkecil ke 512x768 | generator dan lisensi: director isi | belum dicek | catat prompt |

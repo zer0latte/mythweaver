@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4fflhdc66ehg"
-path="res://.godot/imported/portrait_dragonborn_wizard_female_01.png-51b32c3270657b84a0b6cf7bc34d15f9.ctex"
+uid="uid://2soa18ruojmg"
+path="res://.godot/imported/portrait_monk_gnome_male_01.png-4f0a1f64b25e0c021459da951ed6da59.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_dragonborn_wizard_female_01.png"
-dest_files=["res://.godot/imported/portrait_dragonborn_wizard_female_01.png-51b32c3270657b84a0b6cf7bc34d15f9.ctex"]
+source_file="res://assets/art/characters/portrait_monk_gnome_male_01.png"
+dest_files=["res://.godot/imported/portrait_monk_gnome_male_01.png-4f0a1f64b25e0c021459da951ed6da59.ctex"]
 
 [params]
 

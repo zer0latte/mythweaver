@@ -68,7 +68,7 @@ const LINES: Dictionary = {
 	"VIL_02B": {"speaker": "", "text": "A little girl peers through a shutter at your gear. \"Are you going to turn the big light on?\" Her mother pulls her back before you can answer."},
 	"VIL_03": {"speaker": "Bram", "text": "Nights here used to be boring. I complained about it every single shift. I'd give a month's pay to be that bored again."},
 	"OFF_01": {"speaker": "", "text": "The Warden's office smells of candle wax and old leather. A map of the keep covers the table, pinned down by a dented helm."},
-	"OFF_02": {"speaker": "", "text": "The man bent over it has not slept in days. At his throat, a small pendant glows a faint, steady gold."},
+	"OFF_02": {"speaker": "", "text": "The man bent over it has not slept in days. At his throat, a small red pendant glows, faint and steady."},
 	"OFF_03": {"speaker": "Maren", "text": "A hundred nights ago they came all at once, as if someone gave a signal. We lost the keep before the second bell."},
 	"OFF_03B": {"speaker": "Maren", "text": "Goblins don't plan like that. I have asked myself who taught them more nights than I care to count."},
 	"OFF_04": {"speaker": "Player", "text": "You have knights. Why call for an outsider?"},
