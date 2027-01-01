@@ -29,7 +29,22 @@ const ACTION_INFO: Dictionary = {
 	"spells": ["Spells", "Open your spell list. Spells of level 1 or higher use a spell slot; cantrips are free."],
 	"second_wind": ["Second Wind", "Bonus action. Recover some of your own HP. Usable once until you rest."],
 	"rage": ["Rage", "Bonus action. Your weapon attacks deal extra damage and damage from enemy weapons is halved. Ends early if you neither attack nor take damage."],
-	"unarmed_strike": ["Unarmed Strike", "Bonus action after attacking. Strike once more without a weapon."]}
+	"unarmed_strike": ["Unarmed Strike", "Bonus action after attacking. Strike once more without a weapon."],
+	"reckless": ["Reckless Attack", "Free. Your melee attacks this turn have advantage, but attacks against you also have advantage until your next turn."],
+	"action_surge": ["Action Surge", "Free. Take one more action this turn. Usable once per fight."],
+	"flurry": ["Flurry of Blows", "Bonus action after attacking, 1 ki. Two unarmed strikes."],
+	"patient_defense": ["Patient Defense", "Bonus action, 1 ki. Attacks against you have disadvantage until your next turn."],
+	"step_dash": ["Step of the Wind: Dash", "Bonus action, 1 ki. Gain extra movement equal to your speed."],
+	"step_disengage": ["Step of the Wind: Disengage", "Bonus action, 1 ki. Your movement does not provoke opportunity attacks."],
+	"cunning_dash": ["Cunning Action: Dash", "Bonus action. Gain extra movement equal to your speed."],
+	"cunning_disengage": ["Cunning Action: Disengage", "Bonus action. Your movement does not provoke opportunity attacks."],
+	"hide": ["Cunning Action: Hide", "Bonus action, only while no enemy can see you. On a Stealth success your next attack has advantage."],
+	"create_slot": ["Font of Magic", "Bonus action. Spend 2 sorcery points to gain a level 1 spell slot."],
+	"smite_toggle": ["Divine Smite", "When ON, a melee hit spends a spell slot for extra radiant damage, more against undead."],
+	"turn_undead": ["Turn Undead", "Action. Undead within 6 tiles make a Wisdom save or flee until damaged."],
+	"preserve_life": ["Preserve Life", "Action. Restore HP to you and allies nearby, up to half their maximum."],
+	"wild_shape": ["Wild Shape: Wolf", "Action. Fight as a wolf with its own HP, bite, and speed. No spells while transformed."],
+	"revert_form": ["Revert Form", "Bonus action. Return to your normal form."]}
 
 const SIDE_W: float = 232.0 # lebar kolom kiri/kanan
 const MARGIN: float = 16.0 # jarak dari tepi layar
@@ -93,6 +108,7 @@ var enemy_hp_label: Label
 var enemy_stats: Label
 
 var submenu_panel: PanelContainer
+var center_button: Button
 var submenu_title: Label
 var action_list: VBoxContainer
 var action_buttons: Dictionary = {} # id aksi -> Button
@@ -175,7 +191,8 @@ func build_ui() -> void:
 	# TOMBOL CENTER (KANAN ATAS)
 
 	var top_right: VBoxContainer = make_area(root, 1.0, 0.0, -120.0 - MARGIN, 24.0, 120.0)
-	top_right.add_child(make_button("CENTER", "center", Color(0.28, 0.28, 0.34), 64))
+	center_button = make_button("CENTER", "center", Color(0.28, 0.28, 0.34), 64)
+	top_right.add_child(center_button)
 
 	# 1. NAMA PETA & LABEL GILIRAN
 
@@ -688,6 +705,8 @@ func update_action_buttons(list: VBoxContainer, buttons: Dictionary, actions: Ar
 		button.disabled = not action.get("enabled", false)
 		# T-124: 5 tombol (dengan POTION) harus tetap muat di layar 720
 		button.custom_minimum_size.y = 72 if actions.size() <= 4 else 60
+		for sibling in button.get_parent().get_children():
+			sibling.custom_minimum_size.y = button.custom_minimum_size.y
 
 
 # ==================================================
@@ -1030,6 +1049,10 @@ func update_state(state: Dictionary) -> void:
 		bonus_actions, Color(0.45, 0.30, 0.55))
 	bonus_list.visible = menu == "bonus"
 	bonus_label.visible = menu == "bonus" and bonus_actions.is_empty()
+
+	# T-131: PANEL 4+ TOMBOL NAIK SAMPAI POJOK KANAN ATAS, CENTER DISEMBUNYIKAN DULU
+	var shown: int = state.get("actions" if menu == "action" else "bonus_actions", []).size()
+	center_button.visible = not (submenu_panel.visible and shown >= 4)
 
 	# PERINTAH
 

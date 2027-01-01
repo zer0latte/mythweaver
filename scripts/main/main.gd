@@ -173,6 +173,7 @@ const ENEMY_SAVES: Dictionary = {
 	"skeleton_warrior": {"wis": -1, "con": 2}
 }
 const BLESS_ROUNDS: int = 10
+const MENU_ACTIONS: int = 5
 const MENU_SLOTS: int = 4 # TOMBOL SUBMENU YANG MUAT DI LAYAR 720
 
 # TOKEN MUSUH. "center" DAN "radius" = AREA KEPALA PADA GAMBAR (UV 0..1) YANG DIPOTONG BULAT
@@ -316,12 +317,38 @@ var cast_bonus_spell: bool = false
 var cast_leveled_action: bool = false
 var bonus_action_used: bool = false
 
-# FITUR CLASS (T-124, SRD 5.1 LEVEL 1-2)
-const RAGE_USES: int = 2 # per long rest
-const RAGE_ROUNDS: int = 10 # 1 menit
-const RAGE_DAMAGE_BONUS: int = 2
-const SNEAK_ATTACK_DICE: String = "1d6"
-const MARTIAL_ARTS_DIE: String = "1d4"
+# FITUR CLASS (T-124, T-131, SRD 5.1 LEVEL 1-2). ANGKA DARI ability_database.gd
+# Angka di bawah ini TIDAK ADA di database:
+const TURN_UNDEAD_RANGE: int = 6 # 30 ft
+const TURN_UNDEAD_ROUNDS: int = 10 # 1 menit
+const PRESERVE_LIFE_RANGE: int = 6 # 30 ft
+const PRESERVE_LIFE_PER_LEVEL: int = 5
+const ARCHERY_BONUS: int = 2 # Fighting Style Ranger
+const DEFENSE_AC_BONUS: int = 1 # Fighting Style Paladin
+const REPELLING_BLAST_TILES: int = 2 # 10 ft
+const SLOT_COST_SORCERY_POINTS: int = 2 # membuat slot level 1
+# Wolf, SRD 5.1 (bentuk Wild Shape CR 1/4)
+const WOLF_HP: int = 11
+const WOLF_AC: int = 13
+const WOLF_ATTACK_BONUS: int = 4
+const WOLF_DAMAGE: String = "2d4+2"
+const WOLF_MOVEMENT: int = 8 # 40 ft
+const WOLF_RING_COLOR: Color = Color(0.75, 0.5, 0.25)
+# NPC PEMBANTU: SRD 30 ft = 6 tile (ally_database.gd masih menulis 3)
+const ALLY_MOVEMENT: int = 6
+var class_features: Dictionary = {} # id -> record ability_database
+var reckless: bool = false
+var action_surge_used: bool = false
+var channel_used: bool = false
+var wild_shape_used: int = 0
+var wolf_hp: int = 0 # > 0 = sedang berbentuk serigala
+var ki_spent: int = 0
+var dodging: bool = false
+var is_hiding: bool = false
+var sorcery_spent: int = 0
+var smite_auto: bool = true
+var action_page_index: int = 0
+var bonus_page_index: int = 0
 var raging: bool = false
 var rage_rounds: int = 0
 var rage_uses_spent: int = 0
@@ -351,6 +378,13 @@ const SPELL_COLORS: Dictionary = {
 const COLOR_SPELL: Color = Color(0.65, 0.55, 1.0)
 var player_anim_offset: Vector2 = Vector2.ZERO
 var player_token_hidden: bool = false # true = sedang / sudah memudar karena tumbang
+
+# JEJAK KAKI (T-131): HANYA TAMPILAN, DIHAPUS SAAT FASE BERGANTI
+const FOOTPRINT_PLAYER: Color = Color(0.45, 0.72, 1.0)
+const FOOTPRINT_ALLY: Color = Color(0.4, 0.95, 0.55)
+const FOOTPRINT_ENEMY: Color = Color(1.0, 0.45, 0.38)
+var footprints: Array[Dictionary] = []
+var destination_ghost: Node2D = null # bayangan token di petak tujuan
 
 # STATE PERINTAH PEMAIN (SATU-SATUNYA SUMBER KEBENARAN UNTUK "SEDANG APA PEMAIN")
 # Hanya bermakna saat current_turn_phase == PHASE_PLAYER; di fase lain = IDLE.
@@ -449,6 +483,7 @@ func _ready() -> void:
 	# DARI ability_database (HANYA FIGHTER / WARRIOR YANG PUNYA)
 
 	for record in GameManager.get_ability_metadata(GameManager.selected_class):
+		class_features[record.get("id", "")] = record
 		if record.get("id", "") == "second_wind":
 			has_second_wind = true
 
@@ -614,6 +649,8 @@ func _process(_delta: float) -> void:
 	if hud != null:
 		hud.update_state(build_hud_state())
 
+	sync_destination_ghost()
+
 
 # ==================================================
 # 4. ALUR GILIRAN (PEMAIN -> MUSUH -> PEMAIN)
@@ -693,9 +730,16 @@ func handle_pinch(event: InputEventScreenDrag) -> void:
 
 
 func get_player_movement_max() -> int:
-	return maxi(
-		GameManager.get_player_stat("movement"),
-		1)
+	if wolf_hp > 0:
+		return WOLF_MOVEMENT
+
+	var movement: int = GameManager.get_player_stat("movement")
+
+	# level_up_to() belum menambah gerak, jadi Unarmored Movement ditambah di sini
+	if has_feature("unarmored_movement"):
+		movement += int(feature_value("unarmored_movement", "speed_bonus_tiles", 0))
+
+	return maxi(movement, 1)
 
 
 func get_player_movement_limit() -> int:
@@ -713,6 +757,7 @@ func end_player_turn() -> void:
 	# BERSIHKAN SEMUA SELEKSI (TOKEN, PANEL STATUS, PREVIEW) SAAT GILIRAN BERAKHIR
 
 	clear_all_selection()
+	clear_footprints()
 
 	# MUSUH SETELAH PEMAIN, LALU RONDE BARU: MUSUH SEBELUM PEMAIN
 
@@ -847,6 +892,9 @@ func begin_player_turn(message: String) -> void:
 	current_turn_phase = PHASE_PLAYER
 	player_attack_used = false
 	weapon_attack_action_used = false
+	reckless = false
+	dodging = false
+	clear_footprints()
 	player_reaction_used = false
 	player_disengaged = false
 	start_turn_spell_effects()
@@ -896,6 +944,10 @@ func roll_initiative() -> void:
 
 	var player_roll: Dictionary = dice.roll(1, 20, player_dex_mod)
 	player_initiative = player_roll["total"]
+
+	# JACK OF ALL TRADES (BARD 2): +1/2 PROFICIENCY KE CEK TANPA PROFICIENCY
+	if has_feature("jack_of_all_trades"):
+		player_initiative += int(StatBuilder.proficiency_bonus(feature_level()) / 2.0)
 	player_initiative_die = player_roll["rolls"][0]
 
 	var shared: Dictionary = {}
@@ -1046,6 +1098,7 @@ func create_ally(id: String, tile: Vector2i) -> Dictionary:
 	var ally: Dictionary = AllyDatabase.ALLY_DATABASE[id].duplicate(true)
 	ally["id"] = id
 	ally["grid_position"] = tile
+	ally["movement"] = ALLY_MOVEMENT
 	return ally
 
 
@@ -1200,6 +1253,40 @@ func line_crosses_tile(a: Vector2i, d: Vector2i, tile: Vector2i) -> bool:
 
 # SERANGAN SENJATA (T-104). WIZARD / SORCERER / WARLOCK: player_data BERISI ANGKA CANTRIP,
 # JADI SENJATANYA DIAMBIL DARI player_data["weapon"]; CANTRIP DIPAKAI LEWAT SPELLS
+func feature_level() -> int:
+
+	return GameManager.get_player_stat("level")
+
+
+func has_feature(id: String) -> bool:
+
+	return class_features.has(id) and feature_level() >= int(class_features[id]["level"])
+
+
+# Angka dari ability_database; larik: indeks = level - 1
+func feature_value(id: String, key: String, fallback: Variant) -> Variant:
+
+	var value: Variant = class_features.get(id, {}).get(key, fallback)
+
+	if value is Array:
+		return value[clampi(feature_level() - 1, 0, value.size() - 1)]
+
+	return value
+
+
+func player_ac() -> int:
+
+	if wolf_hp > 0:
+		return WOLF_AC
+
+	var bonus: int = 0
+
+	if GameManager.selected_class == "Paladin" and has_feature("fighting_style"):
+		bonus = DEFENSE_AC_BONUS
+
+	return GameManager.get_player_stat("ac") + bonus
+
+
 func uses_cantrip() -> bool:
 
 	var record: Dictionary = StatBuilder.class_record(GameManager.selected_class)
@@ -1208,12 +1295,22 @@ func uses_cantrip() -> bool:
 
 func weapon_attack_bonus() -> int:
 
+	if wolf_hp > 0:
+		return WOLF_ATTACK_BONUS
+
+	if (GameManager.selected_class == "Ranger" and has_feature("fighting_style")
+			and is_player_ranged()):
+		return GameManager.get_player_stat("attack_bonus") + ARCHERY_BONUS
+
 	if uses_cantrip():
 		return int(GameManager.player_data["weapon"]["attack_bonus"])
 	return GameManager.get_player_stat("attack_bonus")
 
 
 func weapon_damage_dice() -> String:
+
+	if wolf_hp > 0:
+		return WOLF_DAMAGE
 
 	if uses_cantrip():
 		return str(GameManager.player_data["weapon"]["damage"])
@@ -1228,11 +1325,17 @@ static func feet_to_tiles(feet: int) -> int:
 
 func weapon_range() -> int:
 
+	if wolf_hp > 0:
+		return 1
+
 	return feet_to_tiles(int(GameManager.player_data["weapon"]["range_ft"]))
 
 
 # SENJATA JARAK JAUH BOLEH SAMPAI long_range_ft, DENGAN DISADVANTAGE (SRD)
 func weapon_max_range() -> int:
+
+	if wolf_hp > 0:
+		return 1
 
 	return maxi(weapon_range(), feet_to_tiles(int(GameManager.player_data["weapon"]["long_range_ft"])))
 
@@ -1246,7 +1349,7 @@ func spell_range(id: String) -> int:
 
 func is_player_ranged() -> bool:
 
-	return GameManager.player_data["weapon"]["ranged"]
+	return wolf_hp == 0 and GameManager.player_data["weapon"]["ranged"]
 
 
 func is_enemy_adjacent_to_player() -> bool:
@@ -1264,7 +1367,7 @@ func is_enemy_adjacent_to_player() -> bool:
 func has_player_disadvantage(enemy: Dictionary = {}) -> bool:
 
 	return (
-		GameManager.player_data["attack_disadvantage"]
+		(wolf_hp == 0 and GameManager.player_data["attack_disadvantage"])
 		or (is_player_ranged() and is_enemy_adjacent_to_player())
 		or (not enemy.is_empty() and get_distance_to_player(enemy) > weapon_range()))
 
@@ -1426,6 +1529,15 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 		enemy_speed = maxi(0, enemy_speed - 2)
 
 	var reaction_log: Array[String] = []
+
+	# TURN UNDEAD: LARI, TANPA SERANGAN DAN TANPA REACTION, SAMPAI KENA DAMAGE
+	if is_turned(enemy):
+		enemy["turned_rounds"] = int(enemy["turned_rounds"]) - 1
+		enemy["reaction_used"] = true
+		reaction_log = await move_enemy(enemy, find_flee_path(enemy, enemy_speed), false)
+		reaction_log.append("%s FLEES" % enemy_name)
+		return " | ".join(reaction_log)
+
 	var target: Dictionary = choose_enemy_target(enemy)
 	var target_name: String = "YOU" if target.is_empty() else str(target["name"]).to_upper()
 
@@ -1607,10 +1719,12 @@ func ally_take_turn(ally: Dictionary) -> String:
 		return ""
 
 	if not unit_can_hit(ally, target["grid_position"]):
-		var path: Array[Vector2i] = find_approach_path(
-			ally["grid_position"], target["grid_position"])
-		turn_log = await move_ally(
-			ally, path.slice(0, mini(path.size(), int(ally["movement"]))), target)
+		var path: Array[Vector2i] = find_ally_path(ally, target)
+		path = path.slice(0, mini(path.size(), int(ally["movement"])))
+		# BOLEH MELEWATI KAWAN, TIDAK BOLEH BERHENTI DI ATASNYA
+		while not path.is_empty() and not is_free_to_stop(path.back()):
+			path.pop_back()
+		turn_log = await move_ally(ally, path, target)
 
 		if int(ally["hp"]) <= 0:
 			return " | ".join(turn_log)
@@ -1670,6 +1784,7 @@ func move_ally(ally: Dictionary, path: Array[Vector2i], target: Dictionary) -> A
 			if int(ally["hp"]) <= 0:
 				return turn_log
 
+		add_footprints(ally["grid_position"], next_tile, FOOTPRINT_ALLY)
 		ally["grid_position"] = next_tile
 		sfx.play("step_light")
 		focus_on(grid_to_pixel(next_tile))
@@ -1677,7 +1792,12 @@ func move_ally(ally: Dictionary, path: Array[Vector2i], target: Dictionary) -> A
 
 		await get_tree().create_timer(ENEMY_STEP_DELAY).timeout
 
-		if unit_can_hit(ally, target["grid_position"]):
+		var shared: bool = next_tile == player_grid_position or allies.any(
+			func(other: Dictionary) -> bool:
+				return (not is_same(other, ally) and int(other["hp"]) > 0
+					and other["grid_position"] == next_tile))
+
+		if not shared and unit_can_hit(ally, target["grid_position"]):
 			break
 
 	return turn_log
@@ -1988,7 +2108,8 @@ func attack_enemy() -> void:
 
 	if result["success"]:
 		var sneak: int = sneak_attack_damage(enemy, result)
-		var damage: int = weapon_damage(enemy, result["critical"]) + sneak
+		var smite: int = divine_smite_damage(enemy, result["critical"])
+		var damage: int = weapon_damage(enemy, result["critical"]) + sneak + smite
 
 		enemy["hp"] = maxi(
 			0,
@@ -2013,8 +2134,7 @@ func attack_enemy() -> void:
 			weapon_damage_dice(),
 			damage]
 
-		if sneak > 0:
-			combat_message += " (%s +%d)" % [tr("Sneak Attack"), sneak]
+		combat_message += bonus_damage_text(sneak, smite)
 
 		print("ATTACK HIT!")
 		print("DAMAGE: ", damage)
@@ -2025,8 +2145,7 @@ func attack_enemy() -> void:
 				Dice.describe(result),
 				damage,
 				str(enemy["name"]).to_upper()]
-			if sneak > 0:
-				combat_message += " (%s +%d)" % [tr("Sneak Attack"), sneak]
+			combat_message += bonus_damage_text(sneak, smite)
 			print(str(enemy["name"]).to_upper(), " DEFEATED!")
 
 			# MENANG HANYA JIKA SEMUA MUSUH SUDAH MATI
@@ -2092,7 +2211,45 @@ func get_actions() -> Array[Dictionary]:
 		actions.append(feature_entry(
 			"potion", "%s x%d" % [tr("POTION"), potions], get_potion_block_reason()))
 
+	if has_feature("channel_divinity"):
+		actions.append(feature_entry("turn_undead", tr("TURN UNDEAD"), get_turn_undead_block_reason()))
+
+	if has_feature("preserve_life"):
+		actions.append(feature_entry("preserve_life", tr("PRESERVE LIFE"), get_preserve_life_block_reason()))
+
+	if has_feature("wild_shape"):
+		var uses: int = int(feature_value("wild_shape", "uses_per_short_rest", 0))
+		actions.append(feature_entry(
+			"wild_shape", "%s (%d/%d)" % [tr("WOLF FORM"), uses - wild_shape_used, uses],
+			get_wild_shape_block_reason()))
+
 	return actions
+
+
+# LEBIH DARI BATAS TOMBOL: DIBAGI (BATAS - 1) + "MORE"
+func get_action_page() -> Array[Dictionary]:
+
+	return menu_page(get_actions(), action_page_index, "actions_more", MENU_ACTIONS)
+
+
+func get_bonus_page() -> Array[Dictionary]:
+
+	# TOMBOL BONUS BISA 3 BARIS (NAMA PANJANG + ALASAN): CUKUP 4 PER HALAMAN
+	return menu_page(get_bonus_actions(), bonus_page_index, "bonus_more", MENU_ACTIONS - 1)
+
+
+func menu_page(all: Array[Dictionary], page: int, more_id: String, limit: int) -> Array[Dictionary]:
+
+	if all.size() <= limit:
+		return all
+
+	var per_page: int = limit - 1
+	var pages: int = ceili(all.size() / float(per_page))
+	var index: int = page % pages
+	var shown: Array[Dictionary] = all.slice(index * per_page, (index + 1) * per_page)
+	shown.append(feature_entry(more_id, "MORE (%d/%d)" % [index + 1, pages], ""))
+
+	return shown
 
 
 func feature_entry(id: String, label: String, reason: String) -> Dictionary:
@@ -2242,6 +2399,7 @@ func move_enemy(
 		if int(enemy["hp"]) <= 0:
 			break
 
+		add_footprints(enemy["grid_position"], next_tile, FOOTPRINT_ENEMY)
 		enemy["grid_position"] = next_tile
 		sfx.play("step_heavy")
 		focus_on(grid_to_pixel(next_tile))
@@ -2319,7 +2477,8 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 
 	if result["success"]:
 		var sneak: int = sneak_attack_damage(enemy, result)
-		var damage: int = weapon_damage(enemy, result["critical"]) + sneak
+		var smite: int = divine_smite_damage(enemy, result["critical"])
+		var damage: int = weapon_damage(enemy, result["critical"]) + sneak + smite
 		enemy["hp"] = maxi(0, int(enemy["hp"]) - damage)
 		show_hit_effect(position_on_screen, delay)
 		show_floating_text(position_on_screen, "-%d" % damage, Color(1.0, 0.9, 0.2), delay)
@@ -2327,9 +2486,7 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 			shake_screen(delay)
 		if int(enemy["hp"]) <= 0:
 			fade_unit(enemy, delay)
-		summary += ", %d damage" % damage
-		if sneak > 0:
-			summary += " (%s +%d)" % [tr("Sneak Attack"), sneak]
+		summary += ", %d damage" % damage + bonus_damage_text(sneak, smite)
 
 		if int(enemy["hp"]) <= 0:
 			summary += ", %s DEFEATED!" % str(enemy["name"]).to_upper()
@@ -2354,6 +2511,10 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 func known_spells(casting_time: String) -> Array[String]:
 
 	var result: Array[String] = []
+
+	if wolf_hp > 0:
+		return result
+
 	var has_slots: bool = GameManager.get_player_stat("spell_slots_max") > 0
 
 	for id in SpellData.SPELL_DATABASE:
@@ -2825,8 +2986,9 @@ func cast_spell(id: String) -> void:
 
 func spell_attack(spell: Dictionary, enemy: Dictionary, numbers: Dictionary) -> String:
 
-	var mode: String = attack_mode(is_guided(enemy), is_enemy_adjacent_to_player())
+	var mode: String = attack_mode(player_has_advantage(enemy), is_enemy_adjacent_to_player())
 	enemy["guided_until"] = 0
+	is_hiding = false
 	var bless: int = bless_die()
 	var result: Dictionary = dice.attack_test(
 		int(numbers["spell_attack_bonus"]) + bless, int(enemy["ac"]), mode)
@@ -2841,6 +3003,10 @@ func spell_attack(spell: Dictionary, enemy: Dictionary, numbers: Dictionary) -> 
 		return Dice.describe(result)
 
 	var damage: int = dice.damage(spell["damage_dice"], result["critical"])["total"]
+	var invoked: bool = spell["id"] == "eldritch_blast" and has_feature("eldritch_invocations")
+
+	if invoked: # Agonizing Blast
+		damage += int(numbers["mod"])
 
 	if spell.has("speed_penalty_tiles"):
 		enemy["slowed"] = true
@@ -2851,7 +3017,12 @@ func spell_attack(spell: Dictionary, enemy: Dictionary, numbers: Dictionary) -> 
 	if result["critical"]:
 		shake_screen(delay)
 
-	return "%s, %s" % [Dice.describe(result), damage_by_spell(enemy, damage, delay)]
+	var text: String = "%s, %s" % [Dice.describe(result), damage_by_spell(enemy, damage, delay)]
+
+	if invoked and int(enemy["hp"]) > 0: # Repelling Blast
+		push_enemy(enemy, REPELLING_BLAST_TILES)
+
+	return text
 
 
 func spell_save(spell: Dictionary, enemy: Dictionary, dc: int, rolled: int) -> String:
@@ -2940,8 +3111,9 @@ func is_guided(enemy: Dictionary) -> bool:
 
 func weapon_attack_roll(enemy: Dictionary) -> Dictionary:
 
-	var mode: String = attack_mode(is_guided(enemy), has_player_disadvantage(enemy))
+	var mode: String = attack_mode(player_has_advantage(enemy), has_player_disadvantage(enemy))
 	enemy["guided_until"] = 0
+	is_hiding = false
 	var bless: int = bless_die()
 
 	var result: Dictionary = dice.attack_test(
@@ -2959,7 +3131,7 @@ func weapon_damage(enemy: Dictionary, critical: bool) -> int:
 		damage += int(dice.damage("1d6", critical)["total"])
 
 	if raging:
-		damage += RAGE_DAMAGE_BONUS
+		damage += int(feature_value("rage", "damage_bonus", 0))
 
 	return damage
 
@@ -2988,9 +3160,9 @@ static func attack_mode(advantage: bool, disadvantage: bool) -> String:
 
 func enemy_attack_roll(enemy: Dictionary, ranged_adjacent: bool) -> Dictionary:
 
-	var mode: String = attack_mode(false, ranged_adjacent or enemy.get("mocked", false))
+	var mode: String = attack_mode(reckless, ranged_adjacent or dodging or enemy.get("mocked", false))
 	enemy["mocked"] = false
-	var ac: int = GameManager.get_player_stat("ac") + (5 if shield_active else 0)
+	var ac: int = player_ac() + (5 if shield_active else 0)
 	var result: Dictionary = dice.attack_test(int(enemy["attack_bonus"]), ac, mode)
 
 	if shield_would_block(result):
@@ -3126,12 +3298,16 @@ func get_bonus_actions() -> Array[Dictionary]:
 
 	if GameManager.selected_class == "Barbarian":
 		actions.append(feature_entry(
-			"rage", "%s (%d/%d)" % [tr("RAGE"), RAGE_USES - rage_uses_spent, RAGE_USES],
+			"rage", "%s (%d/%d)" % [tr("RAGE"),
+				int(feature_value("rage", "uses_per_long_rest", 0)) - rage_uses_spent,
+				int(feature_value("rage", "uses_per_long_rest", 0))],
 			get_rage_block_reason()))
 
 	if GameManager.selected_class == "Monk":
 		actions.append(feature_entry(
 			"unarmed_strike", tr("UNARMED STRIKE"), get_unarmed_block_reason()))
+
+	append_level_2_bonus_actions(actions)
 
 	for id in known_spells("bonus_action"):
 		actions.append(feature_entry(
@@ -3193,6 +3369,9 @@ func use_second_wind() -> void:
 # MINUM POTION = ACTION
 func get_potion_block_reason() -> String:
 
+	if wolf_hp > 0:
+		return tr("Not in beast form")
+
 	if player_attack_used:
 		return tr("Action used")
 
@@ -3236,7 +3415,7 @@ func get_rage_block_reason() -> String:
 	if raging:
 		return tr("Already raging")
 
-	if rage_uses_spent >= RAGE_USES:
+	if rage_uses_spent >= int(feature_value("rage", "uses_per_long_rest", 0)):
 		return tr("No Rage uses left")
 
 	if bonus_action_used:
@@ -3257,7 +3436,7 @@ func use_rage() -> void:
 		return
 
 	raging = true
-	rage_rounds = RAGE_ROUNDS
+	rage_rounds = int(feature_value("rage", "duration_rounds", 10))
 	rage_uses_spent += 1
 	bonus_action_used = true
 	show_floating_text(player_pixel_position, tr("RAGE!"), Color(1.0, 0.45, 0.2))
@@ -3291,8 +3470,17 @@ func damage_player(amount: int) -> int:
 
 	if amount > 0:
 		damaged_since_last_turn = true
+		is_hiding = false
 
-	GameManager.take_damage(amount)
+	# BENTUK SERIGALA MENAHAN DAMAGE DULU, SISANYA KE HP DRUID
+	var absorbed: int = mini(amount, wolf_hp)
+
+	if absorbed > 0:
+		wolf_hp -= absorbed
+		if wolf_hp == 0:
+			end_wild_shape()
+
+	GameManager.take_damage(amount - absorbed)
 
 	return amount
 
@@ -3317,7 +3505,8 @@ func sneak_attack_damage(enemy: Dictionary, result: Dictionary) -> int:
 	if not (result["mode"] == "advantage" or (ally_adjacent and result["mode"] != "disadvantage")):
 		return 0
 
-	return int(dice.damage(SNEAK_ATTACK_DICE, result["critical"])["total"])
+	return int(dice.damage(
+		str(feature_value("sneak_attack", "damage_dice", "1d6")), result["critical"])["total"])
 
 
 # MARTIAL ARTS: SESUDAH ACTION ATTACK DENGAN SENJATA MONK (QUARTERSTAFF),
@@ -3362,6 +3551,12 @@ func use_unarmed_strike() -> void:
 		return
 
 	bonus_action_used = true
+	await unarmed_attack()
+
+
+# SATU PUKULAN TANGAN KOSONG KE MUSUH DI SEBELAH (MARTIAL ARTS DAN FLURRY)
+func unarmed_attack() -> void:
+
 	selected_enemy_index = find_unarmed_target()
 	enemy_status_visible = true
 	change_state(CmdState.MOVE_SELECT)
@@ -3371,8 +3566,9 @@ func use_unarmed_strike() -> void:
 	var modifier: int = maxi(
 		StatBuilder.modifier(data["abilities"]["str"]),
 		StatBuilder.modifier(data["abilities"]["dex"]))
-	var mode: String = attack_mode(is_guided(enemy), false)
+	var mode: String = attack_mode(player_has_advantage(enemy), false)
 	enemy["guided_until"] = 0
+	is_hiding = false
 	var result: Dictionary = dice.attack_test(
 		modifier + StatBuilder.proficiency_bonus(data["level"]) + bless_die(), int(enemy["ac"]), mode)
 	await show_player_die(result["chosen"])
@@ -3387,13 +3583,542 @@ func use_unarmed_strike() -> void:
 	var damage: int = 0
 
 	if result["success"]:
-		damage = maxi(0, int(dice.damage("%s%+d" % [MARTIAL_ARTS_DIE, modifier], result["critical"])["total"]))
+		damage = maxi(0, int(dice.damage("%s%+d" % [str(feature_value("martial_arts", "damage_die", "1d4")), modifier], result["critical"])["total"]))
 
 	combat_message = "%s %s%s" % [
 		tr("UNARMED STRIKE"), Dice.describe(result),
 		apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2), delay)]
 	print(combat_message)
 	after_player_damage_dealt()
+
+
+# ==================================================
+# 7D. FITUR LEVEL 2 (T-131, SRD 5.1)
+# "Short rest" belum ada di game: pemakaian terisi lagi tiap combat. Level 2
+# baru tercapai sesudah long rest, dan cuma E3 yang dimainkan di level itu.
+# ==================================================
+
+func append_level_2_bonus_actions(actions: Array[Dictionary]) -> void:
+
+	var spent: String = tr("Bonus action used") if bonus_action_used else ""
+
+	if has_feature("reckless_attack"):
+		actions.append(feature_entry("reckless", tr("RECKLESS ATTACK"), get_reckless_block_reason()))
+
+	if has_feature("action_surge"):
+		actions.append(feature_entry("action_surge", tr("ACTION SURGE"), get_action_surge_block_reason()))
+
+	if has_feature("ki"):
+		var ki: String = " %d/%d" % [ki_left(), int(feature_value("ki", "points", 0))]
+		actions.append(feature_entry("flurry", tr("FLURRY") + ki, get_flurry_block_reason()))
+		actions.append(feature_entry(
+			"patient_defense", tr("DEFENSE") + ki, get_ki_block_reason()))
+		actions.append(feature_entry("step_dash", tr("KI: DASH") + ki, get_ki_block_reason()))
+		actions.append(feature_entry("step_disengage", tr("KI: ESCAPE") + ki, get_ki_block_reason()))
+
+	if has_feature("cunning_action"):
+		actions.append(feature_entry("cunning_dash", tr("DASH"), spent))
+		actions.append(feature_entry("cunning_disengage", tr("DISENGAGE"), spent))
+		actions.append(feature_entry("hide", tr("HIDE"), get_hide_block_reason()))
+
+	if has_feature("font_of_magic"):
+		actions.append(feature_entry(
+			"create_slot", "%s (%d SP)" % [tr("CREATE SLOT"), sorcery_left()],
+			get_create_slot_block_reason()))
+
+	if has_feature("divine_smite"):
+		actions.append(feature_entry(
+			"smite_toggle", "%s: AUTO %s" % [tr("DIVINE SMITE"), "ON" if smite_auto else "OFF"], ""))
+
+	if wolf_hp > 0:
+		actions.append(feature_entry("revert_form", tr("REVERT FORM"), spent))
+
+
+func status_text() -> String:
+
+	var words: Array[String] = []
+
+	if raging:
+		words.append(tr("RAGING"))
+	if reckless:
+		words.append(tr("RECKLESS"))
+	if dodging:
+		words.append(tr("DODGING"))
+	if is_hiding:
+		words.append(tr("HIDDEN"))
+	if wolf_hp > 0:
+		words.append("%s %d/%d" % [tr("WOLF HP"), wolf_hp, WOLF_HP])
+
+	return "" if words.is_empty() else "  ".join(words) + "  "
+
+
+# Reckless Attack, Hide, Guiding Bolt, dan Pack Tactics (serigala)
+func player_has_advantage(enemy: Dictionary) -> bool:
+
+	return (
+		is_guided(enemy)
+		or is_hiding
+		or (reckless and current_turn_phase == PHASE_PLAYER and not is_player_ranged())
+		or (wolf_hp > 0 and is_ally_next_to(enemy)))
+
+
+func is_ally_next_to(enemy: Dictionary) -> bool:
+
+	return allies.any(
+		func(ally: Dictionary) -> bool:
+			return int(ally["hp"]) > 0 and tile_distance(ally["grid_position"], enemy["grid_position"]) <= 1)
+
+
+func bonus_damage_text(sneak: int, smite: int) -> String:
+
+	var text: String = ""
+
+	if sneak > 0:
+		text += " (%s +%d)" % [tr("Sneak Attack"), sneak]
+	if smite > 0:
+		text += " (%s +%d)" % [tr("Divine Smite"), smite]
+
+	return text
+
+
+# DIVINE SMITE: PUKULAN MELEE YANG KENA, PAKAI 1 SLOT. CRITICAL = DADU 2x
+func divine_smite_damage(enemy: Dictionary, critical: bool) -> int:
+
+	if (not smite_auto or not has_feature("divine_smite") or is_player_ranged()
+			or slots_left() <= 0):
+		return 0
+
+	spend_slot()
+
+	var damage: int = dice.damage(
+		str(feature_value("divine_smite", "damage_dice", "2d8")), critical)["total"]
+
+	if is_undead(enemy):
+		damage += int(dice.damage(
+			str(feature_value("divine_smite", "bonus_dice_vs_undead_fiend", "1d8")), critical)["total"])
+
+	return damage
+
+
+func is_undead(enemy: Dictionary) -> bool:
+
+	return str(enemy.get("id", "")).begins_with("skeleton")
+
+
+func finish_feature(message: String) -> void:
+
+	combat_message = message
+	print(message)
+	change_state(CmdState.MOVE_SELECT)
+
+
+# ---------- BARBARIAN ----------
+
+func get_reckless_block_reason() -> String:
+
+	if reckless:
+		return tr("Already active")
+
+	if attacked_since_last_turn and player_attack_used:
+		return tr("Only before attacking")
+
+	return ""
+
+
+func use_reckless() -> void:
+
+	if not has_feature("reckless_attack") or get_reckless_block_reason() != "":
+		return
+
+	reckless = true
+	finish_feature(tr("Reckless! Your attacks and attacks against you have advantage"))
+
+
+# ---------- FIGHTER ----------
+
+func get_action_surge_block_reason() -> String:
+
+	if action_surge_used:
+		return tr("Already used this combat")
+
+	if not player_attack_used:
+		return tr("Use your action first")
+
+	return ""
+
+
+func use_action_surge() -> void:
+
+	if not has_feature("action_surge") or get_action_surge_block_reason() != "":
+		return
+
+	action_surge_used = true
+	player_attack_used = false
+	finish_feature(tr("Action Surge! One more action"))
+
+
+# ---------- MONK ----------
+
+func ki_left() -> int:
+
+	return int(feature_value("ki", "points", 0)) - ki_spent
+
+
+func get_ki_block_reason() -> String:
+
+	if bonus_action_used:
+		return tr("Bonus action used")
+
+	if ki_left() < 1:
+		return tr("No ki left")
+
+	return ""
+
+
+func get_flurry_block_reason() -> String:
+
+	var reason: String = get_ki_block_reason()
+
+	if reason != "":
+		return reason
+
+	if not weapon_attack_action_used:
+		return tr("Attack first")
+
+	return tr("No target in range") if find_unarmed_target() == -1 else ""
+
+
+func use_flurry() -> void:
+
+	if not has_feature("flurry_of_blows") or dice_rolling or get_flurry_block_reason() != "":
+		return
+
+	bonus_action_used = true
+	ki_spent += 1
+
+	for i in range(2):
+		if (current_turn_phase != PHASE_PLAYER or get_living_enemy_count() == 0
+				or find_unarmed_target() == -1):
+			break
+		await unarmed_attack()
+
+
+func use_patient_defense() -> void:
+
+	if not has_feature("patient_defense") or get_ki_block_reason() != "":
+		return
+
+	bonus_action_used = true
+	ki_spent += 1
+	dodging = true
+	finish_feature(tr("Patient Defense! Attacks against you have disadvantage"))
+
+
+# ---------- DASH / DISENGAGE SEBAGAI BONUS ACTION (ROGUE, MONK) ----------
+
+# true = biaya sudah dibayar
+func pay_bonus_move(use_ki: bool) -> bool:
+
+	if use_ki:
+		if not has_feature("step_of_the_wind") or get_ki_block_reason() != "":
+			return false
+		ki_spent += 1
+	elif not has_feature("cunning_action") or bonus_action_used:
+		return false
+
+	bonus_action_used = true
+	return true
+
+
+func use_bonus_dash(use_ki: bool) -> void:
+
+	if not pay_bonus_move(use_ki):
+		return
+
+	movement_remaining += get_player_movement_max()
+	movement_budget += get_player_movement_max()
+	sfx.play("step_light")
+	finish_feature(tr("Dash! Moves left: %d") % movement_remaining)
+
+
+func use_bonus_disengage(use_ki: bool) -> void:
+
+	if not pay_bonus_move(use_ki):
+		return
+
+	player_disengaged = true
+	finish_feature(tr("Disengage! No opportunity attacks this turn."))
+
+
+# ---------- ROGUE: HIDE ----------
+
+# SRD: tidak bisa sembunyi dari makhluk yang melihatmu
+func get_hide_block_reason() -> String:
+
+	if is_hiding:
+		return tr("Already hidden")
+
+	if bonus_action_used:
+		return tr("Bonus action used")
+
+	for enemy in enemies:
+		if int(enemy["hp"]) > 0 and has_line_of_sight(enemy["grid_position"], player_grid_position):
+			return tr("An enemy can see you")
+
+	return ""
+
+
+func use_hide() -> void:
+
+	if not has_feature("cunning_action") or get_hide_block_reason() != "":
+		return
+
+	bonus_action_used = true
+
+	# PASSIVE PERCEPTION = 10 + WIS MUSUH YANG PALING AWAS
+	var passive: int = 0
+
+	for enemy in enemies:
+		if int(enemy["hp"]) > 0:
+			passive = maxi(passive, 10 + int(ENEMY_SAVES.get(enemy.get("id", ""), {}).get("wis", 0)))
+
+	var check: Dictionary = GameManager.skill_check("Stealth", passive, "normal", dice)
+	await show_player_die(check["chosen"])
+	is_hiding = check["success"]
+	finish_feature("Stealth %d vs %d: %s" % [
+		check["total"], passive, tr("HIDDEN") if is_hiding else tr("noticed")])
+
+
+# ---------- SORCERER ----------
+
+func sorcery_left() -> int:
+
+	return int(feature_value("font_of_magic", "points", 0)) - sorcery_spent
+
+
+func get_create_slot_block_reason() -> String:
+
+	if bonus_action_used:
+		return tr("Bonus action used")
+
+	if sorcery_left() < SLOT_COST_SORCERY_POINTS:
+		return tr("Not enough sorcery points")
+
+	return ""
+
+
+func use_create_slot() -> void:
+
+	if not has_feature("font_of_magic") or get_create_slot_block_reason() != "":
+		return
+
+	bonus_action_used = true
+	sorcery_spent += SLOT_COST_SORCERY_POINTS
+	GameManager.player_data["spell_slots"] = slots_left() + 1
+	finish_feature(tr("Font of Magic: +1 spell slot"))
+
+
+# ---------- CLERIC ----------
+
+func get_turn_undead_block_reason() -> String:
+
+	if player_attack_used:
+		return tr("Action used")
+
+	if channel_used:
+		return tr("Already used this combat")
+
+	return tr("No undead in range") if get_undead_in_range().is_empty() else ""
+
+
+func get_undead_in_range() -> Array[Dictionary]:
+
+	return enemies.filter(
+		func(enemy: Dictionary) -> bool:
+			return (int(enemy["hp"]) > 0 and is_undead(enemy)
+				and get_distance_to_player(enemy) <= TURN_UNDEAD_RANGE))
+
+
+func use_turn_undead() -> void:
+
+	if not has_feature("channel_divinity") or get_turn_undead_block_reason() != "":
+		return
+
+	channel_used = true
+	player_attack_used = true
+
+	var dc: int = int(spell_numbers()["spell_save_dc"])
+	var parts: Array[String] = []
+
+	for enemy in get_undead_in_range():
+		var wis: int = int(ENEMY_SAVES.get(enemy["id"], {}).get("wis", 0))
+		var total: int = int(dice.roll(1, 20, wis)["total"])
+
+		if total < dc:
+			enemy["turned_rounds"] = TURN_UNDEAD_ROUNDS
+			enemy["turned_hp"] = int(enemy["hp"])
+			enemy["reaction_used"] = true
+			show_floating_text(grid_to_pixel(enemy["grid_position"]), tr("TURNED!"), Color(1.0, 0.92, 0.55))
+
+		parts.append("%s WIS %d vs DC %d %s" % [
+			enemy["name"], total, dc, "FAIL" if total < dc else "OK"])
+
+	finish_feature(tr("Turn Undead") + " | " + " | ".join(parts))
+
+
+# BERAKHIR BILA HABIS WAKTU ATAU KENA DAMAGE
+func is_turned(enemy: Dictionary) -> bool:
+
+	return (
+		int(enemy.get("turned_rounds", 0)) > 0
+		and int(enemy["hp"]) >= int(enemy.get("turned_hp", 0)))
+
+
+# PETAK TERJANGKAU YANG PALING JAUH DARI PEMAIN DAN NPC
+func find_flee_path(enemy: Dictionary, speed: int) -> Array[Vector2i]:
+
+	var start: Vector2i = enemy["grid_position"]
+	var came_from: Dictionary = build_came_from(start)
+	var best: Array[Vector2i] = []
+	var best_distance: int = -1
+
+	for tile in came_from:
+
+		if not is_free_to_stop(tile) and tile != start:
+			continue
+
+		var path: Array[Vector2i] = trace_path(came_from, start, tile)
+
+		if path.size() > speed:
+			continue
+
+		var nearest: int = tile_distance(tile, player_grid_position)
+
+		for ally in allies:
+			if int(ally["hp"]) > 0:
+				nearest = mini(nearest, tile_distance(tile, ally["grid_position"]))
+
+		if nearest > best_distance:
+			best_distance = nearest
+			best = path
+
+	return best
+
+
+# {unit: kekurangan sampai separuh HP maksimum}; unit {} = pemain
+func get_preserve_life_targets() -> Array[Dictionary]:
+
+	var targets: Array[Dictionary] = []
+	var missing: int = int(GameManager.get_player_stat("max_hp") / 2.0) - GameManager.get_player_stat("hp")
+
+	if missing > 0:
+		targets.append({"unit": {}, "missing": missing})
+
+	for ally in allies:
+		missing = int(int(ally["max_hp"]) / 2.0) - int(ally["hp"])
+		if (int(ally["hp"]) > 0 and missing > 0
+				and tile_distance(player_grid_position, ally["grid_position"]) <= PRESERVE_LIFE_RANGE):
+			targets.append({"unit": ally, "missing": missing})
+
+	return targets
+
+
+func get_preserve_life_block_reason() -> String:
+
+	if player_attack_used:
+		return tr("Action used")
+
+	if channel_used:
+		return tr("Already used this combat")
+
+	return tr("No one below half HP") if get_preserve_life_targets().is_empty() else ""
+
+
+func use_preserve_life() -> void:
+
+	if not has_feature("preserve_life") or get_preserve_life_block_reason() != "":
+		return
+
+	var pool: int = PRESERVE_LIFE_PER_LEVEL * feature_level()
+	var parts: Array[String] = []
+
+	for target in get_preserve_life_targets():
+		var amount: int = mini(pool, int(target["missing"]))
+
+		if amount <= 0:
+			break
+
+		pool -= amount
+		var unit: Dictionary = target["unit"]
+		var where: Vector2 = player_pixel_position
+
+		if unit.is_empty():
+			GameManager.heal_player(amount)
+		else:
+			heal_ally(unit, amount)
+			where = grid_to_pixel(unit["grid_position"])
+
+		show_heal_effect(where)
+		show_floating_text(where, "+%d" % amount, Color(0.4, 1.0, 0.5))
+		parts.append("%s +%d" % ["YOU" if unit.is_empty() else str(unit["name"]), amount])
+
+	channel_used = true
+	player_attack_used = true
+	sfx.play("heal")
+	finish_feature(tr("Preserve Life") + " | " + " | ".join(parts))
+
+
+# ---------- DRUID: WILD SHAPE (SERIGALA) ----------
+
+func get_wild_shape_block_reason() -> String:
+
+	if wolf_hp > 0:
+		return tr("Already active")
+
+	if player_attack_used:
+		return tr("Action used")
+
+	if wild_shape_used >= int(feature_value("wild_shape", "uses_per_short_rest", 0)):
+		return tr("No uses left")
+
+	return ""
+
+
+func use_wild_shape() -> void:
+
+	if not has_feature("wild_shape") or get_wild_shape_block_reason() != "":
+		return
+
+	var old_movement: int = get_player_movement_max()
+	wild_shape_used += 1
+	player_attack_used = true
+	wolf_hp = WOLF_HP
+	shift_movement(get_player_movement_max() - old_movement)
+	show_floating_text(player_pixel_position, tr("WOLF!"), WOLF_RING_COLOR)
+	finish_feature(tr("Wild Shape: wolf form, +%d HP buffer") % WOLF_HP)
+
+
+func use_revert_form() -> void:
+
+	if wolf_hp <= 0 or bonus_action_used:
+		return
+
+	bonus_action_used = true
+	end_wild_shape()
+	finish_feature(tr("You return to your normal form"))
+
+
+func end_wild_shape() -> void:
+
+	wolf_hp = 0
+	shift_movement(get_player_movement_max() - WOLF_MOVEMENT)
+	queue_redraw()
+
+
+func shift_movement(difference: int) -> void:
+
+	movement_remaining = maxi(0, movement_remaining + difference)
+	movement_budget = maxi(0, movement_budget + difference)
 
 
 # ==================================================
@@ -3439,6 +4164,46 @@ func is_tile_walkable(tile: Vector2i) -> bool:
 	return true
 
 
+# friendly: petak NPC pembantu ikut bisa dilewati (bukan untuk berhenti)
+func is_tile_passable(tile: Vector2i, friendly: bool) -> bool:
+
+	if is_tile_walkable(tile):
+		return true
+
+	return (
+		friendly
+		and find_ally_at(tile) != -1
+		and find_enemy_at(tile) == -1)
+
+
+func is_free_to_stop(tile: Vector2i) -> bool:
+
+	return is_tile_walkable(tile) and tile != player_grid_position
+
+
+# PETAK KOSONG TERDEKAT YANG BISA MENYERANG TARGET; TIDAK ADA = DEKATI
+func find_ally_path(ally: Dictionary, target: Dictionary) -> Array[Vector2i]:
+
+	var start: Vector2i = ally["grid_position"]
+	var goal: Vector2i = target["grid_position"]
+	var came_from: Dictionary = build_came_from(start)
+	var best: Array[Vector2i] = []
+
+	for tile in came_from:
+
+		if (tile == start or not is_free_to_stop(tile)
+				or tile_distance(tile, goal) > int(ally.get("attack_range", 1))
+				or not has_line_of_sight(tile, goal)):
+			continue
+
+		var path: Array[Vector2i] = trace_path(came_from, start, tile)
+
+		if best.is_empty() or path.size() < best.size():
+			best = path
+
+	return best if not best.is_empty() else find_approach_path(start, goal)
+
+
 func find_path(
 	start: Vector2i,
 	target: Vector2i) -> Array[Vector2i]:
@@ -3462,6 +4227,9 @@ func build_came_from(
 	var came_from: Dictionary = {}
 
 	came_from[start] = start
+
+	# PEMAIN DAN NPC BOLEH SALING MELEWATI; MUSUH TIDAK
+	var friendly: bool = find_enemy_at(start) == -1
 
 	# 8 DIRECTIONS
 
@@ -3490,10 +4258,10 @@ func build_came_from(
 			# CHECK GRID AND OBSTACLE
 
 			# stop_at BOLEH TERISI (TILE TARGET); UNIT LAIN TIDAK MENEMBUS TILE PEMAIN
-			if not is_tile_walkable(next_position) and next_position != stop_at:
+			if not is_tile_passable(next_position, friendly) and next_position != stop_at:
 				continue
 
-			if next_position == player_grid_position and next_position != stop_at:
+			if not friendly and next_position == player_grid_position and next_position != stop_at:
 				continue
 
 			if came_from.has(next_position):
@@ -3511,10 +4279,10 @@ func build_came_from(
 					current.x,
 					current.y + direction.y)
 
-				if not is_tile_walkable(horizontal_tile):
+				if not is_tile_passable(horizontal_tile, friendly):
 					continue
 
-				if not is_tile_walkable(vertical_tile):
+				if not is_tile_passable(vertical_tile, friendly):
 					continue
 
 			came_from[next_position] = current
@@ -3569,20 +4337,23 @@ func get_reachable_tiles() -> Array[Vector2i]:
 
 				var next_position: Vector2i = current + Vector2i(x, y)
 
-				if steps.has(next_position) or not is_tile_walkable(next_position):
+				if steps.has(next_position) or not is_tile_passable(next_position, true):
 					continue
 
 				if x != 0 and y != 0:
 
-					if not is_tile_walkable(current + Vector2i(x, 0)):
+					if not is_tile_passable(current + Vector2i(x, 0), true):
 						continue
 
-					if not is_tile_walkable(current + Vector2i(0, y)):
+					if not is_tile_passable(current + Vector2i(0, y), true):
 						continue
 
 				steps[next_position] = steps[current] + 1
 				queue.append(next_position)
-				reachable.append(next_position)
+
+				# PETAK KAWAN BISA DILEWATI, BUKAN TUJUAN
+				if is_tile_walkable(next_position):
+					reachable.append(next_position)
 
 	return reachable
 
@@ -3908,6 +4679,7 @@ func execute_movement(path: Array[Vector2i]) -> void:
 			target_position,
 			MOVE_DURATION)
 
+		add_footprints(player_grid_position, next_tile, FOOTPRINT_PLAYER)
 		await tween.finished
 		sfx.play("step_light")
 		player_grid_position = next_tile
@@ -4171,6 +4943,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-position / scale.x, get_viewport_rect().size / scale.x).grow(32.0), COLOR_BACKGROUND)
 	draw_grid()
 	draw_highlights()
+	draw_footprints()
 	draw_move_preview()
 	draw_spell_area()
 	if not player_token_hidden:
@@ -4386,7 +5159,8 @@ func draw_player_token(canvas: CanvasItem = self) -> void:
 	var center: Vector2 = player_pixel_position + player_anim_offset
 
 	if not player_art.is_empty():
-		draw_round_token(center, player_art, PLAYER_RING_COLOR, canvas)
+		draw_round_token(
+			center, player_art, WOLF_RING_COLOR if wolf_hp > 0 else PLAYER_RING_COLOR, canvas)
 		return
 
 	# TOKEN LAMA (TANPA POTRET)
@@ -4798,6 +5572,79 @@ func fade_ghost(painter: Callable, delay: float) -> void:
 
 
 # ==================================================
+# 12C. BAYANGAN TUJUAN DAN JEJAK KAKI (T-131)
+# ==================================================
+
+# TOKEN SEMI-TRANSPARAN DI PETAK YANG DIPILIH SEBELUM CONFIRM
+func sync_destination_ghost() -> void:
+
+	var show_ghost: bool = (
+		cmd_state == CmdState.MOVE_SELECT
+		and is_inside_grid(selected_destination))
+
+	if destination_ghost == null:
+		if not show_ghost:
+			return
+		destination_ghost = Node2D.new()
+		destination_ghost.texture_filter = texture_filter
+		destination_ghost.modulate = Color(1.0, 1.0, 1.0, 0.5)
+		destination_ghost.draw.connect(draw_player_token.bind(destination_ghost))
+		add_child(destination_ghost)
+
+	destination_ghost.visible = show_ghost
+
+	if show_ghost:
+		var target: Vector2 = grid_to_pixel(selected_destination) - player_pixel_position
+		if destination_ghost.position != target:
+			destination_ghost.position = target
+			destination_ghost.queue_redraw()
+
+
+# TIGA TAPAK ANTARA DUA PETAK, KIRI-KANAN BERGANTIAN
+func add_footprints(from: Vector2i, to: Vector2i, color: Color) -> void:
+
+	var start: Vector2 = grid_to_pixel(from)
+	var end: Vector2 = grid_to_pixel(to)
+	var direction: Vector2 = start.direction_to(end)
+
+	for i in range(3):
+		var side: float = 1.0 if footprints.size() % 2 == 0 else -1.0
+		var mark: Dictionary = {
+			"at": start.lerp(end, (i + 0.5) / 3.0) + direction.orthogonal() * 7.0 * side,
+			"angle": direction.angle(),
+			"color": color,
+			"alpha": 0.0}
+		footprints.append(mark)
+		var tween: Tween = create_tween()
+		tween.tween_interval(i * MOVE_DURATION / 3.0)
+		tween.tween_method(set_footprint_alpha.bind(mark), 0.0, 0.75, 0.12)
+
+
+func set_footprint_alpha(alpha: float, mark: Dictionary) -> void:
+
+	mark["alpha"] = alpha
+	queue_redraw()
+
+
+func clear_footprints() -> void:
+
+	footprints.clear()
+	queue_redraw()
+
+
+func draw_footprints() -> void:
+
+	for mark in footprints:
+		var color: Color = Color(mark["color"], mark["alpha"])
+		draw_set_transform(mark["at"], mark["angle"])
+		# TELAPAK DAN TUMIT
+		draw_circle(Vector2(2.0, 0.0), 4.0, color)
+		draw_circle(Vector2(-5.0, 0.0), 2.8, color)
+
+	draw_set_transform(Vector2.ZERO)
+
+
+# ==================================================
 # 13. HUD (JEMBATAN KE combat_hud.gd)
 # ==================================================
 
@@ -4824,11 +5671,11 @@ func build_hud_state() -> Dictionary:
 			context_title = "ATTACK"
 			context_info = "%s?  d20 + %d vs AC %d" % [
 				str(enemy["name"]),
-				GameManager.get_player_stat("attack_bonus"),
+				weapon_attack_bonus(),
 				int(enemy["ac"])]
 
 			var mode: String = attack_mode(
-				is_guided(enemy), has_player_disadvantage())
+				player_has_advantage(enemy), has_player_disadvantage())
 			if mode != "normal":
 				context_info += " (%s)" % mode
 
@@ -4902,13 +5749,14 @@ func build_hud_state() -> Dictionary:
 		"commands_visible": is_player_phase,
 
 		"player_visible": token_is_selected(),
-		"player_title": "%s - %s" % [GameManager.selected_class, GameManager.selected_race],
+		"player_title": "%s - %s" % [GameManager.selected_class,
+			tr("Wolf form") if wolf_hp > 0 else GameManager.selected_race],
 		"player_hp": GameManager.get_player_stat("hp"),
 		"player_max_hp": GameManager.get_player_stat("max_hp"),
-		"player_stats": (tr("RAGING") + "  " if raging else "") + slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
+		"player_stats": status_text() + slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
 			weapon_attack_bonus(),
 			weapon_damage_dice(),
-			GameManager.get_player_stat("ac"),
+			player_ac(),
 			weapon_range()],
 
 		"context_title": context_title,
@@ -4935,8 +5783,8 @@ func build_hud_state() -> Dictionary:
 		"move_enabled": not is_movement_used(),
 		"action_enabled": not player_attack_used or has_usable_spell(),
 		"back_visible": back_visible,
-		"bonus_actions": get_bonus_actions(),
-		"actions": get_spell_page() if spell_page else get_actions(),
+		"bonus_actions": get_bonus_page(),
+		"actions": get_spell_page() if spell_page else get_action_page(),
 		"round": current_turn_number,
 		"turn_order": get_turn_order(),
 
@@ -5015,6 +5863,7 @@ func _on_hud_command(command: String) -> void:
 			if cmd_state == CmdState.ACTION_MENU:
 				change_state(CmdState.MOVE_SELECT)
 			else:
+				action_page_index = 0
 				change_state(CmdState.ACTION_MENU)
 
 		"bonus":
@@ -5022,10 +5871,62 @@ func _on_hud_command(command: String) -> void:
 			if cmd_state == CmdState.BONUS_MENU:
 				change_state(CmdState.MOVE_SELECT)
 			else:
+				bonus_page_index = 0
 				change_state(CmdState.BONUS_MENU)
 
 		"ability:second_wind":
 			use_second_wind()
+
+		"ability:actions_more":
+			action_page_index += 1
+
+		"ability:bonus_more":
+			bonus_page_index += 1
+
+		"ability:turn_undead":
+			use_turn_undead()
+
+		"ability:preserve_life":
+			use_preserve_life()
+
+		"ability:wild_shape":
+			use_wild_shape()
+
+		"ability:revert_form":
+			use_revert_form()
+
+		"ability:reckless":
+			use_reckless()
+
+		"ability:action_surge":
+			use_action_surge()
+
+		"ability:flurry":
+			use_flurry()
+
+		"ability:patient_defense":
+			use_patient_defense()
+
+		"ability:step_dash":
+			use_bonus_dash(true)
+
+		"ability:step_disengage":
+			use_bonus_disengage(true)
+
+		"ability:cunning_dash":
+			use_bonus_dash(false)
+
+		"ability:cunning_disengage":
+			use_bonus_disengage(false)
+
+		"ability:hide":
+			use_hide()
+
+		"ability:create_slot":
+			use_create_slot()
+
+		"ability:smite_toggle":
+			smite_auto = not smite_auto
 
 		"ability:potion":
 			use_potion_action()
