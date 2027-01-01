@@ -22,10 +22,15 @@ const SCENE_ART: Dictionary = {}
 # Pop up benda (T-139): id baris -> berkas item. Tanpa berkas tampil "?".
 const ITEM_ART: String = "res://assets/art/items/item_%s.webp"
 const LINE_ITEM: Dictionary = {"ITEM_01": "potion_of_healing", "OFF_02": "flamestone_pendant",
-	"QUAKE_00": "flamestone", "LIGHT_02": "flamestone", "PEND_02": "flamestone_pendant"}
+	"BOSS_01": "flamestone", "LIGHT_02": "flamestone", "PEND_02": "flamestone_pendant"}
 const DIM_ITEM_LINES: Array = ["PEND_02"] # liontin padam
 const LIGHTS_ON_LINE: String = "LIGHT_03"
 var item_popup: PanelContainer
+# Nama dan keterangan benda (tombol "i").
+const ITEM_TEXT: Dictionary = {
+	"potion_of_healing": ["Potion of Healing", "A red draught that closes wounds. Drink it to regain 2d4+2 HP."],
+	"flamestone": ["Flamestone", "The burning heart of Ashford's lantern. Warm to the touch, and never quite still."],
+	"flamestone_pendant": ["Flamestone Pendant", "The Warden's key to the sealed chamber. It answers the First Warden's sword."]}
 var lights: ColorRect
 const LINE_ART: Dictionary = {"GATE_02": "02b_handing_quest", "BOSS_00": "10_met_goblin_boss",
 	"AFT_04": "03b_retreating", "SIEGE_01": "10_battle_on_keep_hall",
@@ -236,6 +241,9 @@ func show_item(line_id: String) -> void:
 	item_popup.offset_right = -40.0
 	item_popup.offset_top = 60.0
 	item_popup.offset_bottom = 320.0
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item_popup.add_child(column)
 	var path: String = ITEM_ART % LINE_ITEM[line_id]
 	if ResourceLoader.exists(path):
 		var picture := TextureRect.new()
@@ -245,11 +253,39 @@ func show_item(line_id: String) -> void:
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if line_id in DIM_ITEM_LINES:
 			picture.modulate = Color(0.35, 0.35, 0.4)
-		item_popup.add_child(picture)
+		picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		column.add_child(picture)
 	else:
 		var mark := make_label("?", 120, GOLD)
-		item_popup.add_child(mark)
+		mark.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		column.add_child(mark)
+	add_item_caption(column, LINE_ITEM[line_id], column.get_child(0))
 	fade_in(item_popup)
+
+
+# Baris nama + tombol "i"; "i" menukar gambar dengan keterangan.
+func add_item_caption(column: VBoxContainer, item: String, picture: Control) -> void:
+	var text: Array = ITEM_TEXT.get(item, ["?", "?"])
+	var about := make_label(tr(text[1]), 20, PARCHMENT)
+	about.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	about.custom_minimum_size.x = 230
+	about.visible = false
+	column.add_child(about)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(row)
+	var title := make_label(tr(text[0]), 18, GOLD)
+	title.name = "ItemName"
+	title.add_theme_font_override("font", TITLE_FONT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	var info := make_button("i", func():
+		set_auto(false)
+		about.visible = not about.visible
+		picture.visible = not about.visible, 48)
+	info.name = "ItemInfo"
+	info.custom_minimum_size = Vector2(48, 48)
+	row.add_child(info)
 
 
 # Gelap -> kilau hangat -> terang: lentera menara menyala.

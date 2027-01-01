@@ -857,7 +857,7 @@ func gender_badge(half: Button, gender: String, action: Callable) -> void:
 	badge.size = Vector2(68, 68)
 	badge.mouse_filter = Control.MOUSE_FILTER_STOP
 	badge.draw.connect(func():
-		var color := Color("f2cf7a")
+		var color := Color("6fb7f0") if gender == "Male" else Color("f28cb8")
 		if gender == "Male":
 			badge.draw_arc(Vector2(29, 39), 13, 0, TAU, 32, color, 4.0, true)
 			badge.draw_line(Vector2(38, 30), Vector2(51, 17), color, 4.0, true)

@@ -10,6 +10,7 @@ config_version=5
 
 [application]
 
+config/version="0.6"
 config/name="Mythweaver"
 run/main_scene="uid://b4wmlhbupx8pv"
 config/features=PackedStringArray("4.8", "GL Compatibility")

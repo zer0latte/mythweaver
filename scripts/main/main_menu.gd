@@ -146,7 +146,7 @@ func build_menu() -> void:
 	primary.add_theme_stylebox_override("normal", frame_box(PRIMARY_FILL, FRAME_GOLD, 3))
 	add_gems(primary)
 
-	var version := make_label(menu_view, "PLAYABLE PROTOTYPE 1.0", 18, MUTED)
+	var version := make_label(menu_view, "v%s" % ProjectSettings.get_setting("application/config/version", "0.6"), 18, MUTED)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 
 
