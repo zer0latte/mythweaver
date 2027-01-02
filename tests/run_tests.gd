@@ -1803,3 +1803,139 @@ func test_81_rage_tersimpan() -> void:
 		"save lama: Rage penuh")
 	reset_rage_static()
 	reached_end = true
+
+
+# ---------- TK-007: KESESUAIAN SPELL DENGAN SRD 5.1 ----------
+# Tes 82-86 = aturan yang sesuai. Tes 87-88 = BUG YANG SUDAH DIKETAHUI, sengaja
+# gagal sampai scripts/ diperbaiki (lihat docs/laporan/TK-007_laporan_spell.md).
+
+# [level, casting_time, range_ft, concentration, dice, save]
+const SRD_SPELLS: Dictionary = {
+	"fire_bolt": [0, "action", 120, false, "1d10", ""],
+	"sacred_flame": [0, "action", 60, false, "1d8", "dex"],
+	"eldritch_blast": [0, "action", 120, false, "1d10", ""],
+	"vicious_mockery": [0, "action", 60, false, "1d4", "wis"],
+	"produce_flame": [0, "action", 30, false, "1d8", ""],
+	"ray_of_frost": [0, "action", 60, false, "1d8", ""],
+	"magic_missile": [1, "action", 120, false, "1d4+1", ""],
+	"healing_word": [1, "bonus_action", 60, false, "1d4", ""],
+	"cure_wounds": [1, "action", 5, false, "1d8", ""],
+	"guiding_bolt": [1, "action", 120, false, "4d6", ""],
+	"thunderwave": [1, "action", 0, false, "2d8", "con"],
+	"burning_hands": [1, "action", 0, false, "3d6", "dex"],
+	"bless": [1, "action", 30, true, "", ""],
+	"shield": [1, "reaction", 0, false, "", ""],
+	"hellish_rebuke": [1, "reaction", 60, false, "2d10", "dex"],
+	"hunters_mark": [1, "bonus_action", 90, true, "", ""]}
+
+
+func cast_now(id: String) -> void:
+	m.request_spell(id)
+	m._on_hud_command("confirm")
+	await frames()
+
+
+func test_82_data_spell_sesuai_srd() -> void:
+	check(SpellDb.SPELL_DATABASE.size() == SRD_SPELLS.size(), "jumlah spell %d" % SpellDb.SPELL_DATABASE.size())
+	for id in SRD_SPELLS:
+		var spell: Dictionary = SpellDb.SPELL_DATABASE.get(id, {})
+		var got: Array = [int(spell.get("level", -1)), spell.get("casting_time", ""), int(spell.get("range_ft", -1)),
+			spell.get("concentration", false), spell.get("damage_dice", spell.get("heal_dice", "")),
+			spell.get("save_ability", "")]
+		check(got == SRD_SPELLS[id], "%s: %s" % [id, got])
+	reached_end = true
+
+
+func test_83_disadvantage_spell_attack_di_sebelah_musuh() -> void:
+	await prepare("Wizard")
+	await cast_now("fire_bolt")
+	check(" > " in m.combat_message, "di sebelah musuh: 2d20 (%s)" % m.combat_message)
+	await prepare("Wizard", Vector2i(6, 7))
+	await cast_now("fire_bolt")
+	check(not " > " in m.combat_message, "berjarak: 1d20 (%s)" % m.combat_message)
+	reached_end = true
+
+
+func test_84_spell_bonus_action_dan_cantrip() -> void:
+	await prepare("Cleric", Vector2i(6, 7))
+	gm.player_data["hp"] = 1
+	await cast_now("healing_word")
+	check(m.spell_block_reason("guiding_bolt") != "", "sesudah spell Bonus Action: spell berslot ditolak")
+	check(m.spell_block_reason("sacred_flame") == "", "cantrip tetap boleh")
+	await prepare("Cleric", Vector2i(6, 7))
+	gm.player_data["hp"] = 1
+	await cast_now("guiding_bolt")
+	check(m.spell_block_reason("healing_word") != "", "sesudah spell berslot: Healing Word ditolak")
+	reached_end = true
+
+
+func test_85_concentration_dan_reaction() -> void:
+	await prepare("Cleric")
+	m.start_concentration("bless")
+	gm.player_data["abilities"]["con"] = 40
+	await m.on_player_damaged(1, m.enemies[0])
+	check(m.concentration == "bless", "DC 10 lolos: tetap concentration")
+	await m.on_player_damaged(200, m.enemies[0])
+	check(m.concentration == "", "DC setengah damage gagal: hilang")
+	m.start_concentration("bless")
+	m.start_concentration("hunters_mark")
+	check(m.concentration == "hunters_mark", "hanya satu concentration")
+
+	await prepare("Wizard")
+	set_enemy_stat("attack_bonus", m.player_ac() - 9)
+	var slots: int = m.slots_left()
+	force_d20([10])
+	var result: Dictionary = m.enemy_attack_roll(m.enemies[0], false)
+	check(not result["success"] and m.slots_left() == slots - 1, "Shield menggagalkan serangan, 1 slot")
+	force_d20([10])
+	result = m.enemy_attack_roll(m.enemies[0], false)
+	check(not result["success"] and m.slots_left() == slots - 1, "+5 AC bertahan tanpa slot tambahan")
+
+	await prepare("Warlock")
+	set_enemy_stat("dex_mod", -100)
+	await m.on_player_damaged(2, m.enemies[0])
+	var hurt: int = enemy_hp()
+	check(hurt < 100 and m.player_reaction_used, "Hellish Rebuke melukai")
+	gm.player_data["spell_slots"] = 1
+	await m.on_player_damaged(2, m.enemies[0])
+	check(enemy_hp() == hurt and m.slots_left() == 1, "reaction hanya sekali per ronde")
+	reached_end = true
+
+
+func test_86_slot_level_1_dan_2() -> void:
+	var expected: Dictionary = {"Bard": [2, 3], "Cleric": [2, 3], "Druid": [2, 3], "Sorcerer": [2, 3],
+		"Wizard": [2, 3], "Warlock": [1, 2], "Paladin": [0, 2], "Ranger": [0, 2]}
+	for class_id in expected:
+		gm.reset_game()
+		gm.select_class(class_id)
+		var first: int = gm.get_player_stat("spell_slots_max")
+		gm.level_up_to(2)
+		check([first, gm.get_player_stat("spell_slots_max")] == expected[class_id], "%s: slot level 1-2" % class_id)
+	reached_end = true
+
+
+# BUG: SRD "each creature" di area ikut kena, termasuk kawan
+func test_87_bug_area_melewati_kawan() -> void:
+	for id in ["burning_hands", "thunderwave"]:
+		await prepare("Wizard")
+		m.allies.append(m.create_ally("keep_soldier", Vector2i(5, 8)))
+		m.allies[0]["hp"] = 100
+		await cast_now(id)
+		check(int(m.allies[0]["hp"]) < 100, "[BUG] %s: kawan di area ikut kena" % id)
+	reached_end = true
+
+
+# BUG: memindahkan Hunter's Mark bukan casting spell menurut SRD
+func test_88_bug_pindah_hunters_mark() -> void:
+	await prepare("Ranger", Vector2i(6, 7))
+	gm.level_up_to(2)
+	var second: Dictionary = m.enemies[0].duplicate(true)
+	second["grid_position"] = Vector2i(6, 8)
+	m.enemies.append(second)
+	await cast_now("hunters_mark")
+	m.enemies[0]["hp"] = 0
+	m.begin_player_turn("tes")
+	gm.player_data["hp"] = 1
+	await cast_now("hunters_mark")
+	check(m.spell_block_reason("cure_wounds") == "", "[BUG] sesudah pindah mark, Cure Wounds tetap boleh (%s)" % m.spell_block_reason("cure_wounds"))
+	reached_end = true
