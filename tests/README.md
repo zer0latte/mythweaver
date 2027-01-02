@@ -44,6 +44,7 @@ Angka harapannya diketik ulang dari spesifikasi T-021/T-027. Kalau tes gagal, ce
 Bot memainkan E2 dan E3 lalu mencetak peluang menang. Bukan tes lulus/gagal.
 Argumen sesudah `--`: jumlah combat per kotak, nama class (kosong = semua), dan kata opsional:
 `potion` (bawa 1 Potion of Healing), `target` (E2 Perception berhasil + E3), `gagal` (E2 Perception gagal).
+`berry` (bawa 10 Healing Berries; potion dan berry sama-sama Bonus Action, T-146),
 `duluan` (hanya E2 Perception berhasil), `e3` (hanya E3). Di E3 bot memakai fitur level 2 (T-140).
 Kotak yang dinilai dan di bawah 55% diberi tanda `<< DI BAWAH 55%`.
 

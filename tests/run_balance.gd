@@ -3,12 +3,14 @@ extends SceneTree
 # SIMULASI KESEIMBANGAN E2 DAN E3 (T-109, T-127). Bukan tes lulus/gagal.
 # Jalankan:  ... --headless --path . -s res://tests/run_balance.gd -- 200 Fighter Wizard
 # Argumen: jumlah combat per kotak (bawaan 100), lalu class (bawaan semua), dan kata:
-#   potion = bot membawa 1 Potion of Healing (Persuasion berhasil)
+#   potion = bekal 1 Potion of Healing;  berry = bekal 10 Healing Berries (1 HP)
+#            Keduanya Bonus Action: potion diminum saat HP <= 50% bila Bonus Action belum
+#            terpakai, berry dimakan di akhir giliran bila Bonus Action masih kosong.
 #   target = hanya kotak yang dinilai (E2 Perception berhasil dan E3)
 #   gagal  = hanya E2 Perception gagal;  duluan = hanya E2 berhasil;  e3 = hanya E3
 # Ras Human, skor bawaan. Pemain digantikan bot sederhana, jadi angka = perkiraan:
 # fokus musuh HP terendah, pakai spell slot bila lebih kuat, Second Wind / Healing Word
-# saat HP <= 50%, potion / Cure Wounds saat HP <= 33%, Rage saat bisa menyerang,
+# saat HP <= 50%, Cure Wounds saat HP <= 33%, Rage saat bisa menyerang,
 # Unarmed Strike sesudah menyerang. Shield dan Hellish Rebuke otomatis.
 # Level 2 (T-140, hanya E3): Reckless saat HP > 50% dan musuh di sebelah; Action Surge
 # bila masih ada sasaran; Preserve Life saat bisa; Wild Shape saat HP <= 50%; slot baru
@@ -22,11 +24,12 @@ const CLASSES: Array[String] = ["Barbarian", "Bard", "Cleric", "Druid", "Fighter
 const MOVING: int = 6
 const TURN_CAP: int = 40
 const FLOOR: int = 55 # batas bawah peluang menang (keputusan 30 Des)
-const FLAGS: Array[String] = ["potion", "target", "gagal", "duluan", "e3"]
+const FLAGS: Array[String] = ["berry", "potion", "target", "gagal", "duluan", "e3"]
 
 var gm: Node
 var m: Node2D
 var with_potion: bool = false
+var with_berry: bool = false
 var used: Dictionary = {}
 
 
@@ -43,6 +46,7 @@ func run() -> void:
 	var count: int = int(args[0]) if args.size() > 0 else 100
 	var words: Array = Array(args.slice(1))
 	with_potion = "potion" in words
+	with_berry = "berry" in words
 	var classes: Array = words.filter(func(w): return not w in FLAGS)
 	if classes.is_empty():
 		classes = Array(CLASSES)
@@ -68,8 +72,8 @@ func run() -> void:
 					stuck += 1
 			var percent: int = roundi(100.0 * wins / count)
 			var judged: bool = case[0] == "E3" or case[1]
-			print("HASIL %s %s %s potion=%d menang=%d%% (%d/%d) macet=%d pakai=%s%s" % [
-				class_id, case[0], "duluan" if case[1] else "biasa", int(with_potion), percent, wins, count,
+			print("HASIL %s %s %s potion=%d berry=%d menang=%d%% (%d/%d) macet=%d pakai=%s%s" % [
+				class_id, case[0], "duluan" if case[1] else "biasa", int(with_potion), int(with_berry), percent, wins, count,
 				stuck, used,
 				"  << DI BAWAH %d%%" % FLOOR if judged and percent < FLOOR else ""])
 	quit(0)
@@ -96,6 +100,8 @@ func fight(class_id: String, id: String, player_first: bool) -> int:
 	script.rage_entering_id = ""
 	if with_potion:
 		gm.add_item("potion_of_healing", 1)
+	if with_berry:
+		gm.add_item("healing_berries", 10)
 	if id == "E3":
 		gm.level_up_to(2)
 	gm.adventure_scene_id = id
@@ -348,6 +354,8 @@ func walk_to(tile: Vector2i) -> void:
 func take_turn() -> void:
 	await heal_if_hurt()
 	if hp_at_most(0.5):
+		await use_feature("potion") # hanya aktif bila Bonus Action belum terpakai
+	if hp_at_most(0.5):
 		await use_feature("wild_shape")
 	if m.slots_left() == 0:
 		await use_feature("create_slot")
@@ -375,12 +383,7 @@ func take_turn() -> void:
 		count_use("rage")
 	var best: Dictionary = best_attack()
 	var hurt: bool = gm.get_player_stat("hp") * 3 <= gm.get_player_stat("max_hp")
-	# potion, kecuali serangan ini bisa menghabisi musuh terakhir
-	var finisher: bool = alive().size() == 1 and best["value"] >= float(alive()[0]["hp"])
-	if hurt and not finisher and gm.get_item_qty("potion_of_healing") > 0 and m.get_potion_block_reason() == "":
-		m._on_hud_command("ability:potion")
-		count_use("potion")
-	elif hurt and m.known_spells("action").has("cure_wounds") and not m.known_spells("bonus_action").has("healing_word") \
+	if hurt and m.known_spells("action").has("cure_wounds") and not m.known_spells("bonus_action").has("healing_word") \
 			and m.spell_block_reason("cure_wounds") == "":
 		m.request_spell("cure_wounds")
 		m.support_target = {}
@@ -398,6 +401,10 @@ func take_turn() -> void:
 			await strike(again)
 	if not await use_feature("flurry"):
 		await use_feature("unarmed_strike")
+	# giliran bisa berakhir sesudah ini, jadi HP yang baru turun ditangani sekarang
+	if hp_at_most(0.5):
+		await use_feature("potion")
+	await use_feature("berry")
 
 
 func strike(best: Dictionary) -> void:
