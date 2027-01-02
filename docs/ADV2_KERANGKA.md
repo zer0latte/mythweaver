@@ -1,8 +1,16 @@
 # ADVENTURE 2: RITE OF THE DEATH SERVANT - KERANGKA v2 (T-144, PM-2)
 
-Status: DRAF, belum disetujui director, jangan di-push. Belum ada kode.
-Sumber: LORE_ASHFORD_v3.md, Style Bible v2.1, kode dan laporan repo s.d. T-117.
+Status: K1-K13 disetujui director (2 Jan 2027), lihat catatan di bawah. Belum ada kode.
+Sumber: LORE_ASHFORD_v3.md, Style Bible v3.1, kode dan laporan repo s.d. T-117.
 Semua nama, tokoh, dan cerita sisi di sini usulan baru. **[K#]** = keputusan director (bagian 13).
+
+## 0. Keputusan director (2 Jan 2027)
+- K1-K13 disetujui sesuai saran. Bila bagian di bawah berbeda, catatan ini yang berlaku.
+- K2: last boss tidak boleh dilawan di bawah level 5.
+- K3, K9: rilis bertahap (2A, 2B); level 5 ada di 2B.
+- K5: gold dan toko, pemain bisa membeli DAN menjual item.
+- K6, K13: Maren + 1 pendamping; dua rute (boleh bertambah).
+- Saran PM, belum diputuskan: mini boss sebagai penutup 2A; pendamping 2A cukup serang (Ilse plus heal).
 
 ## 1. Inti
 - Pedang Warden Pertama hilang. Si Jubah akan mempersembahkannya di Kuil Tua untuk memanggil lich.
@@ -166,7 +174,7 @@ Untuk pemain level 3-4, usul: boss HP 45 dan tanpa cultist.
 
 Angka SRD dari ingatan PM-2, **belum dicocokkan dengan PDF**. Keseimbangan semua encounter **belum disimulasikan**.
 
-## 11. Aset baru (Style Bible v2.1)
+## 11. Aset baru (Style Bible v3.1)
 Nama mengikuti ASET.md. Ilustrasi di `art/environments/rite/` [K8].
 | Jenis | Daftar | Ukuran |
 |---|---|---|

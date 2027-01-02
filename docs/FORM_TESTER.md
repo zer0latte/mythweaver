@@ -1,21 +1,24 @@
-# Mythweaver - Playtest 0 (form tester)
+# Mythweaver v0.6 - Playtest 1 (form tester)
 
-Terima kasih sudah mencoba. Ini prototipe, jadi gambar dan suaranya masih sementara.
+Terima kasih sudah mencoba. Ini prototipe: sebagian gambar dan suara masih sementara.
 
 - Nama / panggilan:
-- HP yang dipakai (merek, tipe, versi Android):
+- HP atau PC (merek, tipe, versi):
 - Lama bermain:
+- Pernah main DnD atau Baldur's Gate? (ya / tidak)
 
 ## Coba ini
-1. Buat karakter Fighter dan mainkan sampai menang atau kalah.
-2. Ulangi dengan Ranger.
-3. Ulangi dengan Wizard atau class lain.
-4. Tekan tombol Back di menu dan saat bertarung.
+1. Mainkan tutorial sampai ending dengan class pilihanmu, dengan bekal Potion atau Berry.
+2. Ulangi dengan class lain (kalau berani: Rogue "Hard" atau Monk "Medium").
+3. Keluar di tengah cerita, buka lagi, tekan Continue.
+4. Tekan tombol Back di menu, saat cerita, dan saat bertarung.
 
 ## Pertanyaan
 1. Apa yang pertama kali membingungkan?
-2. Tombol mana yang susah ditekan atau teks mana yang susah dibaca?
-3. Terlalu mudah, pas, atau terlalu sulit? Di class apa?
-4. Ada yang macet, keluar sendiri, atau terasa lambat? Ceritakan urutan kejadiannya.
-5. Apa yang paling menyenangkan?
-6. Mau main lagi? Kenapa?
+2. Tombol atau teks mana yang susah ditekan atau dibaca?
+3. Terlalu mudah, pas, atau terlalu sulit? Class apa, dan di pertarungan mana?
+4. Ceritanya: bagian mana yang kamu suka, dan mana yang kamu lewati (SKIP)?
+5. Animasi, suara, dan tampilan: ada yang mengganggu?
+6. Ada yang macet, keluar sendiri, atau lambat? Ceritakan urutannya.
+7. Bekal mana yang kamu pakai, dan apakah terasa berguna?
+8. Mau lanjut ke adventure berikutnya? Apa yang paling kamu harapkan?
