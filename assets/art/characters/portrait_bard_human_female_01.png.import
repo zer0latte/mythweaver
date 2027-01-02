@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjxhkxiat8syc"
-path="res://.godot/imported/portrait_bard_halfling_female_01.png-afdaef2a9e4f8367f7c9dcc15cf4fa76.ctex"
+path="res://.godot/imported/portrait_bard_human_female_01.png-73882abdc69bf3abec195bcf6309e2ab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_bard_halfling_female_01.png"
-dest_files=["res://.godot/imported/portrait_bard_halfling_female_01.png-afdaef2a9e4f8367f7c9dcc15cf4fa76.ctex"]
+source_file="res://assets/art/characters/portrait_bard_human_female_01.png"
+dest_files=["res://.godot/imported/portrait_bard_human_female_01.png-73882abdc69bf3abec195bcf6309e2ab.ctex"]
 
 [params]
 

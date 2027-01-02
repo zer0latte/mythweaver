@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dyewpr8bcni8h"
-path="res://.godot/imported/portrait_druid_half_orc_female_01.png-02db00c57c28ac0661c45b16952cdf9b.ctex"
+path="res://.godot/imported/portrait_druid_half_orc_female_02.png-4fb3a710c84c7d99ab5d3afb133aabc7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_druid_half_orc_female_01.png"
-dest_files=["res://.godot/imported/portrait_druid_half_orc_female_01.png-02db00c57c28ac0661c45b16952cdf9b.ctex"]
+source_file="res://assets/art/characters/portrait_druid_half_orc_female_02.png"
+dest_files=["res://.godot/imported/portrait_druid_half_orc_female_02.png-4fb3a710c84c7d99ab5d3afb133aabc7.ctex"]
 
 [params]
 

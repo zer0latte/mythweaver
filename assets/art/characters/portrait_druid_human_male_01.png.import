@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7ckmwagrsgtk"
-path="res://.godot/imported/portrait_druid_human_female_01.png-cdfc7f5034d67b7116bd51d02746731a.ctex"
+path="res://.godot/imported/portrait_druid_human_male_01.png-b535fae8a33836e554b693590ed6b881.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_druid_human_female_01.png"
-dest_files=["res://.godot/imported/portrait_druid_human_female_01.png-cdfc7f5034d67b7116bd51d02746731a.ctex"]
+source_file="res://assets/art/characters/portrait_druid_human_male_01.png"
+dest_files=["res://.godot/imported/portrait_druid_human_male_01.png-b535fae8a33836e554b693590ed6b881.ctex"]
 
 [params]
 
