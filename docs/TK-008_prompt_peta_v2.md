@@ -1,7 +1,7 @@
 # TK-008 revisi: Prompt peta Ashford (tanpa nama dan dengan nama)
 
 ## Aturan umum
-* Acuan: `Mythweaver_Visual_Style_Bible_v3_4_MAP.md`. Versi A mengikuti Bible; versi B (bertuliskan nama) adalah pengecualian dari aturan tanpa teks.
+* Acuan: `Mythweaver_Visual_Style_Bible_v3_4_MAP.md`. Versi A (tanpa teks) dipakai di game; nama ditimpa teks yang bisa diterjemahkan. Versi B hanya referensi, tidak masuk game.
 * 1 gambar per request, maksimal 3 lampiran, PNG.
 * Selesaikan world map dulu; hasil yang disetujui jadi acuan gaya 3 desa.
 * Koordinat: x% dari kiri, y% dari atas. Bila hasil bukan 16:9, semua lokasi tetap di area 16:9 tengah.
@@ -10,20 +10,20 @@
 ## 1. World map
 
 ### A. Tanpa nama
-Lampiran: `sketsa_label_worldmap_03.png`, `background_worldmap_01.png` (gaya saja), `environment_ashford_keep_dark_v02.png` (bentuk keep saja)
+Lampiran: `sketsa_label_worldmap_05.png`, `background_worldmap_01.png` (gaya saja), `environment_ashford_keep_dark_v02.png` (bentuk keep saja)
 
 ```text
 ## Request:
 Generic medieval parchment map, hand-drawn in dark brown-black ink on aged parchment. Pictorial map with small buildings, trees and hills seen from a high three-quarter bird's-eye view, north at the top. Firm clean ink outlines, simple flat cel-style color washes in muted forest green, earth brown, steel grey, slate blue and antique gold, clean readable shapes, parchment visible between landmarks, subtle worn edges. No time of day, no sky, no horizon, no weather, no mist, no cast sunlight. Flat, viewed straight on, landscape 16:9, the parchment fills the entire frame edge to edge.
-Attachments: (1) sketsa_label_worldmap_03.png = exact layout. (2) background_worldmap_01.png = painting style only; its layout is wrong, do not copy it. (3) environment_ashford_keep_dark_v02.png = shape of the keep only, ignore its white background.
+Attachments: (1) sketsa_label_worldmap_05.png = exact layout. (2) background_worldmap_01.png = painting style only; its layout is wrong, do not copy it. (3) environment_ashford_keep_dark_v02.png = shape of the keep only, ignore its white background.
 Scale: a wide highland valley about 13 x 10 miles. Buildings are small symbols so the land feels large. Keep plenty of bare parchment and calm ground around every landmark.
 Outer ring (outer 12% of each side, no landmarks): mountain ranges north and west with narrow passes, moorland southwest, deep forest east and southeast, farmland and the pass road south.
 Exactly FOUR settlements exist and no others: (1) Ashford, palisaded village (34%, 52%); (2) mill hamlet with willows and water mill on the river bank (20%, 52%); (3) quarry and shepherd hamlet with burial cairns (20%, 76%); (4) the ruined keep (34%, 43%). No extra houses, chapel village or hamlet anywhere else.
 Other landmarks: bare rocky hills with quarry cuts (34%, 20%); forest edge (49%, 52%); mossy crossroads stone (54%, 56%); marker stone where the lantern light ends (62%, 55%); hunter's hut (68%, 65%); broken temple with roots and torches (78%, 50%); timber gate on the south road (34%, 82%).
-Keep: small square walled enclosure on a hill with corner turrets and one very tall round tower topped by a domed open lantern that is lit. Unlike the reference, the walls are broken, the courtyard well is cracked, and the green banners with a golden tree are torn. Only the tower is intact.
-Water: one meandering river from the northwestern mountains, south past the mill hamlet, then leaving southwest. One narrow stone-lined man-made channel leaves it at a small weir northwest, runs east between the keep and Ashford, turns south past the forest and leaves at the bottom edge. No other streams, lakes or waterfalls.
-Crossings, exactly these six: timber bridge on the northwest road (21%, 31%); timber bridge west of Ashford (24%, 51%); shallow stone ford on the Cairnholt track (20%, 68%); small stone bridge between keep and Ashford (34%, 47%); timber bridge on the east road (44%, 51%); plank bridge on the southern track (49%, 60%).
-Roads: paint every brown line of the sketch and no others.
+Keep: small square walled enclosure on a low rise surrounded by the water moat with corner turrets and one very tall round tower topped by a domed open lantern that is lit. Unlike the reference, the walls are broken, the courtyard well is cracked, and the green banners with a golden tree are torn. Only the tower is intact.
+Water: one meandering river from the northwestern mountains, south past the mill hamlet, then leaving southwest. One narrow stone-lined man-made channel leaves the river at a small weir northwest, runs east downhill to the keep, forms a closed defensive moat ring around the foot of the keep, flows out of the east side of the moat, turns south past the forest and leaves at the bottom edge. No other streams, lakes or waterfalls.
+Crossings, exactly these seven: timber bridge on the northwest road (21%, 31%); timber bridge west of Ashford (24%, 51%); shallow stone ford on the Cairnholt track (20%, 68%); wooden drawbridge over the moat on the south side of the keep, its only gate (34%, 47%); small stone bridge over the channel west of the keep (30%, 43%); timber bridge on the east road (44%, 51%); plank bridge on the southern track (49%, 60%).
+Roads: paint every brown line of the sketch and no others. The north road goes around the west side of the moat, not through the keep; only a short road from Ashford enters the keep.
 A flat antique-gold wash spreads from the keep and ends at one curved ink line across the eastern forest (not a full ring); beyond it a muted slate-blue wash.
 The sketch is a position guide only. Do not paint its dots, squares, labels, distances, legend, flat colors or guide lines.
 No text, letters or numbers anywhere in the painting.
@@ -32,20 +32,20 @@ Output: 2560x1440 PNG, file name background_worldmap_02.png
 ```
 
 ### B. Dengan nama
-Lampiran: `sketsa_label_worldmap_03.png`, `background_worldmap_01.png` (gaya saja), `environment_ashford_keep_dark_v02.png` (bentuk keep saja)
+Lampiran: `sketsa_label_worldmap_05.png`, `background_worldmap_01.png` (gaya saja), `environment_ashford_keep_dark_v02.png` (bentuk keep saja)
 
 ```text
 ## Request:
 Generic medieval parchment map, hand-drawn in dark brown-black ink on aged parchment. Pictorial map with small buildings, trees and hills seen from a high three-quarter bird's-eye view, north at the top. Firm clean ink outlines, simple flat cel-style color washes in muted forest green, earth brown, steel grey, slate blue and antique gold, clean readable shapes, parchment visible between landmarks, subtle worn edges. No time of day, no sky, no horizon, no weather, no mist, no cast sunlight. Flat, viewed straight on, landscape 16:9, the parchment fills the entire frame edge to edge.
-Attachments: (1) sketsa_label_worldmap_03.png = exact layout. (2) background_worldmap_01.png = painting style only; its layout is wrong, do not copy it. (3) environment_ashford_keep_dark_v02.png = shape of the keep only, ignore its white background.
+Attachments: (1) sketsa_label_worldmap_05.png = exact layout. (2) background_worldmap_01.png = painting style only; its layout is wrong, do not copy it. (3) environment_ashford_keep_dark_v02.png = shape of the keep only, ignore its white background.
 Scale: a wide highland valley about 13 x 10 miles. Buildings are small symbols so the land feels large. Keep plenty of bare parchment and calm ground around every landmark.
 Outer ring (outer 12% of each side, no landmarks): mountain ranges north and west with narrow passes, moorland southwest, deep forest east and southeast, farmland and the pass road south.
 Exactly FOUR settlements exist and no others: (1) Ashford, palisaded village (34%, 52%); (2) mill hamlet with willows and water mill on the river bank (20%, 52%); (3) quarry and shepherd hamlet with burial cairns (20%, 76%); (4) the ruined keep (34%, 43%). No extra houses, chapel village or hamlet anywhere else.
 Other landmarks: bare rocky hills with quarry cuts (34%, 20%); forest edge (49%, 52%); mossy crossroads stone (54%, 56%); marker stone where the lantern light ends (62%, 55%); hunter's hut (68%, 65%); broken temple with roots and torches (78%, 50%); timber gate on the south road (34%, 82%).
-Keep: small square walled enclosure on a hill with corner turrets and one very tall round tower topped by a domed open lantern that is lit. Unlike the reference, the walls are broken, the courtyard well is cracked, and the green banners with a golden tree are torn. Only the tower is intact.
-Water: one meandering river from the northwestern mountains, south past the mill hamlet, then leaving southwest. One narrow stone-lined man-made channel leaves it at a small weir northwest, runs east between the keep and Ashford, turns south past the forest and leaves at the bottom edge. No other streams, lakes or waterfalls.
-Crossings, exactly these six: timber bridge on the northwest road (21%, 31%); timber bridge west of Ashford (24%, 51%); shallow stone ford on the Cairnholt track (20%, 68%); small stone bridge between keep and Ashford (34%, 47%); timber bridge on the east road (44%, 51%); plank bridge on the southern track (49%, 60%).
-Roads: paint every brown line of the sketch and no others.
+Keep: small square walled enclosure on a low rise surrounded by the water moat with corner turrets and one very tall round tower topped by a domed open lantern that is lit. Unlike the reference, the walls are broken, the courtyard well is cracked, and the green banners with a golden tree are torn. Only the tower is intact.
+Water: one meandering river from the northwestern mountains, south past the mill hamlet, then leaving southwest. One narrow stone-lined man-made channel leaves the river at a small weir northwest, runs east downhill to the keep, forms a closed defensive moat ring around the foot of the keep, flows out of the east side of the moat, turns south past the forest and leaves at the bottom edge. No other streams, lakes or waterfalls.
+Crossings, exactly these seven: timber bridge on the northwest road (21%, 31%); timber bridge west of Ashford (24%, 51%); shallow stone ford on the Cairnholt track (20%, 68%); wooden drawbridge over the moat on the south side of the keep, its only gate (34%, 47%); small stone bridge over the channel west of the keep (30%, 43%); timber bridge on the east road (44%, 51%); plank bridge on the southern track (49%, 60%).
+Roads: paint every brown line of the sketch and no others. The north road goes around the west side of the moat, not through the keep; only a short road from Ashford enters the keep.
 A flat antique-gold wash spreads from the keep and ends at one curved ink line across the eastern forest (not a full ring); beyond it a muted slate-blue wash.
 The sketch is a position guide only. Do not paint its dots, squares, labels, distances, legend, flat colors or guide lines.
 Write ONLY these place names, spelled exactly, once each, in small dark ink lettering beside the landmark without covering it: Perbukitan Batu, Ashford Keep, Ashford, Willowford, Cairnholt, Tepi Hutan Timur, Persimpangan, Batas Cahaya, Pondok Pemburu, Kuil Tua, Jalan ke Kota Guild. No other text, no numbers, no legend.
@@ -145,6 +145,7 @@ Output: 1920x1080 PNG, file name background_village_cairnholt_named_01.png
 
 ## Cek hasil
 - [ ] Hanya Ashford, Willowford, Cairnholt, dan Keep; tidak ada desa tambahan.
-- [ ] Enam jembatan/penyeberangan ada; sungai dan saluran sesuai sketsa.
+- [ ] Parit mengelilingi keep penuh; hanya satu gerbang lewat jembatan angkat.
+- [ ] Tujuh jembatan/penyeberangan ada; sungai dan saluran sesuai sketsa.
 - [ ] Posisi meleset paling banyak sekitar 3% (cek dengan menumpuk sketsa).
 - [ ] Versi A tanpa teks; versi B ejaan nama tepat.

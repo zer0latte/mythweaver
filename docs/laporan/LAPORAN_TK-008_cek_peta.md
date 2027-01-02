@@ -18,23 +18,26 @@
 | 6 | Keep tidak sama dengan aset isometrik (tanpa lentera di puncak menara) |
 | 7 | Ukuran 1920x1080, diminta 2560x1440 |
 
-## Perubahan sketsa (`sketsa_label_worldmap_03.png`)
-- Nama lokasi, jarak jalan, keterangan, dan nama jembatan ditambahkan.
-- Sungai dibuat berkelok; saluran batu bercabang dari satu titik (tanpa ujung buntu).
-- Enam penyeberangan (nama usulan): Jembatan Utara, Willow, Warden, Timur, Selatan, dan Penyeberangan Cairn.
-- Jalur langsung Persimpangan - Pondok (3 mil) ditambahkan sesuai tabel jarak.
-- Posisi titik lokasi tidak berubah. `sketsa_polos_worldmap_04.png` adalah cadangan tanpa tulisan.
+## Perubahan sketsa (`sketsa_label_worldmap_05.png`)
+- Saluran batu buatan dari sungai membentuk parit (moat) mengelilingi Ashford Keep, lalu keluar ke selatan.
+- Keep diletakkan di gundukan rendah, bukan bukit tinggi, supaya parit berisi air masuk akal.
+- Keep hanya punya satu gerbang (jembatan angkat, sisi selatan). Jalan ke Perbukitan memutar lewat barat parit.
+- Tujuh penyeberangan; tambahan: Jembatan Barat Keep.
+- Nama lokasi, jarak, dan keterangan tetap. Posisi titik lokasi tidak berubah.
+
+## Keputusan director
+1. Saluran buatan sebagai parit keep: **disetujui**.
+2. Game memakai versi tanpa teks; nama ditimpa teks terjemahan: **disetujui**.
+3. Ukuran: director menanyakan 2560x1440 atau cukup 1920x1080. **Usul:** world map 2560x1440, peta desa 1920x1080.
+   - 1920x1080 cukup bila peta tidak bisa di-zoom.
+   - Dengan zoom, 2560x1440 memberi detail sekitar 1,33x lebih banyak per sisi. Zoom di atas itu tetap mulai buram di layar 1080p ke atas.
+   - Memori tekstur tanpa kompresi sekitar 14,7 MB berbanding 8,3 MB.
+   - Harus dihasilkan asli; memperbesar gambar 1920x1080 tidak menambah detail. API OpenAI mendukung ukuran kustom ini pada model tertentu; ChatGPT bisa saja tetap memberi ukuran lain, jadi cek hasilnya.
 
 ## Referensi Ashford Keep
-- **Isometrik benteng: lampirkan**, untuk bentuk saja. Aset itu masih utuh, jadi prompt meminta dinding runtuh dan panji sobek sesuai kerangka.
-- **Ilustrasi landscape: jangan.** Langit senja dan komposisinya bertentangan dengan gaya perkamen.
-
-## Perlu keputusan director
-1. Saluran timur sebagai saluran batu buatan (belum tercatat disetujui) dan nama jembatan.
-2. Versi bernama: teks di gambar tidak bisa diterjemahkan lewat `tr()`. Usul: game memakai versi tanpa nama.
-3. Terima 1920x1080 atau tetap 2560x1440. Posisi dalam persen, jadi tata letak tidak berubah.
+Lampirkan isometrik benteng untuk bentuk saja (dinding dibuat runtuh, panji sobek). Ilustrasi landscape tidak dilampirkan.
 
 ## Catatan
-- Generator gambar bisa tetap meleset; bila perlu, perbaiki per bagian dengan edit gambar.
-- Bible v3.4 belum saya ubah (pengecualian teks untuk versi B belum dicatat).
+- Nama jembatan masih usulan.
+- Bible v3.4 belum diubah.
 - Commit dan push dilakukan director.
