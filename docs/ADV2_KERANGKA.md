@@ -1,145 +1,218 @@
-# ADVENTURE 2: RITE OF THE DEATH SERVANT - KERANGKA (T-144, PM-2)
+# ADVENTURE 2: RITE OF THE DEATH SERVANT - KERANGKA v2 (T-144, PM-2)
 
-Status: USULAN, belum disetujui director. Belum ada kode.
-Sumber: LORE_ASHFORD_v3.md bagian 6, Style Bible v2.1, kode dan laporan repo s.d. T-117.
-Tanda **[K#]** = perlu keputusan director (daftar di bagian 9).
+Status: DRAF, belum disetujui director, jangan di-push. Belum ada kode.
+Sumber: LORE_ASHFORD_v3.md, Style Bible v2.1, kode dan laporan repo s.d. T-117.
+Semua nama, tokoh, dan cerita sisi di sini usulan baru. **[K#]** = keputusan director (bagian 13).
 
-## 1. Inti cerita
-- Pedang Warden Pertama hilang dari crypt. Necromancer ("Si Jubah") akan mempersembahkannya di Kuil Tua untuk memanggil lich.
-- Tujuan: tembus Hutan Timur, gagalkan ritual, bawa pulang pedang.
-- Lentera menyala (radius 6 mil): di dalam batas cahaya tidak ada goblin, tapi mayat tetap bangkit karena pedang hilang. Di luar batas, goblin masih ada.
-- Kuil (±9 mil) di luar jangkauan cahaya.
-- Panjang: 4 combat, 1 long rest, 5 ilustrasi wajib + 3 opsional [K1].
+## 1. Inti
+- Pedang Warden Pertama hilang. Si Jubah akan mempersembahkannya di Kuil Tua untuk memanggil lich.
+- Ritual baru bisa dilakukan saat bulan mati, beberapa malam lagi. Itu alasan ada waktu untuk side quest [K1].
+- Di dalam cahaya lentera (radius 6 mil dari keep) tidak ada goblin, tetapi mayat bangkit karena pedang hilang. Masalah desa: undead, binatang, dan manusia.
+- Susunan: Crypt (E1) -> hub 3 desa (side quest + eksplorasi) -> perjalanan ke kuil -> boss.
 
-## 2. Level dan bekal
-- Mulai level 2, naik ke level 3 saat long rest (milestone) [K2].
-- Level 3 sekarang hanya menambah HP dan slot spell level 1. Slot level 2, spell level 2, subclass, dan fitur class belum ada. Usul PT2: terima itu dulu, fitur menyusul bertahap.
-- Potion dari Persuasion Adv 1 harus terbawa. Di kode sekarang adventure baru mereset level ke 1 dan mengosongkan inventory, jadi perlu sistem bawa karakter [K3].
-- Potion belum punya tombol pakai di combat.
+## 2. Level
+Mulai level 2. Naik level lewat milestone.
+| Syarat | Level |
+|---|---|
+| Selesai Crypt | 2 |
+| 2 side quest | 3 |
+| 4 side quest | 4 |
+| Sampai Pondok Pemburu dalam keadaan level 4 | 5 |
 
-## 3. Alur adegan
+Ada 5 side quest. Untuk level 5 cukup 4. Pemain yang melewatkan quest tetap boleh maju dengan level lebih rendah [K2].
+
+**Peringatan:** kode sekarang berhenti di level 4 (StatBuilder MAX_LEVEL). Level 5 butuh: ASI di level 4, Extra Attack, skala cantrip, slot dan spell level 2-3, serta fitur class. Ini pekerjaan terbesar di rencana ini [K3].
+
+## 3. World map (rancangan)
 ```
-S1 Crypt -> E1 -> S2 Kantor (persiapan) -> S3 Batas Cahaya -> P1 pilih rute
-   P1 jalan setapak -> E2a (goblin) ---+
-   P1 kuburan lama  -> E2b (undead) ---+-> S4 Pondok (long rest, Lv 3)
--> S5 Pelataran Kuil -> E3 -> S6 Ruang Altar -> E4 Boss -> S7 Akhir
+                              U
+                   [PERBUKITAN BATU] 4 mil U dari keep
+                            |
+                     [ASHFORD KEEP]
+                            | 1 mil
+ [WILLOWFORD]---3 mil---[ASHFORD]--3 mil--[TEPI HUTAN]--3 mil--[BATAS CAHAYA]--3 mil--[KUIL TUA]
+                        /   |                          |            |
+                  5 mil/    | 48 mil             [PERSIMPANGAN]  [PONDOK PEMBURU]
+           [CAIRNHOLT]      |                      4 mil T        7 mil T
+                       [KOTA GUILD] S
 ```
-ID di data: awali `A2_` supaya tidak bentrok dengan Adventure 1.
-
-| ID | Lokasi | Isi | Pilihan / cek |
+Semua berada di Lembah Ashford, kecuali Kota Guild. Jarak "T" dihitung dari Desa Ashford.
+| Dari -> ke | Jarak | Jalan kaki | Dalam cahaya? |
 |---|---|---|---|
-| S1 | Crypt | Segel hangus, altar kosong, bekas bilah. Maren merasa bersalah. Lantai retak, mayat penjaga bangun. | Investigation DC 12: berhasil = tahu segel dikikis pelan dari luar, pemain duluan di E1 |
-| S2 | Kantor Maren | Rute ke kuil, Maren dan Bram. Warga masih cemas: cahaya menyala tapi kuburan bergerak. | Pilih pendamping [K4]. Persuasion DC 13: +1 Holy Water |
-| S3 | Tepi hutan | Cahaya lentera berakhir seperti garis di tanah. Pendant padam. | Narasi saja |
-| P1 | Persimpangan | Dua jalan ke kuil | A: jalan setapak (Survival DC 12). B: kuburan lama (Religion DC 12) [K5] |
-| S4 | Pondok pemburu | Istirahat. Maren cerita soal Warden Pertama dan lich. | Perception DC 13 saat jaga: berhasil = lihat prosesi berjubah, Stealth di S5 dapat advantage |
-| S5 | Pelataran Kuil | Obor, nyanyian, penjaga | Stealth DC 13: berhasil = E3 berkurang 1 musuh, pemain duluan |
-| S6 | Ruang Altar | Pedang di altar, ritual berjalan. Si Jubah bicara. | Insight DC 14: berhasil = tahu lilin ritual melindunginya (lihat E4) [K6] |
-| S7 | Fajar di kuil | Pedang diambil, ritual putus. Dari bawah altar terdengar satu napas. | Akhir, kail Adventure 3 [K7] |
+| Ashford -> Keep | 1 mil | 40 menit | ya |
+| Keep -> Perbukitan Batu | 4 mil | 2 jam 40 menit (sulit) | ya |
+| Ashford -> Willowford | 3 mil | 1 jam | ya |
+| Ashford -> Cairnholt | 5 mil | 1 jam 40 menit | ya |
+| Willowford -> Cairnholt | 4 mil | 1 jam 20 menit | ya |
+| Ashford -> Tepi Hutan Timur | 3 mil | 1 jam | ya |
+| Ashford -> Persimpangan | 4 mil | 1 jam 40 menit | ya |
+| Ashford -> Batas Cahaya | ±6 mil | ±3 jam | tepi |
+| Ashford -> Pondok Pemburu | 7 mil | 3 jam 40 menit | tidak |
+| Ashford -> Kuil Tua | 9 mil | 5 jam | tidak |
 
-Cek gagal tidak pernah menghentikan cerita (aturan T-027).
+Patokan: jalan 3 mil per jam, medan sulit (hutan lebat, bukit) setengahnya. Ini memakai usulan jarak lore bagian 3 yang belum disetujui [K4].
 
-## 4. Encounter (1 pemain + 1 pendamping)
-| ID | Lokasi | Musuh | Jika cek berhasil | Fungsi |
+## 4. Deskripsi lokasi
+**Lembah Ashford.** Lembah sempit di dataran tinggi. Musim gugur datang awal, kabut turun sebelum senja dan bertahan sampai siang. Malam hari cahaya emas dari menara mewarnai kabut.
+
+**Ashford Keep.** Benteng tua di atas bukit: dinding runtuh, sumur retak, panji hijau berpohon emas yang sobek. Hanya menara yang utuh, dengan lentera menyala di puncak. Di bawahnya crypt berbau tanah basah, rune pintunya hangus.
+
+**Desa Ashford.** Desa terbesar. Rumah batu beratap kayu, ladang kecil, pagar dan satu gerbang menghadap jalan lembah. Jendela masih dipalang. Di belakang kapel kecil ada pemakaman yang tanahnya bergerak tiap malam.
+
+**Willowford.** Dusun penggilingan di penyeberangan sungai dangkal, dikelilingi pohon willow. Kincir air besar berderit, jembatan papan, lumbung gandum, dan pasar kecil di depan penggilingan.
+
+**Cairnholt.** Dusun tambang batu dan gembala di padang berangin. Rumah rendah dari batu susun, kandang domba, bengkel pandai besi yang asapnya tidak putus. Di atas dusun ada tumpukan batu makam (cairn) dari zaman Warden Pertama.
+
+**Perbukitan Batu.** Punggung bukit gundul penuh celah dan bongkahan. Bekas tambang tua dan angin kencang.
+
+**Hutan Timur.** Pohon rapat, akar licin, jalan setapak jarang dilewati. Cahaya lentera menembus sebagian, lalu berhenti seperti garis di tanah.
+
+**Persimpangan.** Tonggak batu lumutan. Satu jalan setapak lama, satu lagi melewati kuburan dengan nisan miring.
+
+**Pondok Pemburu.** Pondok reyot di luar cahaya, dengan tungku batu dan jebakan berkarat di dinding. Tempat istirahat terakhir.
+
+**Kuil Tua.** Reruntuhan lebih tua dari keep di jantung hutan. Pilar patah dililit akar, pelataran berobor, dan ruang altar setengah terbenam dengan lingkaran ukiran di lantai.
+
+**Kota Guild.** Di luar lembah, 2 hari jalan. Hanya disebut dalam cerita, belum bisa dikunjungi.
+
+## 5. Desa: tokoh, tempat, toko
+Gold belum ada di kode [K5]. Harga mengikuti SRD 5.1.
+
+### Desa Ashford
+- NPC: Warden Maren (pemimpin), Bram (prajurit muda), Oda (pembuat lilin, ibu yang menghitung lilin), Pak Wendel dan Pak Harl (dua tetua di sumur).
+- Tempat: kantor Maren, kapel dan pemakaman, sumur desa.
+- Toko: **Gudang Warden**: Potion of Healing 50 gp (stok 2), antitoxin 50 gp, leather armor 10 gp.
+
+### Willowford
+- NPC: Tilda Marsh (kepala penggilingan), Perrin Reed (pedagang keliling halfling), Ilse Copperwell (pendeta dwarf), Old Fenn (tukang perahu).
+- Tempat: penggilingan, lumbung, penyeberangan, kuil kecil tepi sungai.
+- Toko: **Lapak Perrin**: Potion of Healing 50 gp (stok 3), Holy Water 25 gp, studded leather 45 gp.
+
+### Cairnholt
+- NPC: Brenna Holt (pandai besi), Sela Thornwood (pemburu half-elf), Gorrek (pekerja tambang half-orc), Nan Ysolde (gembala tua, tahu dongeng lich).
+- Tempat: bengkel, kandang, tambang tua, cairn.
+- Toko: **Bengkel Brenna**: chain shirt 50 gp, scale mail 50 gp, chain mail 75 gp, silvering senjata 100 gp.
+
+## 6. Side quest (maks 2 per desa)
+| ID | Desa | Quest | Isi | Cek kunci | Musuh | Reward |
+|---|---|---|---|---|---|---|
+| A1 | Ashford | Tanah yang Bergerak | Tenangkan pemakaman bersama Bram | Religion DC 12: berhasil = 1 zombie tidak bangkit | 2 zombie + 1 skeleton warrior | 40 gp, 1 Holy Water |
+| W1 | Willowford | Tikus di Lumbung | Gandum musim dingin habis dimakan tikus raksasa | Investigation DC 12: temukan sarang, pemain duluan | 4 giant rat | 50 gp, 2 Potion of Healing |
+| W2 | Willowford | Yang Terseret Arus | Mayat lama muncul dari sungai dan membawa Old Fenn | Athletics DC 13: gagal = mulai dengan HP -5 | 3 zombie | 60 gp, Cloak of Protection; Ilse bisa direkrut |
+| C1 | Cairnholt | Domba dan Taring | Serigala turun; ternyata ada perampok yang menggiringnya | Survival DC 13: lacak sarang. Intimidation DC 14: perampok menyerah | 2 wolf + 2 bandit | 70 gp, +1 Weapon; Gorrek ikut di C2 |
+| C2 | Cairnholt | Cairn Terbuka | Penjaga kuno bangkit di makam batu | History DC 13: baca prasasti, 1 skeleton tetap tidur | 3 skeleton warrior + 1 skeleton archer | 80 gp, pilih Boots of Elvenkind atau Pearl of Power; Sela bisa direkrut; petunjuk kelemahan ritual |
+
+Total reward quest 300 gp. Cek gagal tidak menghentikan quest.
+
+## 7. Eksplorasi
+Tiap titik sekali coba (aturan T-027). Semua opsional.
+| ID | Tempat | Cek | Berhasil | Gagal |
 |---|---|---|---|---|
-| E1 | Crypt | 2 skeleton warrior | pemain duluan | Pemanasan undead |
-| E2a | Jalan setapak | 2 goblin scout + 1 goblin archer | pemain duluan | Serangan jarak jauh, rintangan pohon |
-| E2b | Kuburan lama | 2 zombie + 1 skeleton archer | pemain duluan | Musuh lambat tapi alot |
-| E3 | Pelataran kuil | 2 cultist + 1 zombie + 1 skeleton archer | tanpa zombie, pemain duluan | Banyak target |
-| E4 | Ruang altar | Necromancer + 2 skeleton warrior | lihat [K6] | Boss |
+| X1 | Sumur Ashford | Insight DC 10 | info jalan ke dua dusun | tidak ada |
+| X2 | Keep, gudang runtuh | Investigation DC 13 | 1 Potion of Healing | reruntuhan, HP -4 |
+| X3 | Keep, ruang arsip | Arcana DC 14 | tahu cara kerja lilin ritual | tidak dapat petunjuk |
+| X4 | Penyeberangan Willowford | Perception DC 12 | kantong 25 gp | terpeleset, HP -3 |
+| X5 | Pasar Willowford | Persuasion DC 13 | diskon toko 20% | tidak ada diskon |
+| X6 | Tambang tua | Athletics DC 13 | 30 gp perak | longsor, HP -6 |
+| X7 | Perbukitan Batu | Survival DC 12 | jalan pintas, lihat kuil dari atas | tersesat, 2 wolf menyerang |
+| X8 | Batas Cahaya | Religion DC 12 | restu: +1 Holy Water | pendant dingin, tanpa efek |
+| X9 | Kuburan lama | Stealth DC 13 | lewat tanpa bertarung | 2 zombie bangkit |
+| X10 | Pondok Pemburu (jaga malam) | Perception DC 13 | lihat prosesi berjubah, advantage Stealth di kuil | disergap 2 cultist sebelum istirahat selesai |
 
-Keseimbangan belum disimulasikan. Archer berjangkauan 16 tile, jadi tiap map perlu rintangan yang cukup. Class HP rendah paling berisiko di E3 dan E4.
+Usul: HP akibat gagal tidak boleh membuat HP di bawah 1.
 
-### Data musuh
-| Musuh | Status | AC / HP | Serangan | Catatan |
-|---|---|---|---|---|
-| goblin_scout, goblin_archer, skeleton_archer, skeleton_warrior | sudah ada | sesuai enemy_database | - | - |
-| zombie | baru, SRD 5.1 | 8 / 22 | +3, 1d6+1 | gerak 4 tile (SRD 20 ft). Undead Fortitude butuh kode baru [K8] |
-| cultist | baru, SRD 5.1 | 12 / 9 | +3, 1d6+1 | manusia |
-| necromancer | baru, adaptasi SRD 5.1 Cult Fanatic | 13 / 33 | +4, 1d4+2, 2x | spell boss butuh kode baru [K9] |
+## 8. Ally NPC
+Maks 2 pendamping dalam combat: Maren + 1 pilihan [K6].
+| Nama | Status | Race / Class / Lv | STR | DEX | CON | INT | WIS | CHA | HP | AC | Serangan |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Warden Maren | permanen | Human Fighter 2 | 14 | 12 | 10 | 11 | 13 | 14 | 16 | 16 | +4, 1d8+2 |
+| Bram | sementara (A1) | Human Fighter 1 | 13 | 12 | 12 | 10 | 10 | 11 | 11 | 16 | +3, 1d6+1 |
+| Gorrek | sementara (C2) | Half-Orc Barbarian 3 | 17 | 13 | 15 | 8 | 12 | 10 | 32 | 13 | +5, 1d12+3 |
+| Perrin Reed | sementara (W1) | Halfling Rogue 2 | 8 | 17 | 14 | 13 | 12 | 11 | 17 | 14 | +5, 1d8+3 |
+| Ilse Copperwell | permanen (sesudah W2) | Hill Dwarf Cleric 3 | 14 | 8 | 15 | 10 | 16 | 12 | 27 | 15 | +4, 1d6+2; spell +5, DC 13 |
+| Sela Thornwood | permanen (sesudah C2) | Half-Elf Ranger 3 | 10 | 16 | 14 | 8 | 14 | 14 | 28 | 16 | +5, 1d8+3, jarak 30 tile |
 
-Angka dari ingatan PM-2, **belum dicocokkan dengan PDF SRD**. DEV-3 wajib cek sebelum dipakai. Ghoul sengaja tidak dipakai: paralysis terlalu keras untuk satu pemain.
+- HP dan AC Maren dan Bram sama dengan ally_database; skor ability mereka usulan baru.
+- Gerak: 6 tile, kecuali Ilse dan Perrin 5.
+- Untuk boss, ally permanen ikut naik ke level 5 (HP naik, Extra Attack untuk Maren dan Sela) [K7].
+- Keterbatasan kode: NPC hanya bergerak dan menyerang otomatis. Heal Ilse, Rage Gorrek, dan Sneak Attack Perrin butuh kode baru.
 
-## 5. Pilihan pemain
-| Pilihan | Efek | Sudah didukung kode? |
+## 9. Alur utama
+| ID | Lokasi | Isi | Cek / encounter |
+|---|---|---|---|
+| S1 | Crypt | Altar kosong, segel hangus | Investigation DC 12: pemain duluan. E1: 2 skeleton warrior |
+| S2 | Kantor Maren | Bulan mati sebentar lagi; buka world map | pilih desa |
+| HUB | 3 desa | side quest, toko, eksplorasi | bagian 6 dan 7 |
+| S3 | Batas Cahaya | pendant padam, pilih pendamping | X8 |
+| P1 | Persimpangan | pilih rute | E2a: 3 goblin scout + 2 goblin archer. E2b: 3 zombie + 2 skeleton archer |
+| S4 | Pondok | long rest, naik ke level 5 bila memenuhi syarat | X10 |
+| S5 | Pelataran Kuil | penjaga dan nyanyian | Stealth DC 14. E3: 4 cultist + 2 zombie (berhasil: 3 cultist + 1 zombie) |
+| S6 | Ruang Altar | Si Jubah bicara | Insight DC 14. E4: boss |
+| S7 | Fajar | pedang kembali, satu napas dari bawah altar | akhir |
+
+## 10. Musuh
+| Musuh | AC / HP | Serangan | Status |
+|---|---|---|---|
+| goblin, skeleton | sesuai enemy_database | - | ada |
+| zombie | 8 / 22 | +3, 1d6+1 | baru, SRD 5.1 |
+| giant rat | 12 / 7 | +4, 1d4+2 | baru, SRD 5.1 |
+| wolf | 13 / 11 | +4, 2d4+2 | baru, SRD 5.1 |
+| bandit | 12 / 11 | +3, 1d6+1 | baru, SRD 5.1 |
+| cultist | 12 / 9 | +3, 1d6+1 | baru, SRD 5.1 |
+| Si Jubah | 15 / 66 | 2x +5, 1d6+3 necrotic | buatan sendiri, bukan statblock SRD |
+
+E4: Si Jubah + 2 skeleton warrior + 1 cultist. Bila tahu rahasia lilin (X3, C2, atau Insight), AC boss turun ke 13.
+Untuk pemain level 3-4, usul: boss HP 45 dan tanpa cultist.
+
+Angka SRD dari ingatan PM-2, **belum dicocokkan dengan PDF**. Keseimbangan semua encounter **belum disimulasikan**.
+
+## 11. Aset baru (Style Bible v2.1)
+Nama mengikuti ASET.md. Ilustrasi di `art/environments/rite/` [K8].
+| Jenis | Daftar | Ukuran |
 |---|---|---|
-| Cek skill -> pemain duluan | E1, E2, E3 | Ya (player_first) |
-| Cek skill -> musuh berkurang | E3 | Ya (enemies_player_first) |
-| Persuasion -> item | S2 | Ya |
-| Pendamping Bram / Maren | allies mengikuti pilihan di E1-E4 | Belum |
-| Rute A / B | pindah ke adegan berbeda | Belum: `next` hanya satu per adegan |
-| Rahasia lilin ritual | mengubah E4 | Belum |
+| Ilustrasi wajib | crypt, willowford, cairnholt, light_border, temple_court, altar, sword_recovered | 1920x1080 |
+| Ilustrasi opsional | mill_barn, river, cairn, crossroads, hunter_hut, breath | 1920x1080 |
+| World map | map_world_ashford_01 (tanpa teks, nama ditulis game) | 1920x1080 |
+| Battle map wajib | crypt, graveyard, barn, riverbank, sheep_field, cairn, forest_path, temple_court, temple_altar | 3:2, grid 18x12 |
+| Potret NPC | ilse, sela, gorrek, perrin, tilda, brenna, si_jubah | 512x768 |
+| Potret NPC opsional | oda, fenn, ysolde, wendel, harl | 512x768 |
+| Token | zombie, giant_rat, wolf, bandit, cultist, necromancer, ilse, sela, gorrek, perrin | 512x512 |
+| Item | sword, holy_water, potion, cloak, boots, pearl, weapon_plus1, gold | 256x256 |
 
-Pendamping: Bram (HP 11) atau Maren (HP 16, penyerang lebih kuat). Maren jelas lebih kuat, jadi kalau [K4] disetujui, beri Bram keunggulan, misalnya membawa 1 potion.
-
-## 6. Ilustrasi (1920x1080, sepertiga bawah tenang)
-Usul folder: `assets/art/environments/rite/`, nama `illustration_rite_NN_<adegan>.png` [K10].
-
-| NN | Adegan | Isi gambar | Prioritas |
-|---|---|---|---|
-| 01 | crypt | pintu batu terbelah, rune hangus, altar kosong berdebu | wajib |
-| 02 | light_border | batas cahaya emas di tepi hutan gelap | wajib |
-| 03 | hunter_hut | pondok reyot, api kecil | opsional (pakai 04_campfire Adv 1) |
-| 04 | temple_court | reruntuhan berlumut, obor, sosok berjubah | wajib |
-| 05 | altar | pedang di altar, lingkaran ritual, Si Jubah | wajib |
-| 06 | sword_recovered | pedang terangkat, fajar di sela reruntuhan | wajib |
-| 07 | crossroads | dua jalan: setapak dan nisan miring | opsional |
-| 08 | breath | retakan gelap di bawah altar | opsional |
-
-S2 memakai ulang 08_warden_office.
-
-### Awalan prompt (Style Bible v2.1 bagian 10, persis)
+Awalan prompt (persis):
 ```
 Graphic-novel style dark medieval fantasy illustration, firm clean dark ink outlines, cel shading with crisp shadow edges, saturated colors, high contrast, forest green and antique gold accents, mild heroic proportions, believable anatomy, worn practical materials, strong directional lighting, clean readable shapes.
 ```
-Tambahan environment: `scene fills the entire frame edge to edge, detail on all sides, darker lower-contrast area where UI sits, landscape 16:9`.
-Tambahan potret: `head-to-chest, three-quarter view, plain near-black green background, vertical 2:3`.
-Semua desain orisinal, tanpa teks atau logo, dan dicatat di ledger.
+Environment tambah: `scene fills the entire frame edge to edge, detail on all sides, darker lower-contrast area where UI sits, landscape 16:9`.
+Potret tambah: `head-to-chest, three-quarter view, plain near-black green background, vertical 2:3`.
 
-## 7. Token, potret, map, item, audio
-| File | Ukuran | Keterangan |
-|---|---|---|
-| art/enemies/token_zombie_01.png | 512x512 | wajib |
-| art/enemies/token_cultist_01.png | 512x512 | wajib |
-| art/enemies/token_necromancer_01.png | 512x512 | wajib |
-| art/characters/npcs/portrait_npc_necromancer_01.png | 512x768 | wajib, wajah sebagian tertutup tudung |
-| art/maps/map_crypt_01.png | 3:2, grid 18x12 | E1 |
-| art/maps/map_forest_path_01.png | 3:2 | E2a |
-| art/maps/map_old_graveyard_01.png | 3:2 | E2b |
-| art/maps/map_temple_court_01.png | 3:2 | E3 |
-| art/maps/map_temple_altar_01.png | 3:2 | E4 |
-| art/items/item_first_warden_sword_01.png | 256x256 | item cerita |
-| art/items/item_holy_water_01.png | 256x256 | 2d6 radiant ke undead; tombol pakai belum ada |
-| art/items/item_potion_of_healing_01.png | 256x256 | bila belum ada |
+## 12. Sistem baru yang dibutuhkan dan urutan usulan
+| Tahap | Isi |
+|---|---|
+| 1 | Dukungan adventure kedua (ID Ashford masih tertanam di main.gd, prologue.gd, game_manager.gd); bawa karakter dan inventory dari Adv 1 |
+| 2 | World map, status quest, percabangan adegan, save yang mencatat semuanya |
+| 3 | Gold, toko, layar inventory, pakai potion/Holy Water, equip item |
+| 4 | Level 3-5: ASI, Extra Attack, spell level 2-3, fitur class |
+| 5 | AI ally (heal, fitur), pilih pendamping, musuh dan boss baru |
+| 6 | Aset, lalu tes DEV-4 |
 
-Map: top-down, garis lebih tipis dan kontras lebih rendah daripada token, lantai polos. Audio: pakai musik yang ada; trek boss baru opsional.
+Cakupan ini jauh lebih besar dari kerangka pertama. Usul rilis bertahap [K9]:
+- **2A:** Crypt, world map, Ashford + Willowford, level sampai 4.
+- **2B:** Cairnholt, jalur kuil, boss, level 5.
 
-## 8. Prasyarat teknis (usulan tiket, belum dibuat)
-| Urutan | Akun | Isi |
-|---|---|---|
-| 1 | DEV-3 + DEV-1 + DEV-2 | Dukungan adventure kedua: `ashford_lantern` tertanam di main.gd, prologue.gd, dan game_manager.gd (save); ENCOUNTER_SETUP dan MAPS memakai kunci E1-E3; folder ilustrasi tertanam |
-| 2 | DEV-3 | Bawa karakter, level, inventory dari Adv 1 |
-| 3 | DEV-3 + DEV-2 | Percabangan `next` per pilihan, pendamping pilihan |
-| 4 | DEV-3 + DEV-1 | Musuh baru, token, musik boss (sekarang hanya mengenali goblin_boss) |
-| 5 | DEV-2 | Tombol pakai potion dan Holy Water |
-| 6 | DEV-4 | Tes alur Adv 2 |
-
-Peta dunia, desa, dan eksplorasi bebas ada di target Playtest 2 lama (arsip handoff), tapi tidak masuk kerangka ini. P1 hanya versi sangat sederhana [K11].
-
-## 9. Keputusan director
+## 13. Keputusan director
 | # | Pertanyaan | Saran PM-2 |
 |---|---|---|
-| K1 | Panjang: 4 combat? | Ya |
-| K2 | Mulai Lv 2, naik Lv 3 di pondok, fitur class menyusul? | Ya |
-| K3 | Karakter lanjut dari Adv 1, atau boleh juga karakter baru Lv 2? | Dua-duanya; karakter baru paling cepat untuk tes |
-| K4 | Pendamping dipilih, atau tetap (Maren ikut, Bram jaga desa)? | Tetap Maren untuk versi pertama (hemat kode) |
-| K5 | Dua rute? | Ya, kalau map E2b sanggup dibuat; kalau tidak, E2a saja |
-| K6 | Lilin ritual: tahu = necromancer AC turun 2, atau cuma narasi? | AC 13 jadi 15 bila tidak tahu, 13 bila tahu |
-| K7 | Lich: ritual putus total, atau setengah terbangun? | Satu napas saja, jadi kail |
-| K8 | Undead Fortitude dipasang? | Tunda |
-| K9 | Boss pakai spell? | Versi pertama melee saja, spell menyusul |
-| K10 | Folder dan pola nama ilustrasi Adv 2? | `environments/rite/` |
-| K11 | Eksplorasi/peta masuk PT2? | Tidak, tiket terpisah |
-| K12 | Nama necromancer? | Tetap "Si Jubah / The Robed Man" sampai Adv 3 |
-| K13 | Usulan jarak di lore bagian 3 (masih belum disetujui) dipakai? | Ya, S3 bergantung padanya |
-| K14 | Kalah di ritual karena kelamaan (batas ronde)? | Tidak untuk PT2 |
+| K1 | Alasan waktu "bulan mati" dipakai? Ada batas jumlah hari? | Pakai, tanpa hitungan hari |
+| K2 | Boleh lawan boss sebelum level 5? | Boleh, dengan versi boss lebih ringan |
+| K3 | Tetap target level 5? | Ya, tapi di rilis 2B |
+| K4 | Usulan jarak dipakai? | Ya |
+| K5 | Ada gold dan toko? | Ya, sederhana (beli saja) |
+| K6 | Jumlah pendamping? | Maren + 1 pilihan |
+| K7 | Ally permanen bisa tumbang selamanya? | Tidak, pulih sesudah combat |
+| K8 | Folder ilustrasi `environments/rite/`? | Ya |
+| K9 | Rilis bertahap 2A / 2B? | Ya |
+| K10 | Nama desa, tokoh, dan quest cocok? | Silakan ganti |
+| K11 | Karakter baru boleh langsung main Adv 2? | Ya, mulai level 2 |
+| K12 | Goblin hanya muncul di luar cahaya? | Ya, sesuai fungsi lentera |
+| K13 | Dua rute ke kuil tetap? | Ya |
