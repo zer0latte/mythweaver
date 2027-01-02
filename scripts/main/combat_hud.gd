@@ -753,7 +753,7 @@ func info_for(id: String) -> Array:
 
 	if id == "berry":
 		var berries: Dictionary = ItemData.ITEM_DATABASE["healing_berries"]
-		return [str(berries["name"]), tr("Action. Eat one berry to recover %d HP.") % berries["heal_flat"]]
+		return [str(berries["name"]), tr("Bonus action. Eat one berry to recover %d HP.") % berries["heal_flat"]]
 
 	if ACTION_INFO.has(id):
 		return [tr(ACTION_INFO[id][0]), describe_action(id)]

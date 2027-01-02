@@ -2249,8 +2249,6 @@ func get_actions() -> Array[Dictionary]:
 			"wild_shape", "%s (%d/%d)" % [tr("WOLF FORM"), uses - wild_shape_used, uses],
 			get_wild_shape_block_reason()))
 
-	append_berry_action(actions)
-
 	return actions
 
 
@@ -3355,6 +3353,7 @@ func get_bonus_actions() -> Array[Dictionary]:
 			spell_block_reason(id)))
 
 	append_supply_actions(actions)
+	append_berry_action(actions)
 
 	return actions
 
@@ -3368,7 +3367,7 @@ func append_supply_actions(actions: Array[Dictionary]) -> void:
 			"potion", "%s x%d" % [tr("POTION"), potions], get_potion_block_reason()))
 
 
-# GOODBERRY (SRD): MAKAN 1 BERRY = ACTION, PULIH 1 HP
+# GOODBERRY (SRD 5.2.1): MAKAN 1 BERRY = BONUS ACTION, PULIH 1 HP
 func append_berry_action(actions: Array[Dictionary]) -> void:
 
 	var berries: int = GameManager.get_item_qty("healing_berries")
@@ -3445,8 +3444,8 @@ func get_berry_block_reason() -> String:
 	if wolf_hp > 0:
 		return tr("Not in beast form")
 
-	if player_attack_used:
-		return tr("Action used")
+	if bonus_action_used:
+		return tr("Bonus used")
 
 	if GameManager.get_player_stat("hp") >= GameManager.get_player_stat("max_hp"):
 		return tr("HP is full")
@@ -3459,7 +3458,7 @@ func use_potion_action() -> void:
 	use_supply("potion_of_healing")
 
 
-# POTION MEMAKAI BONUS ACTION, BERRY MEMAKAI ACTION
+# 1 POTION ATAU 1 BERRY PER BONUS ACTION
 func use_supply(item_id: String) -> void:
 
 	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING or dice_rolling:
@@ -3479,10 +3478,7 @@ func use_supply(item_id: String) -> void:
 	if used == 0:
 		return
 
-	if berry:
-		player_attack_used = true
-	else:
-		bonus_action_used = true
+	bonus_action_used = true
 
 	var healed: int = GameManager.get_player_stat("hp") - hp_before
 

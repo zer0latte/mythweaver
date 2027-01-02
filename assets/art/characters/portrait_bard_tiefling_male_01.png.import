@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtuwmd3jhrqf7"
-path="res://.godot/imported/portrait_bard_tiefling_male_01.png-5e861741ed5aff1f8a29da2f134b14b5.ctex"
+uid="uid://c64tvmeja5iy"
+path="res://.godot/imported/portrait_bard_tiefling_male_02.png-49d3cffc253ec4b9add6cffe43bbacf9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/characters/portrait_bard_tiefling_male_01.png"
-dest_files=["res://.godot/imported/portrait_bard_tiefling_male_01.png-5e861741ed5aff1f8a29da2f134b14b5.ctex"]
+source_file="res://assets/art/characters/portrait_bard_tiefling_male_02.png"
+dest_files=["res://.godot/imported/portrait_bard_tiefling_male_02.png-49d3cffc253ec4b9add6cffe43bbacf9.ctex"]
 
 [params]
 

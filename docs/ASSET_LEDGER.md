@@ -670,3 +670,5 @@ Prompt rencana (teks final belum dikonfirmasi). Bagian umum untuk A dan B:
 | assets/art/characters/races/race_*.webp (9) | potret ras buatan director, diperkecil ke 600x750 | generator dan lisensi: director isi | belum dicek | catat prompt dan generator |
 | assets/art/items/item_*.webp (3) | referensi buatan director, diperkecil ke 512 | generator dan lisensi: director isi | belum dicek | catat prompt |
 | assets/art/characters/portrait_monk_gnome_male_01.png | buatan director, diperkecil ke 512x768 | generator dan lisensi: director isi | belum dicek | catat prompt |
+
+| assets/art/characters/portrait_{barbarian,bard,druid,fighter}_*.png (40 baru, T-147) | akun GPT director | generator dan lisensi: director isi | belum dicek | catat prompt |
