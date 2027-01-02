@@ -43,7 +43,11 @@ const ACTION_INFO: Dictionary = {
 	"smite_toggle": ["Divine Smite", "When ON, a melee hit spends a spell slot for extra radiant damage, more against undead."],
 	"turn_undead": ["Turn Undead", "Action. Undead within 6 tiles make a Wisdom save or flee for up to 10 rounds, until damaged. Shares one use per fight with Preserve Life."],
 	"preserve_life": ["Preserve Life", "Action. Restore HP to you and allies within 6 tiles, up to half their maximum. Shares one use per fight with Turn Undead."],
-	"wild_shape": ["Wild Shape: Wolf", "Action. Fight as a wolf with its own HP, bite, and speed. No spells while transformed."],
+	"wild_shape": ["Wild Shape", "Action. Choose a beast form with its own HP, AC, attacks, and speed. No spells while transformed."],
+	"beast:wolf": ["Wolf", "HP 11, AC 13, speed 8. Bite +4, 2d4+2; target may fall prone (STR DC 11). Advantage when an ally is next to the target."],
+	"beast:boar": ["Boar", "HP 11, AC 11, speed 8. Tusk +3, 1d6+1. Charge: move 4 tiles straight for +1d6 and a chance to knock prone. Relentless: survives one hit of 7 or less with 1 HP."],
+	"beast:panther": ["Panther", "HP 13, AC 12, speed 10. Bite +4, 1d6+2. Pounce: move 4 tiles straight to claw (1d4+2); if it falls prone, bite as a bonus action."],
+	"beast:black_bear": ["Black Bear", "HP 19, AC 11, speed 8. Two attacks: Bite +3, 1d6+2 and Claw +3, 2d4+2."],
 	"revert_form": ["Revert Form", "Bonus action. Return to your normal form."]}
 
 # T-137: SUMMARY DATABASE DIPAKAI BILA SESUAI DENGAN YANG JALAN DI GAME.
@@ -112,6 +116,12 @@ var context_info: Label
 var context_status: Label
 var context_buttons: HBoxContainer
 var confirm_button: Button
+var target_row: HBoxContainer
+var target_label: Label
+var amount_panel: ColorRect
+var amount_text: Label
+var amount_less: Button
+var amount_more: Button
 var cancel_button: Button
 
 var enemy_panel: PanelContainer
@@ -160,6 +170,7 @@ func _ready() -> void:
 
 	build_ui()
 	build_info_panel()
+	build_amount_panel()
 
 	# PALING AKHIR SUPAYA TAMPIL DI ATAS SEMUA PANEL HUD
 
@@ -272,6 +283,25 @@ func build_ui() -> void:
 
 	context_status = make_label(14, Color(0.75, 0.80, 0.90))
 	context_box.add_child(context_status)
+
+	# PANAH GANTI TARGET (MUNCUL BILA ADA LEBIH DARI 1 SASARAN)
+	target_row = HBoxContainer.new()
+	target_row.add_theme_constant_override("separation", 8)
+	context_box.add_child(target_row)
+
+	var previous_button: Button = make_button("<", "target_prev", Color(0.28, 0.28, 0.34), 64)
+	previous_button.custom_minimum_size = Vector2(64, 64)
+	target_row.add_child(previous_button)
+
+	target_label = make_label(16, COLOR_PARCHMENT)
+	target_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	target_row.add_child(target_label)
+
+	var next_button: Button = make_button(">", "target_next", Color(0.28, 0.28, 0.34), 64)
+	next_button.custom_minimum_size = Vector2(64, 64)
+	target_row.add_child(next_button)
 
 	context_buttons = HBoxContainer.new()
 	context_buttons.add_theme_constant_override("separation", 8)
@@ -753,7 +783,7 @@ func info_for(id: String) -> Array:
 
 	if id == "berry":
 		var berries: Dictionary = ItemData.ITEM_DATABASE["healing_berries"]
-		return [str(berries["name"]), tr("Bonus action. Eat one berry to recover %d HP.") % berries["heal_flat"]]
+		return [str(berries["name"]), tr("Bonus action. Eat as many berries as you like, %d HP each.") % berries["heal_flat"]]
 
 	if ACTION_INFO.has(id):
 		return [tr(ACTION_INFO[id][0]), describe_action(id)]
@@ -895,6 +925,56 @@ func build_info_panel() -> void:
 	box.add_child(close_button)
 
 	info_panel.hide()
+
+
+# POPUP JUMLAH BERRY
+func build_amount_panel() -> void:
+
+	amount_panel = ColorRect.new()
+	amount_panel.color = Color(0, 0, 0, 0.55)
+	amount_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(amount_panel)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	amount_panel.add_child(center)
+
+	var panel: PanelContainer = make_panel(COLOR_YELLOW)
+	panel.custom_minimum_size = Vector2(440, 0)
+	center.add_child(panel)
+
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+
+	var title: Label = make_label(26, COLOR_YELLOW)
+	use_title_font(title, 26)
+	title.text = tr("Eat berries")
+	box.add_child(title)
+
+	amount_text = make_label(22, COLOR_PARCHMENT)
+	amount_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(amount_text)
+
+	var steps: HBoxContainer = HBoxContainer.new()
+	steps.add_theme_constant_override("separation", 8)
+	box.add_child(steps)
+	amount_less = make_button("-", "berry_less", Color(0.28, 0.28, 0.34), 72)
+	amount_more = make_button("+", "berry_more", Color(0.28, 0.28, 0.34), 72)
+	for button in [amount_less, amount_more,
+			make_button("MAX", "berry_max", Color(0.45, 0.30, 0.55), 72)]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		steps.add_child(button)
+
+	var answers: HBoxContainer = HBoxContainer.new()
+	answers.add_theme_constant_override("separation", 8)
+	box.add_child(answers)
+	for button in [make_button("EAT", "berry_confirm", Color(0.15, 0.50, 0.20), BUTTON_H),
+			make_button("CANCEL", "berry_cancel", Color(0.55, 0.18, 0.18), BUTTON_H)]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		answers.add_child(button)
+
+	amount_panel.hide()
 
 
 func show_info(id: String) -> void:
@@ -1076,6 +1156,20 @@ func update_state(state: Dictionary) -> void:
 		state.get("context_color", Color.WHITE))
 	context_status.text = state.get("status_line", "")
 
+	var targets: int = state.get("target_count", 0)
+	target_row.visible = targets > 1
+	# PANEL ATTACK LEBIH TINGGI: BARIS STATUS DAN TOMBOL CENTER MEMBERI TEMPAT
+	context_status.visible = targets <= 1
+	target_label.text = "%s %d/%d" % [tr("Target"), state.get("target_number", 0), targets]
+
+	var prompt: Dictionary = state.get("berry_prompt", {})
+	amount_panel.visible = not prompt.is_empty()
+	if amount_panel.visible:
+		amount_text.text = "%d / %d\n+%d HP  (%s %d)" % [
+			prompt["count"], prompt["max"], prompt["heal"], tr("owned:"), prompt["owned"]]
+		amount_less.disabled = prompt["count"] <= 1
+		amount_more.disabled = prompt["count"] >= prompt["max"]
+
 	context_buttons.visible = state.get("show_context_buttons", false)
 	confirm_button.text = state.get("confirm_text", "CONFIRM")
 	confirm_button.disabled = not state.get("confirm_enabled", true)
@@ -1113,7 +1207,8 @@ func update_state(state: Dictionary) -> void:
 
 	# T-131: PANEL 4+ TOMBOL NAIK SAMPAI POJOK KANAN ATAS, CENTER DISEMBUNYIKAN DULU
 	var shown: int = state.get("actions" if menu == "action" else "bonus_actions", []).size()
-	center_button.visible = not (submenu_panel.visible and shown >= 4)
+	center_button.visible = (not (submenu_panel.visible and shown >= 4)
+		and not (context_panel.visible and state.get("target_count", 0) > 1))
 
 	# PERINTAH
 

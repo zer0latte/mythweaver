@@ -143,6 +143,7 @@ const Dice = preload("res://scripts/systems/dice.gd")
 const StatBuilder = preload("res://scripts/systems/stat_builder.gd")
 const AdventureData = preload("res://scripts/data/adventure_database.gd")
 const SpellData = preload("res://scripts/data/spell_database.gd")
+const ItemDatabase = preload("res://scripts/data/item_database.gd")
 const AllyDatabase = preload("res://scripts/data/ally_database.gd")
 
 # TOKEN NPC PEMBANTU (T-092). "radius" Vector2 KARENA POTRET MAREN TIDAK PERSEGI
@@ -165,11 +166,11 @@ var player_art: Dictionary = {} # kosong = token gambar lama
 
 # SAVING THROW MUSUH (SRD). DEX MEMAKAI dex_mod DARI enemy_database
 const ENEMY_SAVES: Dictionary = {
-	"goblin_scout": {"wis": -1, "con": 0},
-	"goblin_archer": {"wis": -1, "con": 0},
-	"goblin_boss": {"wis": -1, "con": 0},
-	"skeleton_archer": {"wis": -1, "con": 2},
-	"skeleton_warrior": {"wis": -1, "con": 2}
+	"goblin_scout": {"str": -1, "wis": -1, "con": 0},
+	"goblin_archer": {"str": -1, "wis": -1, "con": 0},
+	"goblin_boss": {"str": 0, "wis": -1, "con": 0},
+	"skeleton_archer": {"str": 0, "wis": -1, "con": 2},
+	"skeleton_warrior": {"str": 0, "wis": -1, "con": 2}
 }
 const BLESS_ROUNDS: int = 10
 const MENU_ACTIONS: int = 5
@@ -326,13 +327,45 @@ const ARCHERY_BONUS: int = 2 # Fighting Style Ranger
 const DEFENSE_AC_BONUS: int = 1 # Fighting Style Paladin
 const REPELLING_BLAST_TILES: int = 2 # 10 ft
 const SLOT_COST_SORCERY_POINTS: int = 2 # membuat slot level 1
-# Wolf, SRD 5.1 (bentuk Wild Shape CR 1/4)
-const WOLF_HP: int = 11
-const WOLF_AC: int = 13
-const WOLF_ATTACK_BONUS: int = 4
-const WOLF_DAMAGE: String = "2d4+2"
-const WOLF_MOVEMENT: int = 8 # 40 ft
-const WOLF_RING_COLOR: Color = Color(0.75, 0.5, 0.25)
+# BENTUK WILD SHAPE, ANGKA SRD 5.1. Wolf, Boar, Panther = CR 1/4; Black Bear = CR 1/2, SRD baru mengizinkannya di level 4, dipasang
+# di level 2 atas permintaan director. "face"/"crop" = posisi wajah di gambar token
+const BEASTS: Dictionary = {
+	"wolf": {"name": "Wolf", "hp": 11, "ac": 13, "movement": 8,
+		"attacks": [{"name": "Bite", "bonus": 4, "damage": "2d4+2", "kind": "pierce", "prone_dc": 11}],
+		"saves": {"str": 1, "dex": 2, "con": 1}, "pack_tactics": true,
+		"ring": Color(0.75, 0.5, 0.25), "face": Vector2(0.56, 0.38), "crop": 0.34},
+	"boar": {"name": "Boar", "hp": 11, "ac": 11, "movement": 8,
+		"attacks": [{"name": "Tusk", "bonus": 3, "damage": "1d6+1", "kind": "slash"}],
+		"saves": {"str": 1, "dex": 0, "con": 1},
+		"charge": {"dc": 11, "extra": "1d6"}, "relentless": 7,
+		"ring": Color(0.72, 0.35, 0.2), "face": Vector2(0.64, 0.55), "crop": 0.34},
+	"panther": {"name": "Panther", "hp": 13, "ac": 12, "movement": 10,
+		"attacks": [{"name": "Bite", "bonus": 4, "damage": "1d6+2", "kind": "pierce"}],
+		"pounce": {"name": "Claw", "bonus": 4, "damage": "1d4+2", "kind": "slash", "prone_dc": 12},
+		"saves": {"str": 2, "dex": 2, "con": 0},
+		"ring": Color(0.55, 0.45, 0.85), "face": Vector2(0.64, 0.45), "crop": 0.31},
+	"black_bear": {"name": "Bear", "hp": 19, "ac": 11, "movement": 8,
+		"attacks": [
+			{"name": "Bite", "bonus": 3, "damage": "1d6+2", "kind": "pierce"},
+			{"name": "Claw", "bonus": 3, "damage": "2d4+2", "kind": "slash"}],
+		"saves": {"str": 2, "dex": 0, "con": 2},
+		"ring": Color(0.5, 0.35, 0.22), "face": Vector2(0.66, 0.41), "crop": 0.31}}
+const CHARGE_TILES: int = 4 # 20 ft garis lurus (Charge / Pounce)
+const BEAST_TOKEN_PATH: String = "res://assets/art/characters/forms/token_%s_druid_01.png"
+
+# TK-006: TAMENG AC DI KIRI BAWAH TOKEN + BAR HP BENTUK BEAST
+const AC_BADGE_OFFSET: Vector2 = Vector2(-21, 10)
+const COLOR_BADGE_FILL: Color = Color("1f2725") # Panel Slate
+const COLOR_BADGE_LINE: Color = Color("c9a867") # Antique Gold
+const COLOR_BADGE_RAISED: Color = Color("5fbf7f") # Emerald, dicerahkan supaya terbaca
+const COLOR_BADGE_TEXT: Color = Color("e8e0cc") # Parchment
+const COLOR_BEAST_BAR: Color = Color(0.86, 0.55, 0.1) # amber
+const TOKEN_FONT: Font = preload("res://assets/fonts/Alegreya-Bold.ttf")
+
+# TK-006: TOKEN PEMAIN TEMBUS PANDANG SELAMA HIDDEN
+const HIDDEN_ALPHA: float = 0.4
+const HIDE_FADE_TIME: float = 0.35
+
 # NPC PEMBANTU: SRD 30 ft = 6 tile (ally_database.gd masih menulis 3)
 const ALLY_MOVEMENT: int = 6
 var class_features: Dictionary = {} # id -> record ability_database
@@ -340,7 +373,17 @@ var reckless: bool = false
 var action_surge_used: bool = false
 var channel_used: bool = false
 var wild_shape_used: int = 0
-var wolf_hp: int = 0 # > 0 = sedang berbentuk serigala
+var beast_hp: int = 0 # > 0 = sedang berbentuk beast
+var beast_id: String = "" # bentuk terakhir; tetap terisi sesudah kembali (untuk animasi)
+var beast_hp_pending: int = 0 # bar beast belum turun sampai serangan sampai
+var beast_absorbed_last: int = 0 # damage yang ditahan beast pada serangan terakhir
+var beast_art: Dictionary = {} # id -> token; kosong = file tidak ada
+var beast_page: bool = false # true = menu ACTION menampilkan pilihan bentuk
+var active_attack: Dictionary = {} # serangan beast yang sedang dilempar
+var move_origin: Vector2i = Vector2i.ZERO # awal gerak terakhir (Charge / Pounce)
+var relentless_used: bool = false
+var berry_prompt: int = 0 # > 0 = popup jumlah berry terbuka
+var player_token_alpha: float = 1.0
 var ki_spent: int = 0
 var dodging: bool = false
 var is_hiding: bool = false
@@ -699,12 +742,26 @@ func _notification(what: int) -> void:
 		go_back()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 
 	if hud != null:
 		hud.update_state(build_hud_state())
 
 	sync_destination_ghost()
+	update_hidden_fade(delta)
+
+
+# TK-006: MEMUDAR SAAT HIDDEN, KEMBALI PENUH BEGITU TIDAK HIDDEN (APA PUN SEBABNYA)
+func update_hidden_fade(delta: float) -> void:
+
+	var target: float = HIDDEN_ALPHA if is_hiding else 1.0
+
+	if player_token_alpha == target:
+		return
+
+	player_token_alpha = move_toward(
+		player_token_alpha, target, delta * (1.0 - HIDDEN_ALPHA) / HIDE_FADE_TIME)
+	queue_redraw()
 
 
 # ==================================================
@@ -784,8 +841,8 @@ func handle_pinch(event: InputEventScreenDrag) -> void:
 
 
 func get_player_movement_max() -> int:
-	if wolf_hp > 0:
-		return WOLF_MOVEMENT
+	if beast_hp > 0:
+		return int(BEASTS[beast_id]["movement"])
 
 	var movement: int = GameManager.get_player_stat("movement")
 
@@ -957,6 +1014,7 @@ func begin_player_turn(message: String) -> void:
 
 	movement_remaining = get_player_movement_max()
 	movement_budget = movement_remaining
+	move_origin = player_grid_position
 
 	# BERSIHKAN SISA SELEKSI / MENU / PREVIEW DARI GILIRAN SEBELUMNYA
 
@@ -1332,8 +1390,14 @@ func feature_value(id: String, key: String, fallback: Variant) -> Variant:
 
 func player_ac() -> int:
 
-	if wolf_hp > 0:
-		return WOLF_AC
+	if beast_hp > 0:
+		return int(BEASTS[beast_id]["ac"])
+
+	return player_base_ac()
+
+
+# AC BENTUK ASLI TANPA EFEK SEMENTARA
+func player_base_ac() -> int:
 
 	var bonus: int = 0
 
@@ -1341,6 +1405,13 @@ func player_ac() -> int:
 		bonus = DEFENSE_AC_BONUS
 
 	return GameManager.get_player_stat("ac") + bonus
+
+
+# AC YANG BERLAKU SAAT INI (BENTUK BEAST + SHIELD), SESUAI BENTUK YANG SEDANG TERLIHAT
+func player_shown_ac() -> int:
+
+	var ac: int = int(BEASTS[beast_id]["ac"]) if shown_beast_hp() > 0 else player_base_ac()
+	return ac + (5 if shield_active else 0)
 
 
 func uses_cantrip() -> bool:
@@ -1351,8 +1422,8 @@ func uses_cantrip() -> bool:
 
 func weapon_attack_bonus() -> int:
 
-	if wolf_hp > 0:
-		return WOLF_ATTACK_BONUS
+	if beast_hp > 0:
+		return int(current_attack()["bonus"])
 
 	if (GameManager.selected_class == "Ranger" and has_feature("fighting_style")
 			and is_player_ranged()):
@@ -1365,8 +1436,8 @@ func weapon_attack_bonus() -> int:
 
 func weapon_damage_dice() -> String:
 
-	if wolf_hp > 0:
-		return WOLF_DAMAGE
+	if beast_hp > 0:
+		return str(current_attack()["damage"])
 
 	if uses_cantrip():
 		return str(GameManager.player_data["weapon"]["damage"])
@@ -1381,7 +1452,7 @@ static func feet_to_tiles(feet: int) -> int:
 
 func weapon_range() -> int:
 
-	if wolf_hp > 0:
+	if beast_hp > 0:
 		return 1
 
 	return feet_to_tiles(int(GameManager.player_data["weapon"]["range_ft"]))
@@ -1390,7 +1461,7 @@ func weapon_range() -> int:
 # SENJATA JARAK JAUH BOLEH SAMPAI long_range_ft, DENGAN DISADVANTAGE (SRD)
 func weapon_max_range() -> int:
 
-	if wolf_hp > 0:
+	if beast_hp > 0:
 		return 1
 
 	return maxi(weapon_range(), feet_to_tiles(int(GameManager.player_data["weapon"]["long_range_ft"])))
@@ -1405,7 +1476,7 @@ func spell_range(id: String) -> int:
 
 func is_player_ranged() -> bool:
 
-	return wolf_hp == 0 and GameManager.player_data["weapon"]["ranged"]
+	return beast_hp == 0 and GameManager.player_data["weapon"]["ranged"]
 
 
 func is_enemy_adjacent_to_player() -> bool:
@@ -1423,9 +1494,10 @@ func is_enemy_adjacent_to_player() -> bool:
 func has_player_disadvantage(enemy: Dictionary = {}) -> bool:
 
 	return (
-		(wolf_hp == 0 and GameManager.player_data["attack_disadvantage"])
+		(beast_hp == 0 and GameManager.player_data["attack_disadvantage"])
 		or (is_player_ranged() and is_enemy_adjacent_to_player())
-		or (not enemy.is_empty() and get_distance_to_player(enemy) > weapon_range()))
+		or (not enemy.is_empty() and get_distance_to_player(enemy) > weapon_range())
+		or is_prone_far(enemy, player_grid_position))
 
 
 func unit_can_hit(unit: Dictionary, tile: Vector2i) -> bool:
@@ -1584,6 +1656,14 @@ func enemy_take_turn(enemy: Dictionary) -> String:
 	if enemy.get("slowed", false):
 		enemy_speed = maxi(0, enemy_speed - 2)
 
+	# TK-006: BANGUN DARI PRONE MEMAKAI SETENGAH GERAK (SRD)
+	if enemy.get("prone", false):
+		enemy["prone"] = false
+		enemy_speed -= int(enemy_speed / 2.0)
+		queue_redraw()
+
+	enemy["turn_speed"] = enemy_speed
+
 	var reaction_log: Array[String] = []
 
 	# TURN UNDEAD: LARI, TANPA SERANGAN DAN TANPA REACTION, SAMPAI KENA DAMAGE
@@ -1711,7 +1791,8 @@ func enemy_attack_ally(
 		ranged_adjacent: bool,
 		label: String) -> String:
 
-	var mode: String = attack_mode(false, ranged_adjacent or enemy.get("mocked", false))
+	var mode: String = attack_mode(false,
+		ranged_adjacent or enemy.get("mocked", false) or enemy.get("prone", false))
 	enemy["mocked"] = false
 	var result: Dictionary = dice.attack_test(int(enemy["attack_bonus"]), int(ally["ac"]), mode)
 
@@ -1886,7 +1967,9 @@ func can_opportunity_attack(watcher: Dictionary, mover: Dictionary, next_tile: V
 
 func ally_attack(ally: Dictionary, enemy: Dictionary, label: String) -> String:
 
-	var mode: String = attack_mode(is_guided(enemy), false)
+	var mode: String = attack_mode(
+		is_guided(enemy) or is_prone_near(enemy, ally["grid_position"]),
+		is_prone_far(enemy, ally["grid_position"]))
 	enemy["guided_until"] = 0
 	var result: Dictionary = dice.attack_test(int(ally["attack_bonus"]) + ally_bless_die(ally), int(enemy["ac"]), mode)
 
@@ -2097,6 +2180,7 @@ func request_attack() -> void:
 
 	combat_message = "Attack %s? Confirm or Cancel." % str(enemy["name"])
 	change_state(CmdState.CONFIRM_ATTACK)
+	focus_target()
 
 
 func confirm_attack() -> void:
@@ -2163,6 +2247,11 @@ func attack_enemy() -> void:
 	player_attack_used = true
 	weapon_attack_action_used = true
 	attacked_since_last_turn = true
+
+	if beast_hp > 0:
+		await beast_attack(enemy)
+		return
+
 	var result: Dictionary = weapon_attack_roll(enemy)
 	await show_player_die(result["chosen"])
 
@@ -2289,7 +2378,7 @@ func get_actions() -> Array[Dictionary]:
 	if has_feature("wild_shape"):
 		var uses: int = int(feature_value("wild_shape", "uses_per_short_rest", 0))
 		actions.append(feature_entry(
-			"wild_shape", "%s (%d/%d)" % [tr("WOLF FORM"), uses - wild_shape_used, uses],
+			"wild_shape", "%s (%d/%d)" % [tr("WILD SHAPE"), uses - wild_shape_used, uses],
 			get_wild_shape_block_reason()))
 
 	return actions
@@ -2449,6 +2538,8 @@ func move_enemy(
 
 	use_nimble_escape(enemy, path)
 
+	var steps: int = 0
+
 	for next_tile in path:
 
 		# KELUAR DARI JANGKAUAN PEMAIN: SERANGAN SEBELUM MELANGKAH
@@ -2467,6 +2558,18 @@ func move_enemy(
 
 		if int(enemy["hp"]) <= 0:
 			break
+
+		# TK-006: DIJATUHKAN BITE DI TENGAH JALAN = BANGUN BILA SISA GERAK CUKUP
+		if enemy.get("prone", false):
+			var speed: int = int(enemy.get("turn_speed", enemy.get("movement", 3)))
+			if steps + int(speed / 2.0) >= speed:
+				break
+			enemy["prone"] = false
+			enemy["turn_speed"] = speed - int(speed / 2.0)
+
+		if steps >= int(enemy.get("turn_speed", path.size())):
+			break
+		steps += 1
 
 		add_footprints(enemy["grid_position"], next_tile, FOOTPRINT_ENEMY)
 		enemy["grid_position"] = next_tile
@@ -2537,6 +2640,17 @@ func player_opportunity_attack(enemy: Dictionary) -> String:
 	player_reaction_used = true
 	attacked_since_last_turn = true
 
+	if beast_hp > 0:
+		# 1 SERANGAN SAJA; BERUANG MEMAKAI CAKAR
+		var attacks: Array = BEASTS[beast_id]["attacks"]
+		var swipe: String = "YOUR OPPORTUNITY %s" % await beast_strike(enemy, attacks.back())
+		if int(enemy["hp"]) <= 0 and is_same(get_selected_enemy(), enemy) and get_living_enemy_count() > 0:
+			enemy_status_visible = false
+			select_living_enemy()
+		print(swipe)
+		queue_redraw()
+		return swipe
+
 	var result: Dictionary = weapon_attack_roll(enemy)
 	await show_player_die(result["chosen"])
 
@@ -2587,7 +2701,7 @@ func known_spells(casting_time: String) -> Array[String]:
 
 	var result: Array[String] = []
 
-	if wolf_hp > 0:
+	if beast_hp > 0:
 		return result
 
 	var has_slots: bool = GameManager.get_player_stat("spell_slots_max") > 0
@@ -2899,6 +3013,7 @@ func request_spell(id: String) -> void:
 	combat_message = "Cast %s? Confirm or Cancel." % SpellData.SPELL_DATABASE[id]["name"]
 	change_state(CmdState.CONFIRM_ATTACK)
 	pending_spell = id
+	focus_target()
 
 
 func retarget_spell(tile: Vector2i) -> void:
@@ -2910,7 +3025,7 @@ func retarget_spell(tile: Vector2i) -> void:
 			if ((target.is_empty() and tile == player_grid_position)
 					or (wanted != -1 and is_same(target, allies[wanted]))):
 				support_target = target
-				queue_redraw()
+				focus_target()
 				return
 		return
 
@@ -2924,7 +3039,144 @@ func retarget_spell(tile: Vector2i) -> void:
 		return
 
 	selected_enemy_index = index
+	focus_target()
+
+
+# KAMERA KE SASARAN YANG SEDANG DIPILIH
+func focus_target() -> void:
+
+	if pending_spell != "" and SpellData.SPELL_DATABASE[pending_spell].has("heal_dice"):
+		focus_on(player_pixel_position if support_target.is_empty()
+			else grid_to_pixel(support_target["grid_position"]))
+	elif pending_spell != "" and is_self_spell(pending_spell):
+		focus_on_player()
+	else:
+		focus_on(grid_to_pixel(get_selected_enemy()["grid_position"]))
+
+
+# SEMUA SASARAN YANG SAH: {"index": musuh} ATAU {"unit": kawan}, URUT KIRI KE KANAN
+func target_choices() -> Array[Dictionary]:
+
+	var choices: Array[Dictionary] = []
+
+	if cmd_state != CmdState.CONFIRM_ATTACK:
+		return choices
+
+	if pending_spell != "" and SpellData.SPELL_DATABASE[pending_spell].has("heal_dice"):
+		for unit in heal_candidates(pending_spell):
+			choices.append({"unit": unit,
+				"tile": player_grid_position if unit.is_empty() else unit["grid_position"]})
+	elif pending_spell == "" or not is_self_spell(pending_spell):
+		for i in range(enemies.size()):
+			var valid: bool = (can_attack_enemy(enemies[i]) if pending_spell == ""
+				else not spell_targets(pending_spell, enemies[i]).is_empty())
+			if valid:
+				choices.append({"index": i, "tile": enemies[i]["grid_position"]})
+
+	choices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["tile"].x < b["tile"].x or (a["tile"].x == b["tile"].x and a["tile"].y < b["tile"].y))
+
+	return choices
+
+
+# POSISI SASARAN SEKARANG DI DAFTAR; -1 = TIDAK ADA
+func target_position_in(choices: Array[Dictionary]) -> int:
+
+	for i in range(choices.size()):
+		if choices[i].has("index"):
+			if choices[i]["index"] == selected_enemy_index:
+				return i
+		elif is_same(choices[i]["unit"], support_target) or (
+				choices[i]["unit"].is_empty() and support_target.is_empty()):
+			return i
+
+	return -1
+
+
+func cycle_target(step: int) -> void:
+
+	var choices: Array[Dictionary] = target_choices()
+
+	if choices.size() < 2:
+		return
+
+	var next: Dictionary = choices[wrapi(target_position_in(choices) + step, 0, choices.size())]
+
+	if next.has("index"):
+		selected_enemy_index = next["index"]
+		enemy_status_visible = true
+		if pending_spell == "":
+			combat_message = "Attack %s? Confirm or Cancel." % str(get_selected_enemy()["name"])
+	else:
+		support_target = next["unit"]
+
+	focus_target()
 	queue_redraw()
+
+
+# KETERANGAN DI PANEL KONTEKS UNTUK SERANGAN SENJATA / BEAST
+func attack_info(enemy: Dictionary) -> String:
+
+	var bonus: int = weapon_attack_bonus()
+	var damage: String = weapon_damage_dice()
+	var tags: Array[String] = []
+
+	if beast_hp > 0:
+		var plan: Array = attack_plan(enemy)
+		bonus = int(plan[0]["bonus"])
+		var parts: Array[String] = []
+		for attack in plan:
+			parts.append("%s %s" % [attack["name"], attack["damage"]])
+		damage = " + ".join(parts)
+		if charge_ready(enemy):
+			tags.append("POUNCE" if BEASTS[beast_id].has("pounce") else "CHARGE")
+
+	if enemy.get("prone", false):
+		tags.append("PRONE")
+	if is_hiding:
+		tags.append("HIDDEN")
+
+	var distance: int = get_distance_to_player(enemy)
+	var text: String = "%s  HP %d/%d\nd20 +%d vs AC %d\n%s\n%d %s%s" % [
+		enemy["name"], shown_hp(enemy), int(enemy["max_hp"]), bonus, int(enemy["ac"]), damage,
+		distance, "tile" if distance == 1 else "tiles",
+		"" if tags.is_empty() else "  " + " ".join(tags)]
+
+	var mode: String = attack_mode(player_has_advantage(enemy), has_player_disadvantage(enemy))
+	if mode != "normal":
+		text += " (%s)" % mode
+
+	return text
+
+
+# BARIS KEDUA UNTUK SPELL: ANGKA LEMPARAN DAN KONDISI SASARAN
+func spell_info() -> String:
+
+	var spell: Dictionary = SpellData.SPELL_DATABASE[pending_spell]
+	var numbers: Dictionary = spell_numbers()
+
+	if spell.has("heal_dice"):
+		var hp: String = ("%d/%d" % [shown_hp({}), GameManager.get_player_stat("max_hp")]
+			if support_target.is_empty()
+			else "%d/%d" % [shown_hp(support_target), int(support_target["max_hp"])])
+		return "\nHeal %s%+d  |  HP %s" % [spell["heal_dice"], int(numbers["mod"]), hp]
+
+	if is_self_spell(pending_spell):
+		return ""
+
+	var enemy: Dictionary = get_selected_enemy()
+	var text: String = "\nHP %d/%d" % [shown_hp(enemy), int(enemy["max_hp"])]
+
+	if spell.has("attack"):
+		text += "  |  d20 +%d vs AC %d" % [int(numbers["spell_attack_bonus"]), int(enemy["ac"])]
+	elif spell.has("save_ability"):
+		text += "  |  %s save DC %d" % [
+			str(spell["save_ability"]).to_upper(), int(numbers["spell_save_dc"])]
+
+	if spell.has("damage_dice"):
+		text += "\n%s" % spell["damage_dice"]
+
+	return text
 
 
 func spell_confirm_text() -> String:
@@ -3008,9 +3260,7 @@ func cast_spell(id: String) -> void:
 		var healed: int = 0
 		var where: Vector2 = player_pixel_position
 		if support_target.is_empty():
-			var before: int = GameManager.get_player_stat("hp")
-			GameManager.heal_player(amount)
-			healed = GameManager.get_player_stat("hp") - before
+			healed = heal_from_outside(amount)
 		else:
 			healed = heal_ally(support_target, amount)
 			where = grid_to_pixel(support_target["grid_position"])
@@ -3061,7 +3311,8 @@ func cast_spell(id: String) -> void:
 
 func spell_attack(spell: Dictionary, enemy: Dictionary, numbers: Dictionary) -> String:
 
-	var mode: String = attack_mode(player_has_advantage(enemy), is_enemy_adjacent_to_player())
+	var mode: String = attack_mode(player_has_advantage(enemy),
+		is_enemy_adjacent_to_player() or is_prone_far(enemy, player_grid_position))
 	enemy["guided_until"] = 0
 	is_hiding = false
 	var bless: int = bless_die()
@@ -3240,7 +3491,8 @@ static func attack_mode(advantage: bool, disadvantage: bool) -> String:
 
 func enemy_attack_roll(enemy: Dictionary, ranged_adjacent: bool) -> Dictionary:
 
-	var mode: String = attack_mode(reckless, ranged_adjacent or dodging or enemy.get("mocked", false))
+	var mode: String = attack_mode(reckless, ranged_adjacent or dodging
+		or enemy.get("mocked", false) or enemy.get("prone", false))
 	enemy["mocked"] = false
 	var ac: int = player_ac() + (5 if shield_active else 0)
 	var result: Dictionary = dice.attack_test(int(enemy["attack_bonus"]), ac, mode)
@@ -3287,11 +3539,7 @@ func on_player_damaged(damage: int, source: Dictionary) -> String:
 			end_concentration()
 		else:
 			var dc: int = maxi(10, int(damage / 2.0))
-			var data: Dictionary = GameManager.get_player_data()
-			var bonus: int = StatBuilder.modifier(data["abilities"]["con"])
-			if "con" in StatBuilder.class_record(GameManager.selected_class)["saving_throws"]:
-				bonus += StatBuilder.proficiency_bonus(data["level"])
-			var save: Dictionary = dice.roll(1, 20, bonus + bless_die())
+			var save: Dictionary = dice.roll(1, 20, player_save_bonus("con") + bless_die())
 			await show_player_die(save["rolls"][0])
 			if int(save["total"]) < dc:
 				text += " (concentration lost)"
@@ -3470,7 +3718,7 @@ func use_second_wind() -> void:
 # MINUM POTION = BONUS ACTION (T-141)
 func get_potion_block_reason() -> String:
 
-	if wolf_hp > 0:
+	if beast_hp > 0:
 		return tr("Not in beast form")
 
 	if bonus_action_used:
@@ -3484,7 +3732,7 @@ func get_potion_block_reason() -> String:
 
 func get_berry_block_reason() -> String:
 
-	if wolf_hp > 0:
+	if beast_hp > 0:
 		return tr("Not in beast form")
 
 	if bonus_action_used:
@@ -3501,8 +3749,39 @@ func use_potion_action() -> void:
 	use_supply("potion_of_healing")
 
 
-# 1 POTION ATAU 1 BERRY PER BONUS ACTION
-func use_supply(item_id: String) -> void:
+# BERRY: BOLEH LEBIH DARI 1 DALAM SATU BONUS ACTION (ATURAN DIRECTOR)
+func berry_max_count() -> int:
+
+	var heal: int = maxi(1, int(ItemDatabase.ITEM_DATABASE["healing_berries"]["heal_flat"]))
+	var missing: int = GameManager.get_player_stat("max_hp") - GameManager.get_player_stat("hp")
+
+	return mini(GameManager.get_item_qty("healing_berries"), ceili(missing / float(heal)))
+
+
+func open_berry_prompt() -> void:
+
+	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING or dice_rolling:
+		return
+
+	var reason: String = get_berry_block_reason()
+
+	if reason != "" or berry_max_count() <= 0:
+		combat_message = reason
+		return
+
+	change_state(CmdState.MOVE_SELECT)
+	berry_prompt = 1
+
+
+func eat_berries() -> void:
+
+	var count: int = berry_prompt
+	berry_prompt = 0
+	use_supply("healing_berries", count)
+
+
+# 1 POTION, ATAU count BERRY, PER BONUS ACTION
+func use_supply(item_id: String, count: int = 1) -> void:
 
 	if current_turn_phase != PHASE_PLAYER or cmd_state == CmdState.MOVING or dice_rolling:
 		return
@@ -3516,7 +3795,14 @@ func use_supply(item_id: String) -> void:
 		return
 
 	var hp_before: int = GameManager.get_player_stat("hp")
-	var used: int = GameManager.use_berry() if berry else GameManager.use_potion(dice)
+	var used: int = 0
+
+	if berry:
+		count = clampi(count, 1, berry_max_count())
+		for i in range(count):
+			used += GameManager.use_berry()
+	else:
+		used = GameManager.use_potion(dice)
 
 	if used == 0:
 		return
@@ -3528,7 +3814,8 @@ func use_supply(item_id: String) -> void:
 	sfx.play("heal")
 	show_heal_effect(player_pixel_position)
 	show_floating_text(player_pixel_position, "+%d" % healed, Color(0.4, 1.0, 0.5))
-	combat_message = (tr("Healing Berry: +%d HP") if berry else tr("Potion of Healing: +%d HP")) % healed
+	combat_message = (tr("Healing Berries x%d: +%d HP") % [count, healed] if berry
+		else tr("Potion of Healing: +%d HP") % healed)
 	print("SUPPLY ", item_id, " | HEALED: ", healed)
 	change_state(CmdState.MOVE_SELECT)
 
@@ -3596,15 +3883,26 @@ func damage_player(amount: int) -> int:
 		damaged_since_last_turn = true
 		is_hiding = false
 
-	# BENTUK SERIGALA MENAHAN DAMAGE DULU, SISANYA KE HP DRUID
-	var absorbed: int = mini(amount, wolf_hp)
+	# BENTUK BEAST MENAHAN DAMAGE DULU, SISANYA KE HP DRUID
+	var absorbed: int = mini(amount, beast_hp)
+	var through: int = amount - absorbed
+
+	# BOAR - RELENTLESS: DAMAGE <= 7 YANG AKAN MENJATUHKAN MENYISAKAN 1 HP
+	if (beast_hp > 0 and not relentless_used and amount >= beast_hp
+			and amount <= int(BEASTS[beast_id].get("relentless", -1))):
+		relentless_used = true
+		absorbed = beast_hp - 1
+		through = 0
+		show_floating_text(player_pixel_position + Vector2(0, -26), tr("RELENTLESS!"), COLOR_BEAST_BAR)
+
+	beast_absorbed_last = absorbed
 
 	if absorbed > 0:
-		wolf_hp -= absorbed
-		if wolf_hp == 0:
+		beast_hp -= absorbed
+		if beast_hp == 0:
 			end_wild_shape()
 
-	GameManager.take_damage(amount - absorbed)
+	GameManager.take_damage(through)
 
 	return amount
 
@@ -3754,7 +4052,7 @@ func append_level_2_bonus_actions(actions: Array[Dictionary]) -> void:
 		actions.append(feature_entry(
 			"smite_toggle", "%s: AUTO %s" % [tr("DIVINE SMITE"), "ON" if smite_auto else "OFF"], ""))
 
-	if wolf_hp > 0:
+	if beast_hp > 0:
 		actions.append(feature_entry("revert_form", tr("REVERT FORM"), spent))
 
 
@@ -3770,20 +4068,31 @@ func status_text() -> String:
 		words.append(tr("DODGING"))
 	if is_hiding:
 		words.append(tr("HIDDEN"))
-	if wolf_hp > 0:
-		words.append("%s %d/%d" % [tr("WOLF HP"), wolf_hp, WOLF_HP])
+	if shown_beast_hp() > 0:
+		words.append("%s HP %d/%d" % [
+			tr(BEASTS[beast_id]["name"]).to_upper(), shown_beast_hp(), int(BEASTS[beast_id]["hp"])])
 
 	return "" if words.is_empty() else "  ".join(words) + "  "
 
 
-# Reckless Attack, Hide, Guiding Bolt, dan Pack Tactics (serigala)
+# HP DRUID TETAP TERLIHAT KECIL SELAMA BENTUK BEAST
+func druid_hp_line() -> String:
+
+	if shown_beast_hp() <= 0:
+		return ""
+
+	return "%s %d/%d\n" % [tr("HP druid"), shown_hp({}), GameManager.get_player_stat("max_hp")]
+
+
+# Reckless Attack, Hide, Guiding Bolt, dan Pack Tactics (wolf)
 func player_has_advantage(enemy: Dictionary) -> bool:
 
 	return (
 		is_guided(enemy)
 		or is_hiding
 		or (reckless and current_turn_phase == PHASE_PLAYER and not is_player_ranged())
-		or (wolf_hp > 0 and is_ally_next_to(enemy)))
+		or (beast_hp > 0 and BEASTS[beast_id].get("pack_tactics", false) and is_ally_next_to(enemy))
+		or is_prone_near(enemy, player_grid_position))
 
 
 func is_ally_next_to(enemy: Dictionary) -> bool:
@@ -4177,7 +4486,7 @@ func use_preserve_life() -> void:
 		var where: Vector2 = player_pixel_position
 
 		if unit.is_empty():
-			GameManager.heal_player(amount)
+			heal_from_outside(amount)
 		else:
 			heal_ally(unit, amount)
 			where = grid_to_pixel(unit["grid_position"])
@@ -4192,11 +4501,11 @@ func use_preserve_life() -> void:
 	finish_feature(tr("Preserve Life") + " | " + " | ".join(parts))
 
 
-# ---------- DRUID: WILD SHAPE (SERIGALA) ----------
+# ---------- DRUID: WILD SHAPE ----------
 
 func get_wild_shape_block_reason() -> String:
 
-	if wolf_hp > 0:
+	if beast_hp > 0:
 		return tr("Already active")
 
 	if player_attack_used:
@@ -4208,23 +4517,39 @@ func get_wild_shape_block_reason() -> String:
 	return ""
 
 
-func use_wild_shape() -> void:
+# SUBMENU PILIHAN BENTUK
+func get_beast_entries() -> Array[Dictionary]:
 
-	if not has_feature("wild_shape") or get_wild_shape_block_reason() != "":
+	var entries: Array[Dictionary] = []
+
+	for id in BEASTS:
+		var beast: Dictionary = BEASTS[id]
+		entries.append(feature_entry("beast:" + id, "%s\nHP %d - AC %d" % [
+			tr(beast["name"]).to_upper(), beast["hp"], beast["ac"]], get_wild_shape_block_reason()))
+
+	return entries
+
+
+func use_wild_shape(form: String = "wolf") -> void:
+
+	if (not BEASTS.has(form) or not has_feature("wild_shape")
+			or get_wild_shape_block_reason() != ""):
 		return
 
 	var old_movement: int = get_player_movement_max()
 	wild_shape_used += 1
 	player_attack_used = true
-	wolf_hp = WOLF_HP
+	beast_id = form
+	beast_hp = int(BEASTS[form]["hp"])
 	shift_movement(get_player_movement_max() - old_movement)
-	show_floating_text(player_pixel_position, tr("WOLF!"), WOLF_RING_COLOR)
-	finish_feature(tr("Wild Shape: wolf form, +%d HP buffer") % WOLF_HP)
+	var form_name: String = tr(BEASTS[form]["name"])
+	show_floating_text(player_pixel_position, form_name.to_upper() + "!", BEASTS[form]["ring"])
+	finish_feature(tr("Wild Shape: %s form, %d HP") % [form_name.to_lower(), beast_hp])
 
 
 func use_revert_form() -> void:
 
-	if wolf_hp <= 0 or bonus_action_used:
+	if beast_hp <= 0 or bonus_action_used:
 		return
 
 	bonus_action_used = true
@@ -4234,15 +4559,173 @@ func use_revert_form() -> void:
 
 func end_wild_shape() -> void:
 
-	wolf_hp = 0
-	shift_movement(get_player_movement_max() - WOLF_MOVEMENT)
+	beast_hp = 0
+	shift_movement(get_player_movement_max() - int(BEASTS[beast_id]["movement"]))
 	queue_redraw()
+
+
+# ---------- SERANGAN BEAST ----------
+
+func current_attack() -> Dictionary:
+
+	return active_attack if not active_attack.is_empty() else BEASTS[beast_id]["attacks"][0]
+
+
+# GERAK TERAKHIR >= 20 ft LURUS DAN TARGET TEPAT DI DEPAN
+func charge_ready(enemy: Dictionary) -> bool:
+
+	if beast_hp <= 0 or not (BEASTS[beast_id].has("charge") or BEASTS[beast_id].has("pounce")):
+		return false
+
+	var run: Vector2i = player_grid_position - move_origin
+	var straight: bool = run.x == 0 or run.y == 0 or absi(run.x) == absi(run.y)
+
+	return (straight and maxi(absi(run.x), absi(run.y)) >= CHARGE_TILES
+		and enemy["grid_position"] == player_grid_position + run.sign())
+
+
+# DAMAGE DI KARTU PEMAIN; BERUANG PUNYA DUA SERANGAN
+func damage_summary() -> String:
+
+	if beast_hp <= 0:
+		return weapon_damage_dice()
+
+	var parts: Array[String] = []
+
+	for attack in BEASTS[beast_id]["attacks"]:
+		parts.append(str(attack["damage"]))
+
+	return "/".join(parts)
+
+
+# SERANGAN YANG DIPAKAI SATU ACTION ATTACK
+func attack_plan(enemy: Dictionary) -> Array:
+
+	if BEASTS[beast_id].has("pounce") and charge_ready(enemy):
+		return [BEASTS[beast_id]["pounce"]]
+
+	return BEASTS[beast_id]["attacks"]
+
+
+func beast_strike(enemy: Dictionary, attack: Dictionary, charging: bool = false) -> String:
+
+	active_attack = attack
+	var result: Dictionary = weapon_attack_roll(enemy)
+	await show_player_die(result["chosen"])
+
+	sfx.play_attack("", result["success"])
+	var delay: float = animate_attack(
+		{}, player_pixel_position, grid_to_pixel(enemy["grid_position"]), false)
+	var damage: int = 0
+	var rush: Dictionary = BEASTS[beast_id].get("charge", {}) if charging else {}
+
+	if result["success"]:
+		damage = weapon_damage(enemy, result["critical"])
+		if not rush.is_empty():
+			damage += int(dice.damage(rush["extra"], result["critical"])["total"])
+		if result["critical"]:
+			shake_screen(delay)
+
+	var text: String = "%s %s%s" % [tr(attack["name"]), Dice.describe(result),
+		apply_unit_damage(enemy, damage, Color(1.0, 0.9, 0.2), delay,
+			str(attack["kind"]), player_pixel_position)]
+
+	var dc: int = int(rush.get("dc", attack.get("prone_dc", 0)))
+	if result["success"] and dc > 0:
+		text += try_knock_prone(enemy, dc, delay)
+
+	active_attack = {}
+	return text
+
+
+func beast_attack(enemy: Dictionary) -> void:
+
+	var charging: bool = charge_ready(enemy)
+	var pounce: bool = charging and BEASTS[beast_id].has("pounce")
+	var plan: Array = attack_plan(enemy)
+	var parts: Array[String] = []
+	move_origin = player_grid_position # Charge / Pounce hanya sekali per gerak
+
+	for attack in plan:
+		if int(enemy["hp"]) <= 0:
+			break
+		parts.append(await beast_strike(enemy, attack, charging))
+
+	# PANTHER: POUNCE MENJATUHKAN = GIGIT SEBAGAI BONUS ACTION
+	if pounce and enemy.get("prone", false) and int(enemy["hp"]) > 0 and not bonus_action_used:
+		bonus_action_used = true
+		parts.append(await beast_strike(enemy, BEASTS[beast_id]["attacks"][0]))
+
+	combat_message = " | ".join(parts)
+	print("BEAST ATTACK: ", combat_message)
+	after_player_damage_dealt()
 
 
 func shift_movement(difference: int) -> void:
 
 	movement_remaining = maxi(0, movement_remaining + difference)
 	movement_budget = maxi(0, movement_budget + difference)
+
+
+# ---------- TK-006: ATURAN BEAST DAN PRONE ----------
+
+# SAVE PEMAIN; BENTUK BEAST MEMAKAI ANGKANYA SENDIRI UNTUK STR / DEX / CON
+func player_save_bonus(ability: String) -> int:
+
+	if beast_hp > 0 and BEASTS[beast_id]["saves"].has(ability):
+		return int(BEASTS[beast_id]["saves"][ability])
+
+	var data: Dictionary = GameManager.get_player_data()
+	var bonus: int = StatBuilder.modifier(data["abilities"][ability])
+
+	if ability in StatBuilder.class_record(GameManager.selected_class)["saving_throws"]:
+		bonus += StatBuilder.proficiency_bonus(data["level"])
+
+	return bonus
+
+
+# HEAL DARI SPELL / FITUR: SAAT JADI BEAST MENGISI HP BEAST. HASIL = HP PULIH
+func heal_from_outside(amount: int) -> int:
+
+	if beast_hp > 0:
+		var beast_before: int = beast_hp
+		beast_hp = mini(int(BEASTS[beast_id]["hp"]), beast_hp + maxi(amount, 0))
+		queue_redraw()
+		return beast_hp - beast_before
+
+	var before: int = GameManager.get_player_stat("hp")
+	GameManager.heal_player(amount)
+	return GameManager.get_player_stat("hp") - before
+
+
+func is_prone_near(enemy: Dictionary, attacker_tile: Vector2i) -> bool:
+
+	return (enemy.get("prone", false)
+		and tile_distance(attacker_tile, enemy["grid_position"]) <= 1)
+
+
+func is_prone_far(enemy: Dictionary, attacker_tile: Vector2i) -> bool:
+
+	return (enemy.get("prone", false)
+		and tile_distance(attacker_tile, enemy["grid_position"]) > 1)
+
+
+# STR SAVE ATAU PRONE. MENGEMBALIKAN TAMBAHAN TEKS LOG
+func try_knock_prone(enemy: Dictionary, dc: int, delay: float) -> String:
+
+	if int(enemy["hp"]) <= 0 or enemy.get("prone", false):
+		return ""
+
+	var bonus: int = int(ENEMY_SAVES.get(enemy.get("id", ""), {}).get("str", 0))
+	var total: int = int(dice.roll(1, 20, bonus)["total"])
+	var failed: bool = total < dc
+
+	if failed:
+		enemy["prone"] = true
+		show_floating_text(grid_to_pixel(enemy["grid_position"]) + Vector2(0, -26),
+			tr("PRONE!"), COLOR_BEAST_BAR, delay)
+
+	return " | STR save %d vs DC %d %s" % [total, dc, tr("PRONE!") if failed else "OK"]
 
 
 # ==================================================
@@ -4528,6 +5011,9 @@ func change_state(new_state: CmdState) -> void:
 
 	if new_state != CmdState.ACTION_MENU:
 		spell_page = false
+		beast_page = false
+
+	berry_prompt = 0
 
 	cmd_state = new_state
 
@@ -4560,6 +5046,10 @@ func go_back() -> void:
 
 	# TOMBOL BACK / CANCEL / ESC: MUNDUR SATU LEVEL
 
+	if berry_prompt > 0:
+		berry_prompt = 0
+		return
+
 	match cmd_state:
 
 		CmdState.CONFIRM_ATTACK:
@@ -4583,6 +5073,10 @@ func go_back() -> void:
 func confirm_current() -> void:
 
 	# TOMBOL CONFIRM / ENTER / SPACE: SESUAI STATE SAAT INI
+
+	if berry_prompt > 0:
+		eat_berries()
+		return
 
 	match cmd_state:
 
@@ -4776,6 +5270,7 @@ func follow_player(value: Vector2) -> void:
 func execute_movement(path: Array[Vector2i]) -> void:
 
 	change_state(CmdState.MOVING)
+	move_origin = player_grid_position
 
 	var reaction_log: Array[String] = []
 
@@ -4921,6 +5416,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			return
 
+		if berry_prompt > 0:
+			if event.keycode == KEY_ESCAPE:
+				go_back()
+			return
+
+		# GANTI TARGET: PANAH KIRI / KANAN (A / D) SAAT KONFIRMASI SERANGAN
+		if cmd_state == CmdState.CONFIRM_ATTACK:
+			if event.keycode in [KEY_A, KEY_LEFT]:
+				cycle_target(-1)
+				return
+			if event.keycode in [KEY_D, KEY_RIGHT]:
+				cycle_target(1)
+				return
+
 		# DASH (F) / DISENGAGE (G): PINTASAN PC, TOMBOL HUD MENYUSUL
 
 		if event.keycode == KEY_F:
@@ -4985,6 +5494,9 @@ func handle_tap(tap_pos: Vector2) -> void:
 
 	# SAAT POPUP KONFIRMASI TERBUKA, TAP DI PETA DIABAIKAN
 	# (KONFIRMASI / BATAL LEWAT TOMBOL DI HUD)
+
+	if berry_prompt > 0:
+		return
 
 	if cmd_state == CmdState.CONFIRM_ATTACK and pending_spell != "":
 		retarget_spell(Vector2i(
@@ -5262,36 +5774,53 @@ func draw_move_preview() -> void:
 func load_player_art() -> void:
 
 	player_art = {}
+	beast_art = {}
+	for id in BEASTS:
+		beast_art[id] = make_token_art(BEAST_TOKEN_PATH % id, BEASTS[id]["face"], BEASTS[id]["crop"])
 	var portrait_id: String = str(GameManager.player_data.get("portrait_id", ""))
 
 	for portrait in CharacterSelect.PORTRAITS:
 
-		if portrait["id"] != portrait_id or not ResourceLoader.exists(portrait["path"]):
+		if portrait["id"] != portrait_id:
 			continue
 
-		# POTRET DIIMPOR TANPA MIPMAP: BUAT DI SINI SUPAYA TOKEN KECIL TIDAK BINTIK
-		var image: Image = (load(portrait["path"]) as Texture2D).get_image()
+		player_art = make_token_art(portrait["path"], portrait["face_center"], PLAYER_CROP)
 
-		if image.is_compressed():
-			image.decompress()
 
-		image.generate_mipmaps()
+# {} = FILE TIDAK ADA
+func make_token_art(path: String, face: Vector2, crop: float) -> Dictionary:
 
-		player_art = {
-			"texture": ImageTexture.create_from_image(image),
-			"center": portrait["face_center"],
-			"radius": Vector2(
-				PLAYER_CROP,
-				PLAYER_CROP * image.get_width() / image.get_height())}
+	if not ResourceLoader.exists(path):
+		return {}
+
+	# GAMBAR DIIMPOR TANPA MIPMAP: BUAT DI SINI SUPAYA TOKEN KECIL TIDAK BINTIK
+	var image: Image = (load(path) as Texture2D).get_image()
+
+	if image.is_compressed():
+		image.decompress()
+
+	image.generate_mipmaps()
+
+	return {
+		"texture": ImageTexture.create_from_image(image),
+		"center": face,
+		"radius": Vector2(crop, crop * image.get_width() / image.get_height())}
 
 
 func draw_player_token(canvas: CanvasItem = self) -> void:
 
 	var center: Vector2 = player_pixel_position + player_anim_offset
+	var shifted: bool = shown_beast_hp() > 0
+	var form_art: Dictionary = beast_art.get(beast_id, {}) if shifted else {}
+	var art: Dictionary = form_art if not form_art.is_empty() else player_art
+	# TRANSPARAN HANYA TOKEN DI PETA; BAYANGAN TUJUAN DAN TOKEN TUMBANG TIDAK
+	var alpha: float = player_token_alpha if canvas == self else 1.0
 
-	if not player_art.is_empty():
+	if not art.is_empty():
 		draw_round_token(
-			center, player_art, WOLF_RING_COLOR if wolf_hp > 0 else PLAYER_RING_COLOR, canvas)
+			center, art, BEASTS[beast_id]["ring"] if shifted else PLAYER_RING_COLOR, canvas, alpha)
+		if shifted and form_art.is_empty():
+			draw_token_text(center + Vector2(0, -14), tr(BEASTS[beast_id]["name"]).to_upper(), 14, canvas)
 		return
 
 	# TOKEN LAMA (TANPA POTRET)
@@ -5300,13 +5829,13 @@ func draw_player_token(canvas: CanvasItem = self) -> void:
 	canvas.draw_circle(
 		center + Vector2(0, 5),
 		23,
-		Color(0.05, 0.05, 0.05, 0.45))
+		Color(0.05, 0.05, 0.05, 0.45 * alpha))
 
 	# Outer aura
 	canvas.draw_circle(
 		center,
 		22,
-		Color(0.18, 0.38, 0.65))
+		Color(0.18, 0.38, 0.65, alpha))
 
 	# Body / tunic
 	canvas.draw_colored_polygon(
@@ -5314,13 +5843,13 @@ func draw_player_token(canvas: CanvasItem = self) -> void:
 			center + Vector2(-13, 4),
 			center + Vector2(13, 4),
 			center + Vector2(0, 19)]),
-		Color(0.15, 0.35, 0.75))
+		Color(0.15, 0.35, 0.75, alpha))
 
 	# Head
 	canvas.draw_circle(
 		center + Vector2(0, -6),
 		9,
-		Color(0.92, 0.72, 0.52))
+		Color(0.92, 0.72, 0.52, alpha))
 
 	# Hair
 	canvas.draw_arc(
@@ -5329,14 +5858,14 @@ func draw_player_token(canvas: CanvasItem = self) -> void:
 		PI,
 		TAU,
 		16,
-		Color(0.25, 0.15, 0.08),
+		Color(0.25, 0.15, 0.08, alpha),
 		4.0)
 
 	# Sword
 	canvas.draw_line(
 		center + Vector2(13, 2),
 		center + Vector2(21, -13),
-		Color(0.85, 0.90, 1.0),
+		Color(0.85, 0.90, 1.0, alpha),
 		3.0)
 
 	# Shield
@@ -5347,7 +5876,10 @@ func draw_player_token(canvas: CanvasItem = self) -> void:
 			center + Vector2(-9, 9),
 			center + Vector2(-14, 14),
 			center + Vector2(-18, 8)]),
-		Color(0.65, 0.45, 0.20))
+		Color(0.65, 0.45, 0.20, alpha))
+
+	if shifted:
+		draw_token_text(center + Vector2(0, -14), tr(BEASTS[beast_id]["name"]).to_upper(), 14, canvas)
 
 
 func draw_enemy_token(enemy: Dictionary) -> void:
@@ -5360,10 +5892,12 @@ func draw_enemy_token(enemy: Dictionary) -> void:
 
 
 func draw_round_token(
-		center: Vector2, art: Dictionary, ring_color: Color, canvas: CanvasItem = self) -> void:
+		center: Vector2, art: Dictionary, ring_color: Color, canvas: CanvasItem = self,
+		alpha: float = 1.0) -> void:
 
 	# BAYANGAN
-	canvas.draw_circle(center + Vector2(0, 4), ENEMY_TOKEN_RADIUS, Color(0.05, 0.05, 0.05, 0.45))
+	canvas.draw_circle(
+		center + Vector2(0, 4), ENEMY_TOKEN_RADIUS, Color(0.05, 0.05, 0.05, 0.45 * alpha))
 
 	# GAMBAR DIPOTONG BULAT: POLIGON LINGKARAN DENGAN UV
 	var points: PackedVector2Array = PackedVector2Array()
@@ -5374,9 +5908,10 @@ func draw_round_token(
 		points.append(center + direction * ENEMY_TOKEN_RADIUS)
 		uvs.append(art["center"] + direction * art["radius"])
 
-	canvas.draw_colored_polygon(points, Color.WHITE, uvs, art["texture"])
+	canvas.draw_colored_polygon(points, Color(1.0, 1.0, 1.0, alpha), uvs, art["texture"])
 
-	canvas.draw_arc(center, ENEMY_TOKEN_RADIUS, 0, TAU, 48, ring_color, 2.5, true)
+	canvas.draw_arc(
+		center, ENEMY_TOKEN_RADIUS, 0, TAU, 48, Color(ring_color, ring_color.a * alpha), 2.5, true)
 
 
 # HP BAR DI BAWAH TOKEN
@@ -5384,10 +5919,7 @@ func draw_round_token(
 func draw_token_hp_bars() -> void:
 
 	if not player_token_hidden:
-		draw_hp_bar(
-			player_pixel_position + player_anim_offset,
-			shown_hp({}),
-			GameManager.get_player_stat("max_hp"))
+		draw_player_hp_bar()
 
 	for enemy in enemies:
 		if is_enemy_on_map(enemy):
@@ -5400,6 +5932,73 @@ func draw_token_hp_bars() -> void:
 		if int(ally["hp"]) > 0:
 			draw_hp_bar(
 				token_center(ally), shown_hp(ally), int(ally["max_hp"]))
+
+	draw_token_badges()
+
+
+func draw_player_hp_bar(canvas: CanvasItem = self) -> void:
+
+	var center: Vector2 = player_pixel_position + player_anim_offset
+
+	if shown_beast_hp() <= 0:
+		draw_hp_bar(center, shown_hp({}), GameManager.get_player_stat("max_hp"), canvas)
+		return
+
+	# BENTUK BEAST: BAR AMBER BERISI HP BEAST
+	var max_hp: int = int(BEASTS[beast_id]["hp"])
+	var bar: Rect2 = Rect2(center + Vector2(-31, 23), Vector2(62, 12))
+	var ratio: float = clampf(float(shown_beast_hp()) / max_hp, 0.0, 1.0)
+	canvas.draw_rect(bar.grow(1.0), Color.BLACK)
+	canvas.draw_rect(bar, Color(0.25, 0.16, 0.05))
+	canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), COLOR_BEAST_BAR)
+	draw_token_text(bar.get_center(),
+		"HP %s %d/%d" % [tr(BEASTS[beast_id]["name"]), shown_beast_hp(), max_hp], 11, canvas)
+
+
+# TAMENG AC SEMUA UNIT + TANDA PRONE. DIGAMBAR SESUDAH BAR SUPAYA TIDAK TERTUTUP
+func draw_token_badges() -> void:
+
+	if not player_token_hidden:
+		draw_ac_badge(player_pixel_position + player_anim_offset,
+			player_shown_ac(), player_shown_ac() > player_base_ac())
+
+	for enemy in enemies:
+		if is_enemy_on_map(enemy):
+			draw_ac_badge(token_center(enemy), int(enemy["ac"]))
+			if enemy.get("prone", false):
+				draw_token_text(token_center(enemy) + Vector2(0, -24), tr("PRONE"), 13)
+
+	for ally in allies:
+		if int(ally["hp"]) > 0:
+			draw_ac_badge(token_center(ally), int(ally["ac"]))
+
+
+func draw_ac_badge(
+		center: Vector2, ac: int, raised: bool = false, canvas: CanvasItem = self) -> void:
+
+	var at: Vector2 = center + AC_BADGE_OFFSET
+	var points: PackedVector2Array = PackedVector2Array([
+		at + Vector2(-10, -10), at + Vector2(10, -10), at + Vector2(10, 2),
+		at + Vector2(0, 12), at + Vector2(-10, 2)])
+
+	canvas.draw_colored_polygon(points, COLOR_BADGE_FILL)
+	points.append(points[0])
+	canvas.draw_polyline(
+		points, COLOR_BADGE_RAISED if raised else COLOR_BADGE_LINE,
+		3.0 if raised else 2.0, true)
+	draw_token_text(at + Vector2(0, -1), str(ac), 14, canvas)
+
+
+# TEKS KECIL BERGARIS HITAM, DIPUSATKAN DI at
+func draw_token_text(
+		at: Vector2, text: String, font_size: int, canvas: CanvasItem = self) -> void:
+
+	var from: Vector2 = at + Vector2(
+		-40, (TOKEN_FONT.get_ascent(font_size) - TOKEN_FONT.get_descent(font_size)) / 2.0)
+	canvas.draw_string_outline(
+		TOKEN_FONT, from, text, HORIZONTAL_ALIGNMENT_CENTER, 80, font_size, 3, Color.BLACK)
+	canvas.draw_string(
+		TOKEN_FONT, from, text, HORIZONTAL_ALIGNMENT_CENTER, 80, font_size, COLOR_BADGE_TEXT)
 
 
 func draw_hp_bar(
@@ -5504,8 +6103,8 @@ func show_hit_effect(
 
 func player_hit_kind() -> String:
 
-	if wolf_hp > 0:
-		return "pierce"
+	if beast_hp > 0:
+		return str(current_attack()["kind"])
 	if uses_cantrip():
 		return "magic"
 
@@ -5523,6 +6122,32 @@ func player_magic_color() -> Color:
 	var record: Dictionary = StatBuilder.class_record(GameManager.selected_class)
 	return SPELL_COLORS.get(
 		record.get("starting_equipment", {}).get("weapon_id", ""), COLOR_SPELL)
+
+
+# TK-006: SELAMA BAR MASIH DITAHAN, WUJUD BEAST MASIH DIGAMBAR
+func shown_beast_hp() -> int:
+
+	if beast_id == "":
+		return 0
+
+	return mini(int(BEASTS[beast_id]["hp"]), beast_hp + beast_hp_pending)
+
+
+func hold_beast_hp(amount: int, delay: float) -> void:
+
+	if amount <= 0 or delay <= 0.0:
+		return
+
+	add_beast_pending(amount)
+	var tween: Tween = create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(add_beast_pending.bind(-amount))
+
+
+func add_beast_pending(amount: int) -> void:
+
+	beast_hp_pending = maxi(0, beast_hp_pending + amount)
+	queue_redraw()
 
 
 # unit {} = PEMAIN. DATA HP SUDAH BERKURANG, HANYA TAMPILAN BAR YANG DITAHAN
@@ -5811,6 +6436,7 @@ func show_player_hit(damage: int, critical: bool, delay: float) -> void:
 func show_attack_on_player(attacker: Dictionary, hp_before: int, delay: float) -> void:
 
 	hold_hp({}, hp_before - GameManager.get_player_stat("hp"), delay)
+	hold_beast_hp(beast_absorbed_last, delay)
 	show_impact(player_pixel_position, unit_hit_kind(attacker),
 		grid_to_pixel(attacker["grid_position"]), delay)
 
@@ -5826,7 +6452,8 @@ func fade_unit(unit: Dictionary, delay: float) -> void:
 		func(canvas: CanvasItem) -> void:
 			draw_round_token(center, art, ring, canvas)
 			if shown_hp(unit) > 0:
-				draw_hp_bar(center, shown_hp(unit), int(unit["max_hp"]), canvas),
+				draw_hp_bar(center, shown_hp(unit), int(unit["max_hp"]), canvas)
+			draw_ac_badge(center, int(unit["ac"]), false, canvas),
 		delay)
 
 
@@ -5840,8 +6467,8 @@ func fade_player(delay: float) -> void:
 		func(canvas: CanvasItem) -> void:
 			draw_player_token(canvas)
 			if shown_hp({}) > 0:
-				draw_hp_bar(player_pixel_position, shown_hp({}),
-					GameManager.get_player_stat("max_hp"), canvas),
+				draw_player_hp_bar(canvas)
+			draw_ac_badge(player_pixel_position, player_shown_ac(), false, canvas),
 		delay)
 	queue_redraw()
 
@@ -5961,22 +6588,13 @@ func build_hud_state() -> Dictionary:
 
 		CmdState.CONFIRM_ATTACK:
 
-			context_title = "ATTACK"
-			context_info = "%s?  d20 + %d vs AC %d" % [
-				str(enemy["name"]),
-				weapon_attack_bonus(),
-				int(enemy["ac"])]
-
-			var mode: String = attack_mode(
-				player_has_advantage(enemy), has_player_disadvantage())
-			if mode != "normal":
-				context_info += " (%s)" % mode
-
 			if pending_spell != "":
 				context_title = "SPELL"
-				context_info = spell_confirm_text()
+				context_info = spell_confirm_text() + spell_info()
 				confirm_text = "CAST"
-			if pending_spell == "":
+			else:
+				context_title = "ATTACK"
+				context_info = attack_info(enemy)
 				confirm_text = "ATTACK"
 			confirm_enabled = true
 			show_context_buttons = true
@@ -6043,13 +6661,14 @@ func build_hud_state() -> Dictionary:
 
 		"player_visible": token_is_selected(),
 		"player_title": "%s - %s" % [GameManager.selected_class,
-			tr("Wolf form") if wolf_hp > 0 else GameManager.selected_race],
-		"player_hp": shown_hp({}),
-		"player_max_hp": GameManager.get_player_stat("max_hp"),
-		"player_stats": status_text() + slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
+			tr(BEASTS[beast_id]["name"]) + " form" if beast_hp > 0 else GameManager.selected_race],
+		"player_hp": shown_beast_hp() if shown_beast_hp() > 0 else shown_hp({}),
+		"player_max_hp": (int(BEASTS[beast_id]["hp"]) if shown_beast_hp() > 0
+			else GameManager.get_player_stat("max_hp")),
+		"player_stats": druid_hp_line() + status_text() + slot_text() + "ATK +%d  DMG %s  AC %d  RNG %d" % [
 			weapon_attack_bonus(),
-			weapon_damage_dice(),
-			player_ac(),
+			damage_summary(),
+			player_shown_ac(),
 			weapon_range()],
 
 		"context_title": context_title,
@@ -6073,11 +6692,21 @@ func build_hud_state() -> Dictionary:
 			int(enemy["ac"])],
 
 		"menu": menu,
+		"target_count": target_choices().size(),
+		"target_number": target_position_in(target_choices()) + 1,
+		"berry_prompt": {} if berry_prompt <= 0 else {
+			"count": berry_prompt,
+			"max": berry_max_count(),
+			"owned": GameManager.get_item_qty("healing_berries"),
+			"heal": mini(
+				berry_prompt * int(ItemDatabase.ITEM_DATABASE["healing_berries"]["heal_flat"]),
+				GameManager.get_player_stat("max_hp") - GameManager.get_player_stat("hp"))},
 		"move_enabled": not is_movement_used(),
 		"action_enabled": not player_attack_used or has_usable_spell(),
 		"back_visible": back_visible,
 		"bonus_actions": get_bonus_page(),
-		"actions": get_spell_page() if spell_page else get_action_page(),
+		"actions": (get_beast_entries() if beast_page
+			else get_spell_page() if spell_page else get_action_page()),
 		"round": current_turn_number,
 		"turn_order": get_turn_order(),
 
@@ -6087,6 +6716,22 @@ func build_hud_state() -> Dictionary:
 func _on_hud_command(command: String) -> void:
 
 	if story_active:
+		return
+
+	# POPUP JUMLAH BERRY TERBUKA: HANYA TOMBOL POPUP YANG DITERIMA
+	if berry_prompt > 0:
+		match command:
+			"berry_less":
+				berry_prompt = maxi(1, berry_prompt - 1)
+			"berry_more":
+				berry_prompt = mini(berry_max_count(), berry_prompt + 1)
+			"berry_max":
+				berry_prompt = berry_max_count()
+			"berry_confirm", "confirm":
+				eat_berries()
+			"berry_cancel", "cancel", "back":
+				berry_prompt = 0
+		queue_redraw()
 		return
 
 	# CENTER BOLEH KAPAN SAJA: KE UNIT YANG SEDANG GILIRAN
@@ -6183,7 +6828,16 @@ func _on_hud_command(command: String) -> void:
 			use_preserve_life()
 
 		"ability:wild_shape":
-			use_wild_shape()
+			beast_page = get_wild_shape_block_reason() == ""
+
+		"ability:beast:wolf", "ability:beast:boar", "ability:beast:panther", "ability:beast:black_bear":
+			use_wild_shape(command.trim_prefix("ability:beast:"))
+
+		"target_prev":
+			cycle_target(-1)
+
+		"target_next":
+			cycle_target(1)
 
 		"ability:revert_form":
 			use_revert_form()
@@ -6225,7 +6879,7 @@ func _on_hud_command(command: String) -> void:
 			use_potion_action()
 
 		"ability:berry":
-			use_supply("healing_berries")
+			open_berry_prompt()
 
 		"ability:rage":
 			use_rage()

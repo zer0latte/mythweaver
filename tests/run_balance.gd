@@ -356,7 +356,9 @@ func take_turn() -> void:
 	if hp_at_most(0.5):
 		await use_feature("potion") # hanya aktif bila Bonus Action belum terpakai
 	if hp_at_most(0.5):
-		await use_feature("wild_shape")
+		# T-006: wild_shape membuka pilihan bentuk; bot memilih wolf
+		if await use_feature("wild_shape"):
+			m._on_hud_command("ability:beast:wolf")
 	if m.slots_left() == 0:
 		await use_feature("create_slot")
 	await try_hide()
@@ -404,7 +406,9 @@ func take_turn() -> void:
 	# giliran bisa berakhir sesudah ini, jadi HP yang baru turun ditangani sekarang
 	if hp_at_most(0.5):
 		await use_feature("potion")
-	await use_feature("berry")
+	# popup jumlah berry: bot tetap makan 1 (jumlah awal popup)
+	if await use_feature("berry"):
+		m._on_hud_command("berry_confirm")
 
 
 func strike(best: Dictionary) -> void:
