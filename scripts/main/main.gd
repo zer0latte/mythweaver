@@ -510,6 +510,47 @@ func _ready() -> void:
 
 
 
+# PENANDA AWAL ENCOUNTER (T-148). HANYA TAMPILAN: TIDAK PERNAH DI-AWAIT
+# DAN TIDAK MENAHAN SENTUHAN.
+func show_combat_banner() -> void:
+
+	var layer := CanvasLayer.new()
+	layer.name = "CombatBanner"
+	layer.layer = 20
+	add_child(layer)
+
+	var band := ColorRect.new()
+	band.color = Color(0.20, 0.05, 0.04, 0.92)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(band)
+	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+	band.anchor_left = 0.0
+	band.anchor_right = 1.0
+	band.offset_left = 0.0
+	band.offset_right = 0.0
+	band.offset_top = -80.0
+	band.offset_bottom = 80.0
+
+	var text := Label.new()
+	text.text = "%s\n%s" % [tr("COMBAT!"), tr(map_name)]
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_theme_font_override("font", preload("res://assets/fonts/Cinzel-Bold.ttf"))
+	text.add_theme_font_size_override("font_size", 44)
+	text.add_theme_color_override("font_color", Color("f2cf7a"))
+	band.add_child(text)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	band.modulate.a = 0.0
+	var tween := layer.create_tween()
+	tween.tween_property(band, "modulate:a", 1.0, 0.2)
+	tween.tween_interval(1.1)
+	tween.tween_property(band, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(layer.queue_free)
+
+
+
 # MUSUH, POSISI AWAL, DAN HASIL SKILL CHECK UNTUK SCENE COMBAT SAAT INI
 func load_encounter() -> void:
 
@@ -799,6 +840,8 @@ func end_player_turn() -> void:
 # AWAL COMBAT: MUSUH BERINITIATIVE LEBIH TINGGI BERGILIRAN DULU
 
 func start_combat() -> void:
+
+	show_combat_banner()
 
 	await show_initiative_dice()
 
